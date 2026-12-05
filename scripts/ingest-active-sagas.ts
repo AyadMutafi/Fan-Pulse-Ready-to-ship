@@ -7,11 +7,16 @@ async function main() {
     console.log(`\n  ${s.playerName} → ${s.toClubName} (id=${s.id})`)
     try {
       const r = await ingestSagaPosts(s.id, 15)
-      console.log(`    → postsAdded=${r.postsAdded} provider=${r.provider} buzz=${r.buzzVolume} excited=${r.excitedPct}% skept=${r.skepticalPct}% dread=${r.dreadingPct}%`)
+      console.log(`    → postsAdded=${r.postsAdded} provider=${r.provider}`)
       if (r.error) console.log(`    error: ${r.error}`)
-    } catch (e) { console.log(`    FAIL: ${String(e).slice(0,150)}`) }
+    } catch (e) {
+      console.log(`    FAIL: ${String(e).slice(0, 150)}`)
+    }
   }
   console.log('\nDONE')
   await db.$disconnect()
 }
-main().catch(e => { console.error(e); process.exit(1) })
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

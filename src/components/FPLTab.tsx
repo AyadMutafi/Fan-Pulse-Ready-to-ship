@@ -3,7 +3,16 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Zap, TrendingUp, Star, PoundSterling, Users, Activity, Search, AlertCircle, Loader2, RefreshCw,
+  Zap,
+  TrendingUp,
+  Star,
+  PoundSterling,
+  Users,
+  Activity,
+  Search,
+  AlertCircle,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -62,9 +71,12 @@ function getTeamBadge(code: string): string {
 }
 
 function recommendationColor(rec: string): string {
-  if (rec.includes('Strong')) return 'text-[#10B981] bg-[#10B981]/10 border-[#10B981]/20'
-  if (rec.includes('Good')) return 'text-[#6C2BD9] bg-[#6C2BD9]/10 border-[#6C2BD9]/20 dark:text-[#8B5CF6]'
-  if (rec.includes('Worth')) return 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/20'
+  if (rec.includes('Strong'))
+    return 'text-[#10B981] bg-[#10B981]/10 border-[#10B981]/20'
+  if (rec.includes('Good'))
+    return 'text-[#6C2BD9] bg-[#6C2BD9]/10 border-[#6C2BD9]/20 dark:text-[#8B5CF6]'
+  if (rec.includes('Worth'))
+    return 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/20'
   return 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20'
 }
 
@@ -102,7 +114,7 @@ function CaptainPulseSection() {
         <CardContent className="py-8 text-center">
           <AlertCircle className="mx-auto size-8 text-[#F59E0B]/50 mb-2" />
           <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-            Syncing FPL data from fantasy.premierleague.com. Captain candidates appear here shortly after the sync completes — usually within a minute of startup.
+            Awaiting enough fan reactions
           </p>
         </CardContent>
       </Card>
@@ -128,7 +140,13 @@ function CaptainPulseSection() {
                 {/* Player info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="shrink-0"><ClubLogo code={c.teamCode} name={findEPLTeam(c.teamCode)?.name} size={22} /></span>
+                    <span className="shrink-0">
+                      <ClubLogo
+                        code={c.teamCode}
+                        name={findEPLTeam(c.teamCode)?.name}
+                        size={22}
+                      />
+                    </span>
                     <p className="text-sm font-bold text-[#1A1A1A] dark:text-white truncate">
                       {c.webName}
                     </p>
@@ -143,16 +161,28 @@ function CaptainPulseSection() {
                 {/* Stats */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Form</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.form.toFixed(1)}</p>
+                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">
+                      Form
+                    </p>
+                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">
+                      {c.form.toFixed(1)}
+                    </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Own%</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.ownershipPct.toFixed(0)}</p>
+                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">
+                      Own%
+                    </p>
+                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">
+                      {c.ownershipPct.toFixed(0)}
+                    </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Fans</p>
-                    <p className="text-base">{sentimentToEmoji(c.fanSentiment)}</p>
+                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">
+                      Fans
+                    </p>
+                    <p className="text-base">
+                      {sentimentToEmoji(c.fanSentiment)}
+                    </p>
                   </div>
                 </div>
                 {/* Captain Pulse Score */}
@@ -162,7 +192,9 @@ function CaptainPulseSection() {
                       {c.captainPulseScore.toFixed(0)}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-bold mt-1 px-1.5 py-0.5 rounded border ${recommendationColor(c.recommendation)}`}>
+                  <span
+                    className={`text-[8px] font-bold mt-1 px-1.5 py-0.5 rounded border ${recommendationColor(c.recommendation)}`}
+                  >
                     {c.recommendation}
                   </span>
                 </div>
@@ -211,7 +243,8 @@ function DifferentialsSection() {
         <CardContent className="py-8 text-center">
           <AlertCircle className="mx-auto size-8 text-[#F59E0B]/50 mb-2" />
           <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-            {reason ?? 'Differentials will appear once FPL data is synced. Vote on club moods on the Home tab to add real fan sentiment.'}
+            {reason ??
+              'Awaiting enough fan reactions'}
           </p>
         </CardContent>
       </Card>
@@ -227,25 +260,35 @@ function DifferentialsSection() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: i * 0.05 }}
         >
-          <Card className={`glass-card border-[#E0E0E0]/50 dark:border-white/5 ${
-            c.differentialType === 'differential'
-              ? 'hover:border-[#10B981]/30'
-              : 'hover:border-[#EF4444]/30'
-          } transition-colors`}>
+          <Card
+            className={`glass-card border-[#E0E0E0]/50 dark:border-white/5 ${
+              c.differentialType === 'differential'
+                ? 'hover:border-[#10B981]/30'
+                : 'hover:border-[#EF4444]/30'
+            } transition-colors`}
+          >
             <CardContent className="p-3">
               <div className="flex items-center gap-3">
                 {/* Type badge */}
-                <div className={`flex size-8 items-center justify-center rounded-full text-xs font-bold shrink-0 ${
-                  c.differentialType === 'differential'
-                    ? 'bg-[#10B981]/10 text-[#10B981]'
-                    : 'bg-[#EF4444]/10 text-[#EF4444]'
-                }`}>
+                <div
+                  className={`flex size-8 items-center justify-center rounded-full text-xs font-bold shrink-0 ${
+                    c.differentialType === 'differential'
+                      ? 'bg-[#10B981]/10 text-[#10B981]'
+                      : 'bg-[#EF4444]/10 text-[#EF4444]'
+                  }`}
+                >
                   {c.differentialType === 'differential' ? '↑' : '↓'}
                 </div>
                 {/* Player info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="shrink-0"><ClubLogo code={c.teamCode} name={findEPLTeam(c.teamCode)?.name} size={22} /></span>
+                    <span className="shrink-0">
+                      <ClubLogo
+                        code={c.teamCode}
+                        name={findEPLTeam(c.teamCode)?.name}
+                        size={22}
+                      />
+                    </span>
                     <p className="text-sm font-bold text-[#1A1A1A] dark:text-white truncate">
                       {c.webName}
                     </p>
@@ -260,19 +303,29 @@ function DifferentialsSection() {
                 {/* Divergence metrics */}
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Fans</p>
-                    <p className="text-base">{sentimentToEmoji(c.fanSentiment)}</p>
+                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">
+                      Fans
+                    </p>
+                    <p className="text-base">
+                      {sentimentToEmoji(c.fanSentiment)}
+                    </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Own%</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.ownershipPct.toFixed(0)}</p>
+                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">
+                      Own%
+                    </p>
+                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">
+                      {c.ownershipPct.toFixed(0)}
+                    </p>
                   </div>
                   <div className="flex flex-col items-center shrink-0">
-                    <div className={`flex items-center px-2 py-1 rounded ${
-                      c.differentialType === 'differential'
-                        ? 'bg-[#10B981]'
-                        : 'bg-[#EF4444]'
-                    }`}>
+                    <div
+                      className={`flex items-center px-2 py-1 rounded ${
+                        c.differentialType === 'differential'
+                          ? 'bg-[#10B981]'
+                          : 'bg-[#EF4444]'
+                      }`}
+                    >
                       <span className="text-sm font-black text-white leading-none">
                         {c.differentialScore.toFixed(0)}
                       </span>
@@ -341,7 +394,9 @@ function YourFPLTeamSection() {
       const json = await res.json()
       // Honest empty state — the full team-import endpoint is a future feature
       setData(null)
-      setError('Team import is a preview feature — full squad import coming soon')
+      setError(
+        'Team import is a preview feature — full squad import coming soon',
+      )
       void json
     } catch (err) {
       console.error('[FPLTab] team fetch error:', err)
@@ -362,8 +417,8 @@ function YourFPLTeamSection() {
             </h3>
           </div>
           <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] mb-3">
-            Enter your FPL team ID (found in your FPL dashboard URL) to import your squad
-            and overlay fan sentiment on your picks.
+            Enter your FPL team ID (found in your FPL dashboard URL) to import
+            your squad and overlay fan sentiment on your picks.
           </p>
           <div className="flex gap-2">
             <Input
@@ -396,7 +451,8 @@ function YourFPLTeamSection() {
                     {data.entry.name}
                   </p>
                   <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-                    {data.entry.playerFirstName} {data.entry.playerLastName} · GW{data.gameweek}
+                    {data.entry.playerFirstName} {data.entry.playerLastName} ·
+                    GW{data.gameweek}
                   </p>
                 </div>
                 <div className="text-right">
@@ -414,17 +470,29 @@ function YourFPLTeamSection() {
                     key={i}
                     className="flex items-center gap-2 p-2 rounded bg-white/50 dark:bg-white/5"
                   >
-                    <span className="shrink-0"><ClubLogo code={p.teamCode} name={findEPLTeam(p.teamCode)?.name} size={20} /></span>
+                    <span className="shrink-0">
+                      <ClubLogo
+                        code={p.teamCode}
+                        name={findEPLTeam(p.teamCode)?.name}
+                        size={20}
+                      />
+                    </span>
                     <span className="text-sm font-semibold text-[#1A1A1A] dark:text-white flex-1 truncate">
                       {p.webName}
                       {p.isCaptain && (
-                        <span className="ml-1 text-[9px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6]">(C)</span>
+                        <span className="ml-1 text-[9px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6]">
+                          (C)
+                        </span>
                       )}
                       {p.isViceCaptain && (
-                        <span className="ml-1 text-[9px] font-bold text-[#666] dark:text-[#CCCCCC]">(VC)</span>
+                        <span className="ml-1 text-[9px] font-bold text-[#666] dark:text-[#CCCCCC]">
+                          (VC)
+                        </span>
                       )}
                     </span>
-                    <span className="text-base">{sentimentToEmoji(p.fanSentiment)}</span>
+                    <span className="text-base">
+                      {sentimentToEmoji(p.fanSentiment)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -439,7 +507,10 @@ function YourFPLTeamSection() {
 // ── Main FPL Tab ─────────────────────────────────────────────
 
 export default function FPLTab() {
-  const [syncInfo, setSyncInfo] = useState<{ message: string; freshness: string } | null>(null)
+  const [syncInfo, setSyncInfo] = useState<{
+    message: string
+    freshness: string
+  } | null>(null)
 
   // Fetch last-sync timestamp for trust signal (FIX-03)
   useEffect(() => {
@@ -473,7 +544,8 @@ export default function FPLTab() {
           FPL Pulse
         </h2>
         <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-          Captain picks, sentiment differentials, and squad import — powered by real FPL data + fan sentiment
+          Captain picks, sentiment differentials, and squad import — powered by
+          real FPL data + fan sentiment
         </p>
       </motion.div>
 
@@ -486,7 +558,8 @@ export default function FPLTab() {
           </h3>
         </div>
         <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] -mt-1">
-          Top 10 captain candidates ranked by a blend of form, ownership, fan sentiment, and total points
+          Top 10 captain candidates ranked by a blend of form, ownership, fan
+          sentiment, and total points
         </p>
         <CaptainPulseSection />
       </section>
@@ -500,7 +573,8 @@ export default function FPLTab() {
           </h3>
         </div>
         <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] -mt-1">
-          Players where fan sentiment diverges from FPL ownership — potential differentials (↑) or risks (↓)
+          Players where fan sentiment diverges from FPL ownership — potential
+          differentials (↑) or risks (↓)
         </p>
         <DifferentialsSection />
       </section>
@@ -522,17 +596,20 @@ export default function FPLTab() {
       {/* Disclaimer + Last Synced trust signal */}
       <div className="flex flex-col items-center gap-1.5">
         <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] text-center">
-          FPL data from fantasy.premierleague.com. Fan sentiment from Fan Pulse community votes.
-          Player data auto-syncs on startup and can be refreshed via /api/cron/fpl-refresh.
+          FPL data from fantasy.premierleague.com. Fan sentiment from Fan Pulse
+          community votes. Player data auto-syncs on startup and can be
+          refreshed via /api/cron/fpl-refresh.
         </p>
         {syncInfo && (
-          <div className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-            syncInfo.freshness === 'fresh'
-              ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
-              : syncInfo.freshness === 'stale'
-              ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
-              : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
-          }`}>
+          <div
+            className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+              syncInfo.freshness === 'fresh'
+                ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
+                : syncInfo.freshness === 'stale'
+                  ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
+                  : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
+            }`}
+          >
             <RefreshCw className="size-2.5" />
             <span>FPL data: {syncInfo.message}</span>
           </div>

@@ -25,7 +25,9 @@ async function main() {
     process.exit(1)
   }
 
-  console.log(`[ingest-one] saga: ${saga.playerName} → ${saga.toClubName} (status=${saga.status})`)
+  console.log(
+    `[ingest-one] saga: ${saga.playerName} → ${saga.toClubName} (status=${saga.status})`,
+  )
   const result = await ingestSagaPosts(saga.id, 20)
   console.log('── Result ───────────────────────────────────────')
   console.log(`  postsFetched:  ${result.postsFetched}`)
@@ -41,7 +43,9 @@ async function main() {
   })
   console.log(`\n── Top ${posts.length} posts now in DB ──────────────`)
   for (const p of posts) {
-    console.log(`  [${p.platform}] @${p.author} | score=${p.sentimentScore.toFixed(0)} label=${p.sentimentLabel}`)
+    console.log(
+      `  [${p.platform}] @${p.author} | score=${p.sentimentScore?.toFixed(0) ?? 'unavailable'} label=${p.sentimentLabel}`,
+    )
     console.log(`    "${p.content.slice(0, 100)}..."`)
     console.log(`    ${p.url}`)
   }
@@ -62,4 +66,7 @@ async function main() {
   process.exit(0)
 }
 
-main().catch((err) => { console.error('Fatal:', err); process.exit(1) })
+main().catch((err) => {
+  console.error('Fatal:', err)
+  process.exit(1)
+})

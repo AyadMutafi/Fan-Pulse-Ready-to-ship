@@ -86,7 +86,9 @@ async function ensureZaiConfig(): Promise<void> {
   //   ZAI_BASE_URL  — defaults to https://internal-api.z.ai/v1
   const apiKey = process.env.ZAI_API_KEY
   if (!apiKey) {
-    console.warn('[instrumentation] ZAI_API_KEY env var not set — Z.ai SDK features (page_reader, web_search) will be unavailable')
+    console.warn(
+      '[instrumentation] ZAI_API_KEY env var not set — Z.ai SDK features (page_reader, web_search) will be unavailable',
+    )
     return
   }
 
@@ -104,9 +106,14 @@ async function ensureZaiConfig(): Promise<void> {
   const targetPath = configPaths[0] // {cwd}/.z-ai-config
   try {
     fs.writeFileSync(targetPath, JSON.stringify(config), { mode: 0o600 })
-    console.log(`[instrumentation] ✓ Created Z.ai config at ${targetPath} from env vars`)
+    console.log(
+      `[instrumentation] ✓ Created Z.ai config at ${targetPath} from env vars`,
+    )
   } catch (err) {
-    console.error(`[instrumentation] Failed to write Z.ai config to ${targetPath}:`, err)
+    console.error(
+      `[instrumentation] Failed to write Z.ai config to ${targetPath}:`,
+      err,
+    )
   }
 }
 
@@ -122,28 +129,6 @@ export async function register() {
 
       console.log('[instrumentation] Running startup checks...')
 
-      // ── JOB 1: World Cup seed (if empty) ───────────────────────────────
-      const teamCount = await db.nationalTeam.count().catch(() => 0)
-      const matchCount = await db.match.count().catch(() => 0)
-
-      if (teamCount === 0 || matchCount === 0) {
-        console.log('[instrumentation] WC DB empty — auto-seeding World Cup data...')
-
-        const seedModule = await import('@/app/api/world-cup/seed/route')
-        const mockRequest = new Request('http://localhost:3000/api/world-cup/seed?force=true', {
-          method: 'POST',
-          headers: {
-            'x-admin-password': process.env.ADMIN_PASSWORD || '123456789',
-          },
-        })
-
-        const response = await seedModule.POST(mockRequest as any)
-        const result = await response.json()
-        console.log('[instrumentation] WC auto-seed result:', JSON.stringify(result).slice(0, 200))
-      } else {
-        console.log(`[instrumentation] WC DB OK — ${teamCount} teams, ${matchCount} matches.`)
-      }
-
       // ── JOB 2: FPL sync (if empty OR stale >6h) ───────────────────────
       const fplPlayerCount = await db.fPLPlayer.count().catch(() => 0)
       const leagueMatchCount = await db.leagueMatch.count().catch(() => 0)
@@ -151,10 +136,12 @@ export async function register() {
       // Find the most recent LeagueMatch.syncedAt (we don't have a syncAt
       // column on LeagueMatch, but FPLFixture has syncedAt). Use that as
       // a proxy for "last FPL sync time".
-      const latestFplFixture = await db.fPLFixture.findFirst({
-        orderBy: { syncedAt: 'desc' },
-        select: { syncedAt: true },
-      }).catch(() => null)
+      const latestFplFixture = await db.fPLFixture
+        .findFirst({
+          orderBy: { syncedAt: 'desc' },
+          select: { syncedAt: true },
+        })
+        .catch(() => null)
 
       const lastSyncAt = latestFplFixture?.syncedAt?.getTime() ?? 0
       const ageMs = Date.now() - lastSyncAt
@@ -165,8 +152,8 @@ export async function register() {
           fplPlayerCount === 0
             ? `FPL DB empty (0 players)`
             : leagueMatchCount === 0
-            ? `LeagueMatch DB empty (0 matches)`
-            : `FPL data stale (last sync ${Math.round(ageMs / 60_000)} min ago)`
+              ? `LeagueMatch DB empty (0 matches)`
+              : `FPL data stale (last sync ${Math.round(ageMs / 60_000)} min ago)`
 
         console.log(`[instrumentation] ${reason} — triggering FPL sync...`)
 
@@ -174,12 +161,15 @@ export async function register() {
         // honest empty states.
         try {
           const fplSyncModule = await import('@/app/api/fpl/sync/route')
-          const syncRequest = new Request('http://localhost:3000/api/fpl/sync', {
-            method: 'POST',
-            headers: {
-              'x-admin-password': process.env.ADMIN_PASSWORD || '123456789',
+          const syncRequest = new Request(
+            'http://localhost:3000/api/fpl/sync',
+            {
+              method: 'POST',
+              headers: {
+                'x-admin-password': process.env.ADMIN_PASSWORD || '123456789',
+              },
             },
-          })
+          )
           const syncResponse = await fplSyncModule.POST(syncRequest as any)
           const syncResult = await syncResponse.json()
           if (syncResult.success) {
@@ -188,51 +178,22 @@ export async function register() {
               JSON.stringify(syncResult.synced),
             )
           } else {
-            console.warn('[instrumentation] FPL sync returned non-success:', syncResult)
+            console.warn(
+              '[instrumentation] FPL sync returned non-success:',
+              syncResult,
+            )
           }
         } catch (syncErr) {
           // Non-fatal — app still works, just shows empty states.
-          console.error('[instrumentation] FPL sync failed (non-fatal):', syncErr)
+          console.error(
+            '[instrumentation] FPL sync failed (non-fatal):',
+            syncErr,
+          )
         }
       } else {
         console.log(
           `[instrumentation] FPL data OK — ${fplPlayerCount} players, ${leagueMatchCount} matches. Last sync ${Math.round(ageMs / 60_000)} min ago.`,
         )
-      }
-
-      // ── JOB 4: Ballon d'Or seed (if empty) ──────────────────────────────
-      // Seeds BallonDorContender rows from VERIFIED_BALLON_DOR_CONTENDERS
-      // on first boot. Idempotent — skips contenders that already exist.
-      const bdCount = await db.ballonDorContender.count().catch(() => 0)
-      if (bdCount === 0) {
-        console.log('[instrumentation] Ballon d\'Or DB empty — auto-seeding contenders...')
-        try {
-          const { seedFromHardcoded } = await import('@/lib/ballon-dor-admin/recompute')
-          const result = await seedFromHardcoded(db, false)
-          console.log(`[instrumentation] Ballon d'Or seeded: ${result.seeded} contenders added`)
-        } catch (bdErr) {
-          console.error('[instrumentation] Ballon d\'Or seed failed (non-fatal):', bdErr)
-        }
-      } else {
-        console.log(`[instrumentation] Ballon d\'Or OK — ${bdCount} contenders.`)
-      }
-
-      // ── JOB 5: Transfer saga seed (if empty) ─────────────────────────────
-      // Seeds TransferSaga rows with verified sagas from Tier 1 journalists.
-      // Without this, the Transfers tab is empty on cold starts because the
-      // background scanner needs the Z.ai SDK (which may be unavailable).
-      const sagaCount = await db.transferSaga.count().catch(() => 0)
-      if (sagaCount === 0) {
-        console.log('[instrumentation] Transfer DB empty — auto-seeding verified sagas...')
-        try {
-          const { seedTransferSagas } = await import('@/lib/transfer-pulse/seed')
-          const result = await seedTransferSagas(db)
-          console.log(`[instrumentation] Transfer sagas seeded: ${result.seeded} added, ${result.skipped} skipped`)
-        } catch (tsErr) {
-          console.error('[instrumentation] Transfer seed failed (non-fatal):', tsErr)
-        }
-      } else {
-        console.log(`[instrumentation] Transfer sagas OK — ${sagaCount} sagas.`)
       }
 
       await db.$disconnect()

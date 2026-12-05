@@ -1,3 +1,4 @@
+import { checkReports } from './original'
 /**
  * Transfer Pulse — Seed-by-URL.
  *
@@ -85,7 +86,10 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
     /^https:\/\/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i,
   )
   if (!match) {
-    return { ...base, error: 'Invalid URL — must be https://x.com/<handle>/status/<id>' }
+    return {
+      ...base,
+      error: 'Invalid URL — must be https://x.com/<handle>/status/<id>',
+    }
   }
   const handle = match[1]
   const statusId = match[2]
@@ -100,13 +104,21 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
   }
   const source = getTier1Source(handle)
   if (!source) {
-    return { ...base, handle, error: `Internal error: getTier1Source returned null for @${handle}` }
+    return {
+      ...base,
+      handle,
+      error: `Internal error: getTier1Source returned null for @${handle}`,
+    }
   }
 
   // 3. Decode Snowflake ID → real post date
   const postDate = decodeSnowflakeDate(statusId)
   if (!postDate) {
-    return { ...base, handle, error: 'Could not decode post date from Snowflake ID' }
+    return {
+      ...base,
+      handle,
+      error: 'Could not decode post date from Snowflake ID',
+    }
   }
   // 4. Freshness gate
   const ageDays = (Date.now() - postDate.getTime()) / (24 * 3600 * 1000)
@@ -127,7 +139,13 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
   if (existingSource) {
     const saga = await db.transferSaga.findUnique({
       where: { id: existingSource.sagaId },
-      select: { id: true, playerName: true, fromClubName: true, toClubName: true, status: true },
+      select: {
+        id: true,
+        playerName: true,
+        fromClubName: true,
+        toClubName: true,
+        status: true,
+      },
     })
     return {
       ...base,
@@ -147,7 +165,12 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
   try {
     zai = await ZAI.create()
   } catch (err) {
-    return { ...base, handle, postedAt: postDate.toISOString(), error: `ZAI init failed: ${String(err).slice(0, 100)}` }
+    return {
+      ...base,
+      handle,
+      postedAt: postDate.toISOString(),
+      error: `ZAI init failed: ${String(err).slice(0, 100)}`,
+    }
   }
 
   let postText = ''
@@ -181,25 +204,48 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
       ...base,
       handle,
       postedAt: postDate.toISOString(),
-      error: 'Could not extract tweet text via page_reader (X login wall). Text too short.',
+      error:
+        'Could not extract tweet text via page_reader (X login wall). Text too short.',
     }
   }
 
   // 6. Transfer-keyword gate
   const lowerText = postText.toLowerCase()
   const TRANSFER_KEYWORDS = [
-    'transfer', 'deal', 'move', 'signing', 'signs', 'signed',
-    'agrees', 'agreed', 'bid', 'offer', 'medical', 'contract',
-    'here we go', 'launch', 'approach', 'talks', 'negotiat',
-    'joining', 'joins', 'completed', 'confirmed', 'close to',
-    'reaches', 'verbal', 'personal terms', 'fee',
+    'transfer',
+    'deal',
+    'move',
+    'signing',
+    'signs',
+    'signed',
+    'agrees',
+    'agreed',
+    'bid',
+    'offer',
+    'medical',
+    'contract',
+    'here we go',
+    'launch',
+    'approach',
+    'talks',
+    'negotiat',
+    'joining',
+    'joins',
+    'completed',
+    'confirmed',
+    'close to',
+    'reaches',
+    'verbal',
+    'personal terms',
+    'fee',
   ]
   if (!TRANSFER_KEYWORDS.some((kw) => lowerText.includes(kw))) {
     return {
       ...base,
       handle,
       postedAt: postDate.toISOString(),
-      error: 'Post text contains no transfer keyword — likely a non-transfer tweet',
+      error:
+        'Post text contains no transfer keyword — likely a non-transfer tweet',
     }
   }
 
@@ -217,12 +263,15 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
       ...base,
       handle,
       postedAt: postDate.toISOString(),
-      error: 'Could not confidently extract player + destination from the post text',
+      error:
+        'Could not confidently extract player + destination from the post text',
     }
   }
 
   // 8. Same-club guard
-  if (extracted.toClubCode.toUpperCase() === extracted.fromClubCode.toUpperCase()) {
+  if (
+    extracted.toClubCode.toUpperCase() === extracted.fromClubCode.toUpperCase()
+  ) {
     return {
       ...base,
       handle,
@@ -246,7 +295,9 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
   let sagaStatus: 'created' | 'updated' = 'created'
   if (existing) {
     const newStatus =
-      extracted.isCompleted && existing.status === 'active' ? 'completed' : existing.status
+      extracted.isCompleted && existing.status === 'active'
+        ? 'completed'
+        : existing.status
     await db.transferSaga.update({
       where: { id: existing.id },
       data: {
@@ -255,9 +306,14 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
         toClubName,
         feeReported: extracted.fee || existing.feeReported,
         status: newStatus,
-        resolvedAt: newStatus === 'completed' && !existing.resolvedAt ? postDate : existing.resolvedAt,
+        resolvedAt:
+          newStatus === 'completed' && !existing.resolvedAt
+            ? postDate
+            : existing.resolvedAt,
         lastUpdatedAt: new Date(),
-        tier1Count: await db.transferSource.count({ where: { sagaId: existing.id, tier: 1 } }),
+        tier1Count: await db.transferSource.count({
+          where: { sagaId: existing.id, tier: 1 },
+        }),
       },
     })
     sagaId = existing.id
@@ -337,9 +393,12 @@ export async function seedSagaByUrl(url: string): Promise<SeedByUrlResult> {
       reportedAt: postDate,
     },
   })
+  await checkReports(sagaId, { playerName, toClubName })
   await db.transferSaga.update({
     where: { id: sagaId },
-    data: { tier1Count: await db.transferSource.count({ where: { sagaId, tier: 1 } }) },
+    data: {
+      tier1Count: await db.transferSource.count({ where: { sagaId, tier: 1 } }),
+    },
   })
 
   console.log(

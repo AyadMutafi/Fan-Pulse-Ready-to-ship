@@ -1,3 +1,4 @@
+import { original } from './transfer-pulse/original'
 /**
  * Latest Transfer Tweets — REAL posts from REAL Tier 1 journalists.
  *
@@ -54,8 +55,8 @@
  *   - content: verbatim/near-verbatim post text from the x_search tool
  *   - url: real https://x.com/<handle>/status/<digits> URL (L1+L3 validated)
  *   - postedAt: ISO timestamp or null
- *   - sentimentScore: integer 0-100 (from scoreSentiment, or 50 neutral fallback)
- *   - sentimentLabel: 'positive' | 'neutral' | 'negative'
+ *   - sentimentScore: integer 0-100 (from scoreSentiment, null when unavailable)
+ *   - sentimentLabel: 'positive' | 'neutral' | 'negative' | null
  *   - source: always 'live' (kept for API shape compatibility; no other source)
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -80,10 +81,10 @@ export interface TransferTweet {
   url: string
   /** ISO timestamp if known, else null. */
   postedAt: string | null
-  /** Integer 0-100 (50 = neutral fallback when scoring fails). NEVER null. */
-  sentimentScore: number
+  /** Integer 0–100 for a measured post tone. */
+  sentimentScore: number | null
   /** Derived from sentimentScore: >=65 positive, 35-64 neutral, <35 negative. */
-  sentimentLabel: 'positive' | 'neutral' | 'negative'
+  sentimentLabel: 'positive' | 'neutral' | 'negative' | null
   /** Always 'live' — no DB fallback anymore. Kept for API shape compatibility. */
   source: 'live'
 }
@@ -101,7 +102,8 @@ let cache: CacheEntry | null = null
 // ── Validation layers ────────────────────────────────────────────────────────
 
 /** L1: real X post URL shape. */
-const REAL_X_URL_RE = /^https:\/\/(x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i
+const REAL_X_URL_RE =
+  /^https:\/\/(x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i
 
 function isRealXUrl(url: string): boolean {
   return REAL_X_URL_RE.test(url)
@@ -140,7 +142,9 @@ function urlHandleMatchesAuthor(url: string, authorHandle: string): boolean {
   return urlHandle !== '' && urlHandle === claimed
 }
 
-function deriveSentimentLabel(score: number): 'positive' | 'neutral' | 'negative' {
+function deriveSentimentLabel(
+  score: number,
+): 'positive' | 'neutral' | 'negative' {
   if (score >= 65) return 'positive'
   if (score < 35) return 'negative'
   return 'neutral'
@@ -181,14 +185,18 @@ function hasSyntheticIdPrefix(posts: { url: string }[]): boolean {
  * second, reject the batch as likely fabricated (real posts don't all land
  * in the same second).
  */
-function hasSyntheticTimestampClustering(posts: { postedAt: string | null }[]): boolean {
+function hasSyntheticTimestampClustering(
+  posts: { postedAt: string | null }[],
+): boolean {
   if (posts.length < 3) return false
   const withTs = posts.filter((p) => p.postedAt)
   if (withTs.length < 3) return false
   const buckets = new Map<string, number>()
   for (const p of withTs) {
     // Bucket to the second (truncate sub-second precision)
-    const sec = (p.postedAt as string).replace(/\.\d{3,9}Z$/, 'Z').replace(/\.\d{3,9}$/, '')
+    const sec = (p.postedAt as string)
+      .replace(/\.\d{3,9}Z$/, 'Z')
+      .replace(/\.\d{3,9}$/, '')
     buckets.set(sec, (buckets.get(sec) ?? 0) + 1)
   }
   for (const [, count] of buckets) {
@@ -213,7 +221,12 @@ function hasSyntheticTimestampClustering(posts: { postedAt: string | null }[]): 
  */
 async function fetchLiveTweets(maxTweets: number): Promise<TransferTweet[]> {
   // Build a query that targets Tier 1 journalists + transfer keywords.
-  const tier1HandlesForQuery = ['FabrizioRomano', 'David_Ornstein', 'Plettigoal', 'MatteMoretto']
+  const tier1HandlesForQuery = [
+    'FabrizioRomano',
+    'David_Ornstein',
+    'Plettigoal',
+    'MatteMoretto',
+  ]
   const query =
     `Find recent real X (Twitter) posts about football transfers, signings, or deals ` +
     `from these Tier 1 journalists: ${tier1HandlesForQuery.map((h) => '@' + h).join(', ')}. ` +
@@ -257,15 +270,17 @@ async function fetchLiveTweets(maxTweets: number): Promise<TransferTweet[]> {
     seenUrls.add(post.url)
 
     const src: Tier1Source | null = getTier1Source(handle)
+    const verified = await original(post.url).catch(() => null)
+    if (!verified) continue
     filtered.push({
       author: src?.name ?? handle,
       authorHandle: handle,
       outlet: src?.outlet ?? 'Independent',
-      content: post.text,
+      content: verified.text,
       url: post.url,
-      postedAt: post.postedAt,
-      sentimentScore: 50, // neutral default; overwritten below if scoring succeeds
-      sentimentLabel: 'neutral',
+      postedAt: verified.event,
+      sentimentScore: null,
+      sentimentLabel: null,
       source: 'live',
     })
     if (filtered.length >= maxTweets) break
@@ -274,26 +289,26 @@ async function fetchLiveTweets(maxTweets: number): Promise<TransferTweet[]> {
   if (filtered.length === 0) return []
 
   // ── Sentiment scoring ──
-  // NOTE: SentimentAnalysis (src/lib/groq-sentiment.ts) uses the field name
-  // `sentiment` for the 0-100 score — NOT `score`. Reading `a.score` returns
-  // undefined, Math.round(undefined) = NaN, and JSON.stringify(NaN) = null,
-  // which is why the old API returned `sentimentScore: null`. We read
-  // `a.sentiment` and coerce to a finite integer, falling back to 50.
   try {
-    const sentiment = await ai.scoreSentiment(filtered.map((t) => ({ content: t.content })))
+    const sentiment = await ai.scoreSentiment(
+      filtered.map((t) => ({ content: t.content })),
+    )
     if (sentiment.ok) {
       filtered.forEach((t, i) => {
         const a = sentiment.analyses[i]
-        if (a && typeof a.sentiment === 'number' && Number.isFinite(a.sentiment)) {
+        if (
+          a &&
+          typeof a.sentiment === 'number' &&
+          Number.isFinite(a.sentiment)
+        ) {
           const score = Math.max(0, Math.min(100, Math.round(a.sentiment)))
           t.sentimentScore = score
           t.sentimentLabel = deriveSentimentLabel(score)
         }
-        // else: keep the neutral default (sentimentScore: 50, label: 'neutral')
       })
     }
   } catch {
-    // keep neutral defaults — tweets are still real, just unscored
+    // keep nulls — tweets are still real, just unscored
   }
 
   return filtered

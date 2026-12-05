@@ -2,7 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, Clock, ChevronLeft, ChevronRight, Calendar, RefreshCw } from 'lucide-react'
+import {
+  Trophy,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  RefreshCw,
+} from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -75,7 +82,8 @@ function scoreToMoodEmoji(score: number): string {
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/)
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  if (parts.length >= 2)
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
   return name.slice(0, 2).toUpperCase()
 }
 
@@ -84,7 +92,9 @@ function getInitials(name: string): string {
 //   0=GK, 1=RB, 2=CB, 3=CB, 4=LB, 5=CM, 6=CAM, 7=CM, 8=RW, 9=ST, 10=LW
 // Using `order` (not `position`) prevents the same player appearing twice
 // when two slots share a position (e.g. both CB slots, both CM slots).
-function buildPlayerOrderMap(players: TOTWPlayerData[]): Map<number, TOTWPlayerData> {
+function buildPlayerOrderMap(
+  players: TOTWPlayerData[],
+): Map<number, TOTWPlayerData> {
   const map = new Map<number, TOTWPlayerData>()
   for (const p of players) {
     if (!map.has(p.order)) {
@@ -117,7 +127,10 @@ export default function TeamOfTheWeekTab() {
   const [data, setData] = useState<TOTWData | null>(null)
   const [loading, setLoading] = useState(true)
   const [hasMatchData, setHasMatchData] = useState(true)
-  const [syncInfo, setSyncInfo] = useState<{ message: string; freshness: string } | null>(null)
+  const [syncInfo, setSyncInfo] = useState<{
+    message: string
+    freshness: string
+  } | null>(null)
 
   // Fetch last-sync timestamp for trust signal (FIX-03)
   useEffect(() => {
@@ -138,6 +151,7 @@ export default function TeamOfTheWeekTab() {
     fetchSyncInfo()
   }, [])
 
+  const [unavailable, setUnavailable] = useState(false)
   const fetchTOTW = useCallback(async (mw: number, t: 'totw' | 'flops') => {
     setLoading(true)
     try {
@@ -145,9 +159,11 @@ export default function TeamOfTheWeekTab() {
       if (!res.ok) throw new Error('Failed to fetch TOTW')
       const json = await res.json()
       setHasMatchData(json.hasMatchData ?? false)
+      setUnavailable(false)
       setData(json.totw ?? null)
     } catch (err) {
       console.error('[TOTWTab] fetch error:', err)
+      setUnavailable(true)
       setData(null)
       setHasMatchData(false)
     } finally {
@@ -244,7 +260,10 @@ export default function TeamOfTheWeekTab() {
               {FORMATION_ROWS.map((row, ri) => (
                 <div key={ri} className="flex justify-center gap-4 sm:gap-8">
                   {row.map((slot, ci) => (
-                    <div key={`${ri}-${ci}`} className="flex flex-col items-center gap-1">
+                    <div
+                      key={`${ri}-${ci}`}
+                      className="flex flex-col items-center gap-1"
+                    >
                       <Skeleton className="size-12 sm:size-14 rounded-full" />
                       <Skeleton className="h-3 w-10 rounded" />
                       <Skeleton className="h-3 w-8 rounded" />
@@ -258,191 +277,243 @@ export default function TeamOfTheWeekTab() {
       )}
 
       {/* Honest empty state — no match data yet */}
-      {!loading && !hasMatchData && (
+      {!loading && !data && (
         <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
           <CardContent className="py-12 text-center">
-            <Clock className="mx-auto size-10 mb-3" style={{ color: 'rgba(0,168,98,0.3)' }} />
+            <Clock
+              className="mx-auto size-10 mb-3"
+              style={{ color: 'rgba(0,168,98,0.3)' }}
+            />
             <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-white mb-1">
-              Syncing EPL match data
+              {unavailable
+                ? 'Weekly XI unavailable'
+                : 'Awaiting enough fan reactions'}
             </h3>
             <p className="text-sm text-[#666] dark:text-[#CCCCCC] max-w-md mx-auto">
-              The Team of the Week will appear here once the latest matchweek is
-              complete and our FPL data sync finishes. Vote on club moods in the
-              EPL Fan Mood section on the Home tab in the meantime.
+              Each selection requires an assessed EPL player-week.
             </p>
           </CardContent>
         </Card>
       )}
 
       {/* Tournament-Defining Moments — list format (like Team of the Tournament) */}
-      {!loading && hasMatchData && players.length > 0 && (() => {
-        const sortedPlayers = [...players].sort((a, b) => b.pulseScore - a.pulseScore)
-        return (
-          <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide flex items-center gap-1.5">
-                  <span style={{ color: '#00A862' }}>●</span>
-                  {isFlops ? 'Worst Performances' : 'Tournament-Defining Moments'}
-                </h3>
-                <span className="text-[10px] text-[#666] dark:text-[#CCCCCC]">
-                  {players.length} players · ranked by fan sentiment
-                </span>
-              </div>
+      {!loading &&
+        hasMatchData &&
+        players.length > 0 &&
+        (() => {
+          const sortedPlayers = [...players].sort(
+            (a, b) => b.pulseScore - a.pulseScore,
+          )
+          return (
+            <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
+              <CardContent className="p-4 sm:p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide flex items-center gap-1.5">
+                    <span style={{ color: '#00A862' }}>●</span>
+                    {isFlops
+                      ? 'Worst Performances'
+                      : 'Tournament-Defining Moments'}
+                  </h3>
+                  <span className="text-[10px] text-[#666] dark:text-[#CCCCCC]">
+                    {players.length} players · ranked by fan sentiment
+                  </span>
+                </div>
 
-              {/* Bulleted list — player name + emoji rank + performance description */}
-              <div className="space-y-2.5">
-                {sortedPlayers.map((p, i) => {
-                  const team = findEPLTeam(p.teamCode)
-                  // Rank emoji based on FAN SENTIMENT (from X.com via xAI),
-                  // NOT the pulse score. This represents how fans FEEL about
-                  // the player's performance, not just match stats.
-                  const rankEmoji = scoreToMoodEmoji(p.sentiment)
-                  const tier = getCardTier(
-                    Math.round(p.pulseScore),
-                    p.trend ?? 'stable',
-                    false,
-                    false,
-                  )
-                  const tierEmoji = TIER_EMOJIS[tier] ?? '⚽'
-                  return (
-                    <motion.div
-                      key={`${p.order}-${p.playerName}`}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.04 }}
-                      className="flex items-start gap-2.5 text-[12px] leading-relaxed"
-                    >
-                      {/* Gold bullet point */}
-                      <span className="text-[#F59E0B] mt-0.5 shrink-0">●</span>
-
-                      {/* Player name (bold) */}
-                      <span className="font-bold text-[#1A1A1A] dark:text-white shrink-0">
-                        {p.playerName}
-                      </span>
-
-                      {/* Rank emoji (🤩/😊/😐/😟/😵) */}
-                      <span className="shrink-0" title={`Pulse Score: ${Math.round(p.pulseScore)}`}>
-                        {rankEmoji}
-                      </span>
-
-                      {/* Tier badge (🔥 ELITE / 💀 CRISIS) */}
-                      <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${TIER_BADGES[tier] ?? 'bg-gray-100 text-gray-600'}`}>
-                        {tierEmoji} {tier.toUpperCase()}
-                      </span>
-
-                      {/* Em dash + performance description */}
-                      <span className="text-[#444] dark:text-[#CCCCCC] flex-1">
-                        — {p.matchInfo}
-                      </span>
-
-                      {/* Club logo at the end */}
-                      <span className="shrink-0 ml-auto">
-                        <ClubLogo code={p.teamCode} name={team?.name} size={16} />
-                      </span>
-                    </motion.div>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )
-      })()}
-
-      {/* Formation Overview — compact 4-3-3 pitch grid */}
-      {!loading && hasMatchData && players.length > 0 && (() => {
-        const playerByOrder = buildPlayerOrderMap(players)
-        return (
-        <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="p-3">
-            <div className="text-[10px] font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide mb-2 text-center">
-              Formation Overview · 4-3-3
-            </div>
-            <div className="pitch-bg rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4">
-              {FORMATION_ROWS.map((row, ri) => (
-                <div key={ri} className="flex justify-center gap-3 sm:gap-5">
-                  {row.map((slot, ci) => {
-                    const player = playerByOrder.get(flatSlotIndex(ri, ci))
+                {/* Bulleted list — player name + emoji rank + performance description */}
+                <div className="space-y-2.5">
+                  {sortedPlayers.map((p, i) => {
+                    const team = findEPLTeam(p.teamCode)
+                    // Rank emoji based on FAN SENTIMENT (from X.com via xAI),
+                    // NOT the pulse score. This represents how fans FEEL about
+                    // the player's performance, not just match stats.
+                    const rankEmoji = scoreToMoodEmoji(p.sentiment)
+                    const tier = getCardTier(
+                      Math.round(p.pulseScore),
+                      p.trend ?? 'stable',
+                      false,
+                      false,
+                    )
+                    const tierEmoji = TIER_EMOJIS[tier] ?? '⚽'
                     return (
                       <motion.div
-                        key={`${ri}-${ci}`}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.3, delay: ri * 0.1 + ci * 0.05 }}
-                        className="flex flex-col items-center"
-                        title={
-                          player
-                            ? `${player.playerName} · ${player.teamCode} · ${player.position} · ${player.matchInfo}`
-                            : slot.pos
-                        }
+                        key={`${p.order}-${p.playerName}`}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.04 }}
+                        className="flex items-start gap-2.5 text-[12px] leading-relaxed"
                       >
-                        <div className="relative">
-                          <div className="flex size-10 sm:size-12 items-center justify-center rounded-full border-2 bg-white dark:bg-[#2D2D2D] shadow-md overflow-hidden" style={{ borderColor: 'rgba(0,168,98,0.3)' }}>
-                            {player?.photoUrl ? (
-                              <img
-                                src={player.photoUrl}
-                                alt={player.playerName}
-                                className="size-full object-cover"
-                                loading="lazy"
-                              />
-                            ) : player ? (
-                              <span className="text-xs font-bold" style={{ color: '#00A862' }}>
-                                {getInitials(player.playerName)}
-                              </span>
-                            ) : (
-                              <span className="text-base">👤</span>
-                            )}
-                          </div>
-                          {/* Emoji badge — tier-based */}
-                          {player && (
-                            <span className="absolute -bottom-1 -right-1 text-sm bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10">
-                              {scoreToMoodEmoji(player.sentiment)}
-                            </span>
-                          )}
-                          {/* Team badge */}
-                          {player && (
-                            <span className="absolute -top-1 -left-1 bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10 p-0.5">
-                              <ClubLogo code={player.teamCode} name={findEPLTeam(player.teamCode)?.name} size={14} />
-                            </span>
-                          )}
-                        </div>
-                        {/* Player name */}
-                        <p
-                          className="mt-1 max-w-[60px] sm:max-w-[72px] text-[10px] font-bold text-[#1A1A1A] dark:text-white text-center leading-tight"
-                          style={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
+                        {/* Gold bullet point */}
+                        <span className="text-[#F59E0B] mt-0.5 shrink-0">
+                          ●
+                        </span>
+
+                        {/* Player name (bold) */}
+                        <span className="font-bold text-[#1A1A1A] dark:text-white shrink-0">
+                          {p.playerName}
+                        </span>
+
+                        {/* Rank emoji (🤩/😊/😐/😟/😵) */}
+                        <span
+                          className="shrink-0"
+                          title={`Pulse Score: ${Math.round(p.pulseScore)}`}
                         >
-                          {player?.playerName ?? slot.pos}
-                        </p>
-                        {/* Position badge */}
-                        {player && (
-                          <span className="text-[8px] font-bold px-1 py-0.5 rounded border" style={{ borderColor: 'rgba(0,168,98,0.3)', color: '#00A862' }}>
-                            {slot.pos}
-                          </span>
-                        )}
+                          {rankEmoji}
+                        </span>
+
+                        {/* Tier badge (🔥 ELITE / 💀 CRISIS) */}
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${TIER_BADGES[tier] ?? 'bg-gray-100 text-gray-600'}`}
+                        >
+                          {tierEmoji} {tier.toUpperCase()}
+                        </span>
+
+                        {/* Em dash + performance description */}
+                        <span className="text-[#444] dark:text-[#CCCCCC] flex-1">
+                          — {p.matchInfo}
+                        </span>
+
+                        {/* Club logo at the end */}
+                        <span className="shrink-0 ml-auto">
+                          <ClubLogo
+                            code={p.teamCode}
+                            name={team?.name}
+                            size={16}
+                          />
+                        </span>
                       </motion.div>
                     )
                   })}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        )
-      })()}
+              </CardContent>
+            </Card>
+          )
+        })()}
+
+      {/* Formation Overview — compact 4-3-3 pitch grid */}
+      {!loading &&
+        hasMatchData &&
+        players.length > 0 &&
+        (() => {
+          const playerByOrder = buildPlayerOrderMap(players)
+          return (
+            <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
+              <CardContent className="p-3">
+                <div className="text-[10px] font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide mb-2 text-center">
+                  Formation Overview · 4-3-3
+                </div>
+                <div className="pitch-bg rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4">
+                  {FORMATION_ROWS.map((row, ri) => (
+                    <div
+                      key={ri}
+                      className="flex justify-center gap-3 sm:gap-5"
+                    >
+                      {row.map((slot, ci) => {
+                        const player = playerByOrder.get(flatSlotIndex(ri, ci))
+                        return (
+                          <motion.div
+                            key={`${ri}-${ci}`}
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{
+                              duration: 0.3,
+                              delay: ri * 0.1 + ci * 0.05,
+                            }}
+                            className="flex flex-col items-center"
+                            title={
+                              player
+                                ? `${player.playerName} · ${player.teamCode} · ${player.position} · ${player.matchInfo}`
+                                : slot.pos
+                            }
+                          >
+                            <div className="relative">
+                              <div
+                                className="flex size-10 sm:size-12 items-center justify-center rounded-full border-2 bg-white dark:bg-[#2D2D2D] shadow-md overflow-hidden"
+                                style={{ borderColor: 'rgba(0,168,98,0.3)' }}
+                              >
+                                {player?.photoUrl ? (
+                                  <img
+                                    src={player.photoUrl}
+                                    alt={player.playerName}
+                                    className="size-full object-cover"
+                                    loading="lazy"
+                                  />
+                                ) : player ? (
+                                  <span
+                                    className="text-xs font-bold"
+                                    style={{ color: '#00A862' }}
+                                  >
+                                    {getInitials(player.playerName)}
+                                  </span>
+                                ) : (
+                                  <span className="text-base">👤</span>
+                                )}
+                              </div>
+                              {/* Emoji badge — tier-based */}
+                              {player && (
+                                <span className="absolute -bottom-1 -right-1 text-sm bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10">
+                                  {scoreToMoodEmoji(player.sentiment)}
+                                </span>
+                              )}
+                              {/* Team badge */}
+                              {player && (
+                                <span className="absolute -top-1 -left-1 bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10 p-0.5">
+                                  <ClubLogo
+                                    code={player.teamCode}
+                                    name={findEPLTeam(player.teamCode)?.name}
+                                    size={14}
+                                  />
+                                </span>
+                              )}
+                            </div>
+                            {/* Player name */}
+                            <p
+                              className="mt-1 max-w-[60px] sm:max-w-[72px] text-[10px] font-bold text-[#1A1A1A] dark:text-white text-center leading-tight"
+                              style={{
+                                wordBreak: 'keep-all',
+                                overflowWrap: 'anywhere',
+                              }}
+                            >
+                              {player?.playerName ?? slot.pos}
+                            </p>
+                            {/* Position badge */}
+                            {player && (
+                              <span
+                                className="text-[8px] font-bold px-1 py-0.5 rounded border"
+                                style={{
+                                  borderColor: 'rgba(0,168,98,0.3)',
+                                  color: '#00A862',
+                                }}
+                              >
+                                {slot.pos}
+                              </span>
+                            )}
+                          </motion.div>
+                        )
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })()}
 
       {/* Disclaimer + Last Synced trust signal */}
       <div className="flex flex-col items-center gap-1.5">
         <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] text-center">
-          Based on verified EPL match data + real fan sentiment. Player photos: Wikipedia/CC-BY-SA.
+          Based on verified EPL match data + real fan sentiment. Player photos:
+          Wikipedia/CC-BY-SA.
         </p>
         {syncInfo && (
-          <div className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-            syncInfo.freshness === 'fresh'
-              ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
-              : syncInfo.freshness === 'stale'
-              ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
-              : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
-          }`}>
+          <div
+            className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+              syncInfo.freshness === 'fresh'
+                ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
+                : syncInfo.freshness === 'stale'
+                  ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
+                  : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
+            }`}
+          >
             <RefreshCw className="size-2.5" />
             <span>FPL data: {syncInfo.message}</span>
           </div>

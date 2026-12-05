@@ -11,7 +11,7 @@
  * ANTI-HALLUCINATION: this scorer reads real post content and returns a
  * numeric score. It NEVER invents posts, authors, or URLs. If all providers
  * fail, it returns { ok: false, analyses: [...null], error } and the caller
- * MUST render an honest neutral state (never fabricate a score).
+ * MUST render an unavailable state (never fabricate a score).
  *
  * This module is part of the @/lib/ai facade. App code should call
  * `ai.scoreSentiment(...)` rather than importing this directly.
@@ -34,12 +34,7 @@ export interface SentimentAnalysis {
   language: string
 }
 
-export type SentimentProvider =
-  | 'grok'
-  | 'cerebras'
-  | 'groq'
-  | 'zai'
-  | 'none'
+export type SentimentProvider = 'grok' | 'cerebras' | 'groq' | 'zai' | 'none'
 
 export interface SentimentResult {
   ok: boolean
@@ -125,7 +120,9 @@ export async function scoreSentiment(
       const result = await step.run()
       const ms = Date.now() - t0
       if (result && result.ok && result.content) {
-        const parsed = parseBatch(result.content, posts.length)
+        const parsed = parseBatch(result.content, posts.length).map((v, i) =>
+          posts[i].content?.trim() ? v : null,
+        )
         const scoredCount = parsed.filter((a) => a !== null).length
         if (scoredCount > 0) {
           console.log(
@@ -140,7 +137,9 @@ export async function scoreSentiment(
         errors.push(`${step.name}: parsed 0 valid items`)
       } else if (result?.error) {
         errors.push(`${step.name}: ${result.error}`)
-        console.warn(`[sentiment] ${step.name} failed in ${ms}ms — ${result.error.slice(0, 120)}`)
+        console.warn(
+          `[sentiment] ${step.name} failed in ${ms}ms — ${result.error.slice(0, 120)}`,
+        )
       } else if (!result) {
         // Not configured (no API key) — silent skip, no penalty
         errors.push(`${step.name}: not configured`)
@@ -148,7 +147,9 @@ export async function scoreSentiment(
     } catch (err) {
       const ms = Date.now() - t0
       errors.push(`${step.name}: ${String(err).slice(0, 120)}`)
-      console.warn(`[sentiment] ${step.name} threw after ${ms}ms — ${String(err).slice(0, 120)}`)
+      console.warn(
+        `[sentiment] ${step.name} threw after ${ms}ms — ${String(err).slice(0, 120)}`,
+      )
     }
   }
 
@@ -171,7 +172,9 @@ function parseBatch(
   raw: string,
   expectedCount: number,
 ): (SentimentAnalysis | null)[] {
-  const results: (SentimentAnalysis | null)[] = new Array(expectedCount).fill(null)
+  const results: (SentimentAnalysis | null)[] = new Array(expectedCount).fill(
+    null,
+  )
 
   let cleaned = raw.trim()
   // Strip code fences
@@ -204,18 +207,27 @@ function parseBatch(
     }
   }
 
+  const seen = new Set<number>()
   for (const item of parsed) {
     if (!item || typeof item !== 'object') continue
-    let idx: number
-    if (typeof item.i === 'number') idx = item.i
-    else if (typeof item.i === 'string' && item.i.trim()) idx = parseInt(item.i, 10)
-    else idx = parsed.indexOf(item)
+    const idx = item.i
     if (!Number.isInteger(idx) || idx < 0 || idx >= expectedCount) continue
-
-    const score = typeof item.s === 'number' ? item.s : parseFloat(String(item.s))
-    if (!Number.isFinite(score)) continue
-    const positiveRatio =
-      typeof item.p === 'number' ? item.p : parseFloat(String(item.p)) || 0.5
+    if (seen.has(idx)) {
+      results[idx] = null
+      continue
+    }
+    seen.add(idx)
+    const score = item.s
+    const positiveRatio = item.p
+    if (
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > 100 ||
+      !Number.isFinite(positiveRatio) ||
+      positiveRatio < 0 ||
+      positiveRatio > 1
+    )
+      continue
     const language = typeof item.l === 'string' ? item.l : 'en'
     const topQuote =
       typeof item.q === 'string' && item.q.trim() ? item.q.trim() : null

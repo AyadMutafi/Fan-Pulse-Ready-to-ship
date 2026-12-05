@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { readSnapshot } from '@/lib/transfer-pulse/snapshot'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
@@ -21,7 +22,7 @@ export const runtime = 'nodejs'
  */
 
 const VALID_VOTES = ['good', 'mixed', 'bad'] as const
-type VoteType = typeof VALID_VOTES[number]
+type VoteType = (typeof VALID_VOTES)[number]
 
 export async function POST(
   request: NextRequest,
@@ -65,54 +66,39 @@ export async function POST(
     })
 
     if (!saga) {
-      return NextResponse.json({ error: 'Transfer saga not found' }, { status: 404 })
+      return NextResponse.json(
+        { error: 'Transfer saga not found' },
+        { status: 404 },
+      )
     }
 
     // ── Upsert the vote (one per session per saga) ──
     // If the session already voted, update their vote. If not, create new.
-    await db.transferVote.upsert({
-      where: {
-        sagaId_sessionId: { sagaId, sessionId },
-      },
-      create: {
-        sagaId,
-        vote: vote as VoteType,
-        sessionId,
-      },
-      update: {
-        vote: vote as VoteType,
-      },
+    const snapshot = await db.$transaction(async (tx) => {
+      await tx.transferVote.upsert({
+        where: {
+          sagaId_sessionId: { sagaId, sessionId },
+        },
+        create: {
+          sagaId,
+          vote: vote as VoteType,
+          sessionId,
+        },
+        update: {
+          vote: vote as VoteType,
+        },
+      })
+
+      const result = await readSnapshot(tx, sagaId, new Date().toISOString())
+      if (!result?.voteCounts) throw Error('Vote read unavailable')
+      return { ...result, voteCounts: result.voteCounts }
     })
-
-    // ── Aggregate all votes for this saga ──
-    const votes = await db.transferVote.findMany({
-      where: { sagaId },
-      select: { vote: true, sessionId: true },
-    })
-
-    const good = votes.filter((v) => v.vote === 'good').length
-    const mixed = votes.filter((v) => v.vote === 'mixed').length
-    const bad = votes.filter((v) => v.vote === 'bad').length
-    const total = votes.length
-
-    const goodPct = total > 0 ? Math.round((good / total) * 100) : 0
-    const mixedPct = total > 0 ? Math.round((mixed / total) * 100) : 0
-    const badPct = total > 0 ? Math.round((bad / total) * 100) : 0
-
-    // Fan Pulse score /10: weighted (good=10, mixed=5, bad=0)
-    const pulseScore = total > 0
-      ? Math.round(((good * 10 + mixed * 5 + bad * 0) / total) * 10) / 10
-      : 0
-
     return NextResponse.json({
       success: true,
       userVote: vote,
-      good: goodPct,
-      mixed: mixedPct,
-      bad: badPct,
-      totalVotes: total,
-      pulseScore,
-      sentiment: goodPct >= 70 ? '🔥 Excellent' : goodPct >= 50 ? '👍 Good' : goodPct >= 30 ? '😐 Mixed' : '👎 Poor',
+      ...snapshot.voteCounts,
+      totalVotes: snapshot.voteCounts.total,
+      saga: snapshot,
     })
   } catch (err) {
     console.error('[api/transfers/[id]/vote] Error:', err)

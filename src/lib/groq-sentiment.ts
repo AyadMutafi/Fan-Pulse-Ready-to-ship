@@ -93,7 +93,9 @@ export async function scorePostBatch(
     return {
       analyses: zaiResult.analyses,
       provider: 'zai',
-      error: zaiResult.error ? `Groq failed; Z.ai used. (${zaiResult.error})` : undefined,
+      error: zaiResult.error
+        ? `Groq failed; Z.ai used. (${zaiResult.error})`
+        : undefined,
     }
   }
 
@@ -200,7 +202,9 @@ function parseBatch(
   raw: string,
   expectedCount: number,
 ): (SentimentAnalysis | null)[] {
-  const results: (SentimentAnalysis | null)[] = new Array(expectedCount).fill(null)
+  const results: (SentimentAnalysis | null)[] = new Array(expectedCount).fill(
+    null,
+  )
 
   let cleaned = raw.trim()
   // Strip code fences
@@ -238,14 +242,23 @@ function parseBatch(
     if (!item || typeof item !== 'object') continue
     let idx: number
     if (typeof item.i === 'number') idx = item.i
-    else if (typeof item.i === 'string' && item.i.trim()) idx = parseInt(item.i, 10)
+    else if (typeof item.i === 'string' && item.i.trim())
+      idx = parseInt(item.i, 10)
     else idx = parsed.indexOf(item)
     if (!Number.isInteger(idx) || idx < 0 || idx >= expectedCount) continue
 
-    const score = typeof item.s === 'number' ? item.s : parseFloat(String(item.s))
+    const score =
+      typeof item.s === 'number' ? item.s : parseFloat(String(item.s))
     if (!Number.isFinite(score)) continue
-    const positiveRatio =
-      typeof item.p === 'number' ? item.p : parseFloat(String(item.p)) || 0.5
+    const positiveRatio = typeof item.p === 'number' ? item.p : NaN
+    if (
+      !Number.isFinite(positiveRatio) ||
+      positiveRatio < 0 ||
+      positiveRatio > 1 ||
+      score < 0 ||
+      score > 100
+    )
+      continue
     const language = typeof item.l === 'string' ? item.l : 'en'
     const topQuote =
       typeof item.q === 'string' && item.q.trim() ? item.q.trim() : null

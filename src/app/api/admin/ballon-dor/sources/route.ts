@@ -34,15 +34,42 @@ export const maxDuration = 60
  */
 
 const ALLOWED_DOMAINS = [
-  'x.com', 'twitter.com', 'reddit.com', 'instagram.com', 'facebook.com',
-  'tiktok.com', 'youtube.com', 'youtu.be',
-  'bbc.com', 'bbc.co.uk', 'espn.com', 'skysports.com', 'theathletic.com',
-  'theguardian.com', 'goal.com', 'aljazeera.com', 'reuters.com',
-  'fbref.com', 'sofascore.com', 'transfermarkt.com', 'whoscored.com',
-  'fotmob.com', 'uefa.com', 'fifa.com', 'mlssoccer.com',
-  'si.com', 'independent.co.uk', 'yahoo.com', 'foxsports.com',
-  'marca.com', 'as.com', 'sport.es', 'mundodeportivo.com',
-  'lequipe.fr', 'gazzetta.it', 'kicker.de',
+  'x.com',
+  'twitter.com',
+  'reddit.com',
+  'instagram.com',
+  'facebook.com',
+  'tiktok.com',
+  'youtube.com',
+  'youtu.be',
+  'bbc.com',
+  'bbc.co.uk',
+  'espn.com',
+  'skysports.com',
+  'theathletic.com',
+  'theguardian.com',
+  'goal.com',
+  'aljazeera.com',
+  'reuters.com',
+  'fbref.com',
+  'sofascore.com',
+  'transfermarkt.com',
+  'whoscored.com',
+  'fotmob.com',
+  'uefa.com',
+  'fifa.com',
+  'mlssoccer.com',
+  'si.com',
+  'independent.co.uk',
+  'yahoo.com',
+  'foxsports.com',
+  'marca.com',
+  'as.com',
+  'sport.es',
+  'mundodeportivo.com',
+  'lequipe.fr',
+  'gazzetta.it',
+  'kicker.de',
 ]
 
 export async function POST(request: NextRequest) {
@@ -64,7 +91,11 @@ export async function POST(request: NextRequest) {
     const { playerName, sourceType, url } = body
 
     // ── Validate input ────────────────────────────────────────────────────
-    if (!playerName || typeof playerName !== 'string' || playerName.length < 2) {
+    if (
+      !playerName ||
+      typeof playerName !== 'string' ||
+      playerName.length < 2
+    ) {
       return NextResponse.json(
         { error: 'playerName is required (min 2 chars)' },
         { status: 400 },
@@ -94,10 +125,14 @@ export async function POST(request: NextRequest) {
     }
 
     const hostname = parsedUrl.hostname.replace('www.', '')
-    const isAllowed = ALLOWED_DOMAINS.some((d) => hostname === d || hostname.endsWith(`.${d}`))
+    const isAllowed = ALLOWED_DOMAINS.some(
+      (d) => hostname === d || hostname.endsWith(`.${d}`),
+    )
     if (!isAllowed) {
       return NextResponse.json(
-        { error: `Domain "${hostname}" not in allowlist. Allowed: ${ALLOWED_DOMAINS.slice(0, 10).join(', ')}...` },
+        {
+          error: `Domain "${hostname}" not in allowlist. Allowed: ${ALLOWED_DOMAINS.slice(0, 10).join(', ')}...`,
+        },
         { status: 400 },
       )
     }
@@ -118,15 +153,20 @@ export async function POST(request: NextRequest) {
           platform,
           author,
           content: '',
-          componentScore: 50,
-          componentLabel: 'neutral',
-          analysisError: pageResult.error || 'Page reader returned empty content',
+          componentScore: null,
+          componentLabel: null,
+          analysisError:
+            pageResult.error || 'Page reader returned empty content',
           isActive: true,
         },
         update: {
           playerName,
           sourceType,
-          analysisError: pageResult.error || 'Page reader returned empty content',
+          analysisError:
+            pageResult.error || 'Page reader returned empty content',
+          componentScore: null,
+          componentLabel: null,
+          topQuote: null,
         },
       })
       return NextResponse.json({
@@ -166,9 +206,9 @@ export async function POST(request: NextRequest) {
           position: 'UNK',
           clubName: 'Unknown',
           clubCode: 'UNK',
-          ballonDorScore: 50,
-          previousScore: 50,
-          trend: 'stable',
+          ballonDorScore: null,
+          previousScore: null,
+          trend: null,
           reason: 'Added via admin source curation',
           verifiedMatchFact: '',
         },
@@ -185,7 +225,7 @@ export async function POST(request: NextRequest) {
         platform,
         author,
         content,
-        postedAt: new Date(),
+        postedAt: null,
         extractedData: extraction.extractedData,
         componentScore: extraction.componentScore,
         componentLabel: extraction.componentLabel,

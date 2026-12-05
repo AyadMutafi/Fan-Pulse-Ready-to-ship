@@ -40,7 +40,10 @@ export async function GET(request: NextRequest) {
   // Parse limit (1-12, default 8)
   const url = new URL(request.url)
   const rawLimit = parseInt(url.searchParams.get('limit') || '8', 10)
-  const limit = Math.min(12, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 8))
+  const limit = Math.min(
+    12,
+    Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 8),
+  )
 
   try {
     const tweets = await fetchLatestTransferTweets(limit)
@@ -58,14 +61,23 @@ export async function GET(request: NextRequest) {
 
     const res = NextResponse.json({
       tweets,
-      lastUpdated: new Date().toISOString(),
+      lastUpdated:
+        tweets
+          .map((t) => t.postedAt)
+          .filter(Boolean)
+          .sort()
+          .at(-1) ?? null,
     })
     setCorsHeaders(res, request)
     return res
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     const res = NextResponse.json(
-      { tweets: [], lastUpdated: null, error: `Failed to fetch transfer tweets: ${msg}` },
+      {
+        tweets: [],
+        lastUpdated: null,
+        error: `Failed to fetch transfer tweets: ${msg}`,
+      },
       { status: 500 },
     )
     setCorsHeaders(res, request)

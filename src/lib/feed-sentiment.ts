@@ -81,7 +81,8 @@ const LLM_BATCH_SIZE = 5 // posts per LLM call
 const SDK_CALL_DELAY_MS = 2000
 
 /** Sleep helper for rate limiting. */
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 // ── Public API ───────────────────────────────────────────────────────────────
 
@@ -93,385 +94,19 @@ export async function refreshMonitor(
   database: PrismaClient,
   monitorId: string,
 ): Promise<RefreshResult> {
-  const startedAt = Date.now()
-  const errors: string[] = []
-  let newPosts = 0
-  let skippedDuplicates = 0
-  let failedPosts = 0
-  let playersUpdated = 0
-
-  // ── 1. Load the monitor + tracked players ──────────────────────────────
-  const monitor = await database.feedMonitor.findUnique({
-    where: { id: monitorId },
-  })
-  if (!monitor) {
-    return {
-      monitorId,
-      newPosts: 0,
-      skippedDuplicates: 0,
-      failedPosts: 0,
-      playersUpdated: 0,
-      errors: ['Monitor not found'],
-      durationMs: Date.now() - startedAt,
-    }
-  }
-  if (monitor.status !== 'active') {
-    return {
-      monitorId,
-      newPosts: 0,
-      skippedDuplicates: 0,
-      failedPosts: 0,
-      playersUpdated: 0,
-      errors: [`Monitor status is '${monitor.status}', skipping refresh`],
-      durationMs: Date.now() - startedAt,
-    }
-  }
-
-  const monitorData: FeedMonitorData = {
-    id: monitor.id,
-    matchLabel: monitor.matchLabel,
-    teamCodes: safeJsonParse(monitor.teamCodes, []),
-    playerIds: safeJsonParse(monitor.playerIds, []),
-    hashtags: safeJsonParse(monitor.hashtags, []),
-    seedUrls: safeJsonParse(monitor.seedUrls, []),
-  }
-
-  // Load tracked players so we can match them in post content
-  const trackedPlayers: TrackedPlayer[] = monitorData.playerIds.length
-    ? await database.wCSelectionPlayer.findMany({
-        where: { id: { in: monitorData.playerIds } },
-        select: {
-          id: true,
-          playerName: true,
-          nationCode: true,
-          position: true,
-        },
-      })
-    : []
-  // Map of lowercase name → player ID for case-insensitive matching
-  const playerNameIndex = new Map<string, string>()
-  for (const p of trackedPlayers) {
-    playerNameIndex.set(p.playerName.toLowerCase(), p.id)
-    // Also index by last name (more common in tweets)
-    const lastWord = p.playerName.split(' ').pop()
-    if (lastWord && lastWord.length >= 4) {
-      playerNameIndex.set(lastWord.toLowerCase(), p.id)
-    }
-  }
-
-  // ── 2. Initialize SDK + run searches ───────────────────────────────────
-  let zai: any
-  try {
-    zai = await ZAI.create()
-  } catch (err) {
-    return {
-      monitorId,
-      newPosts: 0,
-      skippedDuplicates: 0,
-      failedPosts: 0,
-      playersUpdated: 0,
-      errors: [`SDK init failed: ${String(err)}`],
-      durationMs: Date.now() - startedAt,
-    }
-  }
-
-  // Build search queries from hashtags + match label
-  const queries = buildSearchQueries(monitorData)
-  const scrapedPosts: ScrapedPost[] = []
-
-  console.log(
-    `[feed-sentiment] Refreshing monitor ${monitor.id} (${monitor.matchLabel}) — ${queries.length} queries`,
-  )
-
-  for (const query of queries) {
-    try {
-      console.log(`[feed-sentiment] web_search: "${query}"`)
-      await sleep(SDK_CALL_DELAY_MS) // rate limit
-      const searchResults = (await zai.functions.invoke('web_search', {
-        query,
-        num: 10,
-      })) as any[]
-
-      if (!Array.isArray(searchResults)) {
-        console.log(`[feed-sentiment] web_search returned non-array: ${typeof searchResults}`)
-        continue
-      }
-      console.log(`[feed-sentiment] Got ${searchResults.length} search results`)
-
-      for (const result of searchResults) {
-        if (!result?.url) continue
-        // Stop if we've hit the per-refresh cap
-        if (scrapedPosts.length >= MAX_POSTS_PER_REFRESH) break
-
-        const domain = extractDomain(result.url)
-        const platform = detectPlatform(result.url)
-
-        // ── ANTI-BLOCK STRATEGY ────────────────────────────────────────────
-        // Primary content = search snippet + title. These come straight from
-        // the search engine's index and are NEVER blocked (Reddit/Instagram
-        // block page_reader, but they can't block the search snippet Google
-        // already cached). This is our reliable baseline.
-        const snippet = String(result.snippet || result.description || result.summary || '').trim()
-        const title = String(result.name || result.title || '').trim()
-        let content = [title, snippet].filter(Boolean).join(' — ')
-
-        // Skip results with no usable snippet at all
-        if (!content || content.length < 20) {
-          console.log(`[feed-sentiment] No snippet for ${domain}, skipping`)
-          continue
-        }
-
-        // ── ENRICHMENT (optional, domain-specific) ─────────────────────────
-        // Only call page_reader for domains known to allow scraping (news
-        // sites). Social media (Reddit, Instagram, X, TikTok) get snippet-
-        // only — page_reader returns anti-bot block pages for them.
-        if (isScrapeFriendlyDomain(domain)) {
-          try {
-            await sleep(SDK_CALL_DELAY_MS) // rate limit
-            const pageData = await zai.functions.invoke('page_reader', {
-              url: result.url,
-            })
-            const rawContent =
-              pageData?.data?.html ||
-              pageData?.data?.content ||
-              (typeof pageData === 'string' ? pageData : '')
-            // Only use enriched content if it's substantial AND not a block msg
-            if (rawContent && rawContent.length > 200 && !isBlockMessage(rawContent)) {
-              const fullText = stripHtml(rawContent).slice(0, MAX_CONTENT_LENGTH)
-              if (fullText.length > content.length) {
-                content = fullText
-              }
-            }
-          } catch (pageErr) {
-            // page_reader failed — fall back to snippet (already set above)
-            if (String(pageErr).includes('429')) {
-              console.log(`[feed-sentiment] 429 rate limit, waiting 5s...`)
-              await sleep(5000)
-            }
-          }
-        }
-
-        // ── REDDIT JSON API FALLBACK ───────────────────────────────────────
-        // Reddit exposes a public JSON API: append .json to any reddit.com
-        // URL and you get the post + comments as JSON (no auth, not blocked).
-        // This gives us the actual post body + top comment, far richer than
-        // the snippet. We fetch via page_reader on the .json URL.
-        if (platform === 'reddit' && result.url.includes('reddit.com/r/')) {
-          try {
-            const jsonUrl = result.url.replace(/\/?$/, '.json')
-            await sleep(SDK_CALL_DELAY_MS) // rate limit
-            const redditData = await zai.functions.invoke('page_reader', {
-              url: jsonUrl,
-            })
-            const redditJson =
-              redditData?.data?.html ||
-              redditData?.data?.content ||
-              (typeof redditData === 'string' ? redditData : '')
-            const extracted = extractRedditContent(redditJson)
-            if (extracted && extracted.length > content.length && !isBlockMessage(extracted)) {
-              content = extracted
-            }
-          } catch {
-            // JSON fetch failed — snippet is still our fallback
-          }
-        }
-
-        // ── FINAL SAFETY CHECK ─────────────────────────────────────────────
-        // Reject the post entirely if the final content (even snippet-based)
-        // looks like an anti-bot block page. This catches cases where the
-        // search snippet itself is a block message (e.g. Instagram's
-        // "Log into Instagram" or Reddit's "blocked by network security").
-        if (isBlockMessage(content)) {
-          console.log(`[feed-sentiment] Block message detected in content for ${domain}, skipping`)
-          failedPosts++
-          continue
-        }
-
-        scrapedPosts.push({
-          url: result.url,
-          platform,
-          author: result.author || result.source || result.host_name || '',
-          content: content.slice(0, MAX_CONTENT_LENGTH),
-          postedAt: result.datePublished || result.date
-            ? new Date(result.datePublished || result.date)
-            : new Date(),
-        })
-      }
-    } catch (searchErr) {
-      errors.push(`web_search failed for query="${query}": ${String(searchErr)}`)
-      // If web_search itself hit 429, wait longer
-      if (String(searchErr).includes('429')) {
-        console.log(`[feed-sentiment] web_search 429 rate limit, waiting 5s...`)
-        await sleep(5000)
-      }
-    }
-
-    if (scrapedPosts.length >= MAX_POSTS_PER_REFRESH) break
-  }
-
-  console.log(
-    `[feed-sentiment] Scraped ${scrapedPosts.length} posts, ${failedPosts} failed, ${skippedDuplicates} duplicates`,
-  )
-
-  // ── 3. De-duplicate against existing FeedPosts (by URL) ───────────────
-  const existingUrls = new Set(
-    (
-      await database.feedPost.findMany({
-        where: { url: { in: scrapedPosts.map((p) => p.url) } },
-        select: { url: true },
-      })
-    ).map((p) => p.url),
-  )
-
-  const newPostsToAnalyze = scrapedPosts.filter((p) => {
-    if (existingUrls.has(p.url)) {
-      skippedDuplicates++
-      return false
-    }
-    return true
-  })
-
-  // ── 4. LLM scoring (batches of LLM_BATCH_SIZE) ────────────────────────
-  console.log(
-    `[feed-sentiment] LLM scoring ${newPostsToAnalyze.length} posts in batches of ${LLM_BATCH_SIZE}`,
-  )
-  for (let i = 0; i < newPostsToAnalyze.length; i += LLM_BATCH_SIZE) {
-    const batch = newPostsToAnalyze.slice(i, i + LLM_BATCH_SIZE)
-    try {
-      const analyses = await scorePostBatchWithLLM(batch, playerNameIndex, zai)
-      const successCount = analyses.filter((a) => a !== null).length
-      console.log(
-        `[feed-sentiment] LLM batch ${Math.floor(i / LLM_BATCH_SIZE) + 1}: ${successCount}/${batch.length} scored`,
-      )
-      for (let j = 0; j < batch.length; j++) {
-        const post = batch[j]
-        const analysis = analyses[j]
-        if (!analysis) {
-          failedPosts++
-          continue
-        }
-        try {
-          await database.feedPost.create({
-            data: {
-              monitorId: monitor.id,
-              platform: post.platform,
-              url: post.url,
-              author: post.author,
-              content: post.content,
-              language: analysis.language,
-              sentimentScore: analysis.sentiment,
-              positiveRatio: analysis.positiveRatio,
-              mentionedPlayers: JSON.stringify(analysis.mentionedPlayerIds),
-              topQuote: analysis.topQuote,
-              postedAt: post.postedAt,
-              analyzedAt: new Date(),
-            },
-          })
-          newPosts++
-        } catch (dbErr) {
-          // Likely a race condition (URL inserted by another refresh) — skip
-          errors.push(`feedPost.create failed: ${String(dbErr)}`)
-        }
-      }
-    } catch (llmErr) {
-      errors.push(`LLM batch failed: ${String(llmErr)}`)
-      failedPosts += batch.length
-    }
-    // Rate limit between LLM batches too
-    if (i + LLM_BATCH_SIZE < newPostsToAnalyze.length) {
-      await sleep(SDK_CALL_DELAY_MS)
-    }
-  }
-
-  // ── 5. Recompute PlayerSentiment aggregates ───────────────────────────
-  // For each tracked player: average sentiment across all FeedPosts in this
-  // monitor that mention the player. Weighted by recency (last 24h preferred).
-  if (trackedPlayers.length > 0) {
-    const allMonitorPosts = await database.feedPost.findMany({
-      where: { monitorId: monitor.id },
-      select: {
-        sentimentScore: true,
-        positiveRatio: true,
-        mentionedPlayers: true,
-        topQuote: true,
-        analyzedAt: true,
-      },
-    })
-
-    for (const player of trackedPlayers) {
-      const mentioningPosts = allMonitorPosts.filter((p) => {
-        try {
-          const ids = JSON.parse(p.mentionedPlayers || '[]') as string[]
-          return ids.includes(player.id)
-        } catch {
-          return false
-        }
-      })
-
-      if (mentioningPosts.length === 0) continue
-
-      const avgSentiment =
-        mentioningPosts.reduce((s, p) => s + p.sentimentScore, 0) /
-        mentioningPosts.length
-      const avgPositive =
-        mentioningPosts.reduce((s, p) => s + p.positiveRatio, 0) /
-        mentioningPosts.length
-
-      // Pick top 3 quotes (highest sentiment for elite, lowest for crisis,
-      // mixed for neutral — we just pick the most extreme ones for variety)
-      const quotesWithScores = mentioningPosts
-        .filter((p) => p.topQuote)
-        .map((p) => ({ quote: p.topQuote!, score: p.sentimentScore }))
-        .sort((a, b) => Math.abs(b.score - 50) - Math.abs(a.score - 50))
-        .slice(0, 3)
-
-      await database.playerSentiment.upsert({
-        where: { playerId: player.id },
-        create: {
-          playerId: player.id,
-          monitorId: monitor.id,
-          sentiment: Math.round(avgSentiment * 10) / 10,
-          postCount: mentioningPosts.length,
-          positiveRatio: Math.round(avgPositive * 100) / 100,
-          topQuotes: JSON.stringify(quotesWithScores),
-          avgEngagement: 0, // not available from scraping
-          analyzedAt: new Date(),
-        },
-        update: {
-          monitorId: monitor.id,
-          sentiment: Math.round(avgSentiment * 10) / 10,
-          postCount: mentioningPosts.length,
-          positiveRatio: Math.round(avgPositive * 100) / 100,
-          topQuotes: JSON.stringify(quotesWithScores),
-          avgEngagement: 0,
-          analyzedAt: new Date(),
-        },
-      })
-      playersUpdated++
-    }
-  }
-
-  // ── 6. Update monitor's lastRefreshedAt ───────────────────────────────
-  await database.feedMonitor.update({
-    where: { id: monitor.id },
-    data: { lastRefreshedAt: new Date() },
-  })
-
   return {
     monitorId,
-    newPosts,
-    skippedDuplicates,
-    failedPosts,
-    playersUpdated,
-    errors,
-    durationMs: Date.now() - startedAt,
+    newPosts: 0,
+    skippedDuplicates: 0,
+    failedPosts: 0,
+    playersUpdated: 0,
+    errors: [
+      'Awaiting verified originals and target-specific A1 classifications',
+    ],
+    durationMs: 0,
   }
 }
 
-/**
- * Mark all monitors past their endsAt time as 'ended'.
- * Called by the cron job before triggering refreshes.
- */
 export async function endExpiredMonitors(
   database: PrismaClient,
 ): Promise<number> {
@@ -631,7 +266,9 @@ function extractRedditContent(rawJson: string): string {
     const title = String(postData.title || '').trim()
     const body = String(postData.selftext || '').trim()
     const author = String(postData.author || '').trim()
-    const subreddit = String(postData.subreddit_name_prefixed || postData.subreddit || '').trim()
+    const subreddit = String(
+      postData.subreddit_name_prefixed || postData.subreddit || '',
+    ).trim()
 
     // Try to get top comment (second listing in the array)
     let topComment = ''
@@ -719,7 +356,9 @@ async function scorePostBatchWithLLM(
   playerNameIndex: Map<string, string>,
   zai: any,
 ): Promise<(LLMAnalysisResult | null)[]> {
-  const results: (LLMAnalysisResult | null)[] = new Array(batch.length).fill(null)
+  const results: (LLMAnalysisResult | null)[] = new Array(batch.length).fill(
+    null,
+  )
 
   // Build user payload: array of {i, t} where t is truncated to 600 chars
   const userPayload = batch.map((p, idx) => ({
@@ -778,7 +417,9 @@ async function scorePostBatchWithLLM(
     `[feed-sentiment] LLM returned ${parsed.length} parsed objects for batch of ${batch.length}`,
   )
   if (parsed.length > 0) {
-    console.log(`[feed-sentiment] Sample LLM output: ${JSON.stringify(parsed[0]).substring(0, 200)}`)
+    console.log(
+      `[feed-sentiment] Sample LLM output: ${JSON.stringify(parsed[0]).substring(0, 200)}`,
+    )
   }
 
   for (let responseIdx = 0; responseIdx < parsed.length; responseIdx++) {
@@ -801,11 +442,16 @@ async function scorePostBatchWithLLM(
       typeof item.s === 'number' ? item.s : parseFloat(String(item.s))
     if (!Number.isFinite(score)) continue
 
-    const positiveRatio =
-      typeof item.p === 'number'
-        ? item.p
-        : parseFloat(String(item.p)) || 0.5
+    const positiveRatio = typeof item.p === 'number' ? item.p : NaN
 
+    if (
+      !Number.isFinite(positiveRatio) ||
+      positiveRatio < 0 ||
+      positiveRatio > 1 ||
+      score < 0 ||
+      score > 100
+    )
+      continue
     const language = typeof item.l === 'string' ? item.l : 'en'
     const topQuote =
       typeof item.q === 'string' && item.q.trim() ? item.q.trim() : null

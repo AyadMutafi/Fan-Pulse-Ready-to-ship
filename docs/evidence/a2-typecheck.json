@@ -1,0 +1,8 @@
+{
+  "base": "d4f7a7a952c94a8f295f93330772ef6c1267be8e",
+  "checkedOn": "2026-12-03",
+  "baselineDiagnostics": 166,
+  "branchDiagnostics": 99,
+  "newDiagnostics": [],
+  "note": "Both checks use their matching generated Prisma client and the same installed dependencies. Location-only shifts are ignored. Existing ignoreBuildErrors remains enabled for Next builds."
+}

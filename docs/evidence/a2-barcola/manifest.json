@@ -1,0 +1,42 @@
+{
+  "method": "Replay of public responses from the deployed reference application",
+  "origin": "https://fan-pulse-ready-to-ship.onrender.com",
+  "listPath": "/api/transfers?status=all&limit=50",
+  "detailPath": "/api/transfers/cmx479q3w01t8bt01vnqt3bey",
+  "listObservedAt": "2026-12-01T04:44:41.000Z",
+  "detailObservedAt": "2026-12-01T04:44:46.000Z",
+  "subject": {
+    "id": "cmx479q3w01t8bt01vnqt3bey",
+    "playerName": "Bradley Barcola",
+    "fromClubName": "Paris Saint-Germain",
+    "toClubName": "Liverpool",
+    "fromClubCode": "PSG",
+    "toClubCode": "LIV",
+    "playerPhotoUrl": null,
+    "playerNationCode": "FRA"
+  },
+  "status": "active",
+  "legacyBuzzExcluded": 50,
+  "reportedVotes": {
+    "good": 0,
+    "mixed": 0,
+    "bad": 0,
+    "total": 0
+  },
+  "storedPostsReturned": 0,
+  "timelineRowsReturned": 0,
+  "completeSweep": null,
+  "lastSuccessfulSweep": null,
+  "reportCandidates": [
+    {
+      "id": "cmx479q4101tabt01rt4e8moq",
+      "urlDigest": "e95eb9ab9c72af42adb57dd63288675d65d228689309a263f7ad1788605e2ebe",
+      "reason": "Missing native original identifier; placeholder. Attribution and date excluded."
+    }
+  ],
+  "sourceHashes": {
+    "list": "9c360d75f62b1126a96ce311962aef493a922374d72264e82c17ebcb3192f4e2",
+    "detail": "08a6d0a2e98d73df8be722ee1c8c18297498d9614aa62fd213acb4df23f1fda5"
+  },
+  "scope": "List response contained 14 of 14 legacy sagas. Social coverage cannot be established by an empty stored-post read."
+}

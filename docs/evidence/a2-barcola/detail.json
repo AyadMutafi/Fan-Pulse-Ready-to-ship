@@ -1,0 +1,48 @@
+{
+  "saga": {
+    "id": "cmx479q3w01t8bt01vnqt3bey",
+    "playerName": "Bradley Barcola",
+    "playerNationCode": "FRA",
+    "fromClubCode": "PSG",
+    "fromClubName": "Paris Saint-Germain",
+    "toClubCode": "LIV",
+    "toClubName": "Liverpool",
+    "playerPhotoUrl": null,
+    "version": "a2.1",
+    "asOf": "2026-12-01T04:44:41.000Z",
+    "social": {
+      "status": "Collection unavailable",
+      "lastSuccess": null,
+      "start": null,
+      "end": null,
+      "c": null,
+      "d": null,
+      "k": null,
+      "counts": null,
+      "pct": null,
+      "mean": null,
+      "caption": null,
+      "trend": null,
+      "timeline": [],
+      "exclusions": null,
+      "posts": []
+    },
+    "reports": [],
+    "voteCounts": {
+      "good": 0,
+      "mixed": 0,
+      "bad": 0,
+      "total": 0,
+      "pct": null,
+      "approval": null,
+      "band": null,
+      "score": null
+    },
+    "votesAsOf": "2026-12-01T04:44:41.000Z",
+    "fanReadLikelihood": null,
+    "snapshotId": "59f8a0c9902d8e7e05ed06587f9d2640d74d1baf2dcb24fe6d55e0af02a94410"
+  },
+  "sources": [],
+  "posts": [],
+  "timeline": []
+}

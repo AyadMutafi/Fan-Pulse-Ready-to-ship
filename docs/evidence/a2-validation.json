@@ -1,0 +1,16 @@
+{
+  "checkedOn": "2026-12-03",
+  "base": "d4f7a7a952c94a8f295f93330772ef6c1267be8e",
+  "testCommand": "npm run test:a2",
+  "tests": 16,
+  "passed": 16,
+  "failed": 0,
+  "a1Fixtures": 11,
+  "barcolaOutputsReplayed": 6,
+  "buildCommand": "npm run build",
+  "build": "passed using disposable SQLite database",
+  "typescript": "99 existing diagnostics; no new diagnostics against matching main client",
+  "deployment": "not performed",
+  "liveCompleteSweep": "not verified",
+  "allSagaReconciliation": "pending"
+}

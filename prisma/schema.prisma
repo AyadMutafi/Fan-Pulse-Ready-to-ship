@@ -102,8 +102,8 @@ model Match {
   group         String    @default("") // "A", "B", etc. or "R16", "QF", "SF", "Final"
   minute        Int? // match minute if live
   matchDate     DateTime?
-  homeSentiment Float     @default(50) // 0-100
-  awaySentiment Float     @default(50) // 0-100
+  homeSentiment Float? // 0-100
+  awaySentiment Float? // 0-100
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -170,10 +170,10 @@ model LeaguePlayer {
   position           String // "GK" | "DEF" | "MID" | "FWD" (FPL element_type)
   /// Fan Pulse Score (0-100). Computed by /api/epl/compute-pulse. Combines
   /// match performance + fan sentiment + form. 0 = not yet computed.
-  pulseScore         Float    @default(0)
-  previousPulseScore Float    @default(0)
-  sentiment          Float    @default(50) // 0-100, from FanVote aggregation
-  trend              String   @default("stable") // "rising" | "stable" | "falling"
+  pulseScore         Float?
+  previousPulseScore Float?
+  sentiment          Float?
+  trend              String?
   /// Wikipedia/CC-BY-SA thumbnail URL. NULL = initials fallback.
   photoUrl           String?
   /// FPL player ID for joining to FPLPlayer. NULL when not matched.
@@ -240,7 +240,7 @@ model TOTWPlayer {
   teamCode   String // "ARS"
   position   String // "GK" | "RB" | "CB" | "LB" | "CM" | "CAM" | "RW" | "ST" | "LW"
   pulseScore Float         @default(0) // 0-100, snapshot at publish time
-  sentiment  Float         @default(50) // 0-100, fan sentiment snapshot
+  sentiment  Float? // 0-100, fan sentiment snapshot
   /// Why this player was selected — e.g. "2 goals vs CHE", "Clean sheet vs LIV"
   matchInfo  String        @default("")
   /// Wikipedia/CC-BY-SA thumbnail URL. NULL = initials fallback.
@@ -331,27 +331,6 @@ model FPLGameweek {
 // The founder manually pastes tweet/post URLs for a specific match. The AI
 // then reads + scores ONLY those specific URLs (never invents content).
 //
-// ANTI-HALLUCINATION CONTRACT (enforced in src/app/api/curate/route.ts):
-//   - Every CuratedLink.url MUST start with https:// and be from an allowed
-//     domain (x.com, twitter.com, reddit.com, instagram.com, facebook.com,
-//     tiktok.com, or a real news hostname). URLs failing this check are
-//     rejected before any AI call.
-//   - content is extracted by page_reader (src/lib/ai). If page_reader fails
-//     or returns a block message, the URL is SKIPPED — never fabricated.
-//   - postedAt is parsed from the page content; if unparseable, defaults to
-//     now. Links older than 7 days are rejected (freshness guarantee for
-//     live-match curation).
-//   - sentimentScore (0-100) is LLM-scored from the REAL extracted content.
-//   - Author is extracted from the URL (handle) or hostname — never invented.
-//
-// FAN TALK INTEGRATION (src/lib/live-fan-talk.ts):
-//   When Fan Talk is requested for a match, CuratedLink rows for that match
-//   are checked FIRST. If > 3 curated links exist, they are the primary
-//   source (web_search is skipped — the "70% manual" path). If < 3, the
-//   existing web_search pipeline runs ("30% AI backup") and curated links
-//   are merged in. This is the 70/30 curation pattern.
-
-/// A founder-curated social/news link for a specific match. One per URL.
 model CuratedLink {
   id             String   @id @default(cuid())
   /// Optional link to a Match. NULL for "add new match" (manual entry) where
@@ -371,7 +350,7 @@ model CuratedLink {
   /// Extracted text from page_reader. May be truncated. NEVER fabricated.
   content        String
   /// 0-100, LLM-scored from the real content. 50 = neutral default.
-  sentimentScore Float    @default(50)
+  sentimentScore Float?
   /// "excited" | "skeptical" | "dreading" | "neutral". Derived from score.
   sentimentLabel String   @default("neutral")
   /// JSON array of hashtags, e.g. ["#Arsenal","#COYG"]. From founder input.
@@ -411,10 +390,10 @@ model BallonDorSource {
   platform        String   @default("web") // "twitter" | "reddit" | "web" | ...
   author          String   @default("")
   content         String   @default("") // extracted text, max 2000 chars
-  postedAt        DateTime @default(now())
+  postedAt        DateTime?
   extractedData   String   @default("{}") // JSON blob (shape depends on sourceType)
-  componentScore  Float    @default(50) // 0-100
-  componentLabel  String   @default("neutral")
+  componentScore  Float? // 0-100
+  componentLabel  String?
   topQuote        String?
   analysisError   String?
   curatedAt       DateTime @default(now())
@@ -437,17 +416,17 @@ model BallonDorContender {
   position        String
   clubName        String
   clubCode        String
-  ballonDorScore  Float    @default(50)
-  previousScore   Float    @default(50)
-  trend           String   @default("stable")
+  ballonDorScore  Float?
+  previousScore   Float?
+  trend           String?
   reason          String   @default("")
   awardWon        String?
   verifiedMatchFact String @default("")
   photoUrl        String?
   // Component breakdown (denormalized at recompute time)
-  statsScore      Float    @default(50)
-  articleScore    Float    @default(50)
-  socialScore     Float    @default(50)
+  statsScore      Float?
+  articleScore    Float?
+  socialScore     Float?
   statsSourceCount    Int  @default(0)
   articleSourceCount  Int  @default(0)
   socialSourceCount   Int  @default(0)
@@ -479,10 +458,10 @@ model PulseBreakdown {
   id                   String            @id @default(cuid())
   playerId             String            @unique
   player               WCSelectionPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  matchPerformance     Float             @default(50) // 0-100, weight 40%
-  fanSentiment         Float             @default(50) // 0-100, weight 25%
-  aiNarrative          Float             @default(50) // 0-100, weight 20%
-  momentumTrend        Float             @default(50) // 0-100, weight 15%
+  matchPerformance     Float? // 0-100, weight 40%
+  fanSentiment         Float? // 0-100, weight 25%
+  aiNarrative          Float? // 0-100, weight 20%
+  momentumTrend        Float? // 0-100, weight 15%
   matchPerformanceNote String            @default("")
   fanSentimentNote     String            @default("")
   aiNarrativeNote      String            @default("")
@@ -501,7 +480,7 @@ model SocialPost {
   author      String   @default("")
   content     String   @default("")
   language    String   @default("en")
-  sentiment   Float    @default(50) // 0-100, LLM-scored
+  sentiment   Float? // 0-100, LLM-scored
   likes       Int      @default(0)
   replies     Int      @default(0)
   shares      Int      @default(0)
@@ -520,9 +499,9 @@ model SentimentSummary {
   id            String   @id @default(cuid())
   teamCode      String
   language      String
-  avgSentiment  Float    @default(50) // 0-100
+  avgSentiment  Float? // 0-100
   postCount     Int      @default(0)
-  positiveRatio Float    @default(0.5) // 0-1
+  positiveRatio Float? // 0-1
   topTopics     String   @default("[]") // JSON-stringified array
   platform      String   @default("all") // "all" | "reddit" | "twitter" | "web"
   period        String   @default("24h")
@@ -653,8 +632,8 @@ model FeedPost {
   author           String      @default("")
   content          String      @default("") // extracted text (truncated to ~2000 chars)
   language         String      @default("en")
-  sentimentScore   Float       @default(50) // 0-100, LLM-scored
-  positiveRatio    Float       @default(0.5) // 0-1
+  sentimentScore   Float? // 0-100, LLM-scored
+  positiveRatio    Float? // 0-1
   mentionedPlayers String      @default("[]") // JSON array of player IDs found in content
   topQuote         String? // notable fan quote extracted by LLM (for UI display)
   postedAt         DateTime    @default(now())
@@ -671,9 +650,9 @@ model PlayerSentiment {
   id            String   @id @default(cuid())
   playerId      String   @unique // 1:1 with WCSelectionPlayer
   monitorId     String? // link to the FeedMonitor that produced this sentiment
-  sentiment     Float    @default(50) // 0-100, weighted avg of FeedPost.sentimentScore
+  sentiment     Float? // 0-100, weighted avg of FeedPost.sentimentScore
   postCount     Int      @default(0) // total posts mentioning this player
-  positiveRatio Float    @default(0.5) // 0-1
+  positiveRatio Float? // 0-1
   topQuotes     String   @default("[]") // JSON array of {quote, source} objects
   avgEngagement Float    @default(0) // avg likes+replies+shares (best-effort, often 0)
   analyzedAt    DateTime @default(now())
@@ -682,20 +661,9 @@ model PlayerSentiment {
   @@index([monitorId])
 }
 
-// ── Transfer Pulse Models ────────────────────────────────────────────────────
-// Pre-season retention bridge between the WC 2026 final (Jul 19) and EPL
-// kickoff (mid-August). Tracks fan SENTIMENT around transfer rumors.
-//
-// ANTI-HALLUCINATION CONTRACT (enforced in src/lib/transfer-pulse/):
-//   - A rumor only enters the system if a Tier 1 journalist reported it
-//     (verified against TIER1_HANDLES in tier1-sources.ts).
-//   - Every card is labeled "RUMOR" in the UI.
-//   - "fanReadLikelihood" is a FAN READ of how likely fans think it is —
-//     NOT a prediction of whether the transfer will actually happen.
-//   - Debunked sagas are ARCHIVED (status="debunked"), never deleted, so the
-//     audit trail of what was reported and by whom is always preserved.
-//   - Every TransferPost carries a real source URL with a real hostname
-//     (x.com, reddit.com, etc.) — no fabricated content.
+// Legacy aggregate columns are retained for audit and excluded from public projections.
+// Public metrics require TransferSweep and TransferReportCheck evidence.
+// Missing measurements remain null. Seed retention is a separate CEO decision.
 
 /// A single transfer rumor (a "saga"). One per (playerName, toClubCode).
 model TransferSaga {
@@ -709,14 +677,14 @@ model TransferSaga {
   status            String    @default("active") // "active" | "completed" | "debunked"
   feeReported       String    @default("") // e.g. "£150m" (display string, may be empty)
   tier1Count        Int       @default(0) // number of distinct Tier 1 journalists reporting
-  fanReadLikelihood Float     @default(50) // 0-100, FAN READ not prediction
-  buzzVolume        Int       @default(0) // total fan posts analyzed
-  buzzTrend         String    @default("stable") // "rising" | "stable" | "falling"
-  excitedPct        Float     @default(0) // 0-100
-  skepticalPct      Float     @default(0) // 0-100
-  dreadingPct       Float     @default(0) // 0-100
-  avgSentiment      Float     @default(50) // 0-100
-  firstReportedAt   DateTime  @default(now())
+  fanReadLikelihood Float?
+  buzzVolume        Int?
+  buzzTrend         String?
+  excitedPct        Float?
+  skepticalPct      Float?
+  dreadingPct       Float?
+  avgSentiment      Float?
+  firstReportedAt   DateTime?
   lastUpdatedAt     DateTime  @default(now())
   resolvedAt        DateTime?
   /// When a saga is resolved (completed/debunked), this is the official
@@ -737,6 +705,11 @@ model TransferSaga {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  snapshots TransferMetricSnapshot[]
+  sweeps TransferSweep[]
+  checks TransferReportCheck[]
+  sweepAttemptAt DateTime?
+  sweepCompleteAt DateTime?
   sources  TransferSource[]
   posts    TransferPost[]
   timeline SentimentTimeline[]
@@ -776,9 +749,9 @@ model TransferPost {
   author         String       @default("") // handle without @, or username
   content        String       @default("") // verbatim or near-verbatim text
   url            String       @unique // real source URL
-  sentimentScore Float        @default(50) // 0-100
-  sentimentLabel String       @default("neutral") // "excited" | "skeptical" | "dreading" | "neutral"
-  postedAt       DateTime     @default(now())
+  sentimentScore Float?
+  sentimentLabel String?
+  postedAt       DateTime?
   analyzedAt     DateTime     @default(now())
   createdAt      DateTime     @default(now())
 
@@ -792,11 +765,11 @@ model SentimentTimeline {
   sagaId       String
   saga         TransferSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
   date         String // YYYY-MM-DD (SQLite-friendly; avoids TZ issues)
-  excitedPct   Float        @default(0) // 0-100
-  skepticalPct Float        @default(0) // 0-100
-  dreadingPct  Float        @default(0) // 0-100
-  avgSentiment Float        @default(50) // 0-100
-  postCount    Int          @default(0)
+  excitedPct   Float?
+  skepticalPct Float?
+  dreadingPct  Float?
+  avgSentiment Float?
+  postCount    Int?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -847,4 +820,40 @@ model BallonDorWeeklySnapshot {
   @@unique([contenderId, weekKey])
   @@index([contenderId, weekKey])
   @@index([weekKey])
+}
+
+// Append-only. No legacy aggregate is imported as a measurement.
+model TransferSweep {
+  id String @id @default(cuid())
+  sagaId String
+  saga TransferSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
+  cutoff DateTime
+  finishedAt DateTime
+  outcome String
+  manifest String
+  @@index([sagaId, cutoff])
+}
+
+model TransferReportCheck {
+  id String @id @default(cuid())
+  sagaId String
+  saga TransferSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
+  originalId String
+  checkedAt DateTime
+  verified Boolean
+  evidence String
+  @@index([sagaId, originalId, checkedAt])
+}
+
+/// Immutable public projection plus private replay references. No retention purge under A2.
+model TransferMetricSnapshot {
+  id            String @id
+  sagaId        String
+  asOf          DateTime
+  version       String
+  payload       String
+  inputManifest String
+  saga          TransferSaga @relation(fields: [sagaId], references: [id], onDelete: Cascade)
+
+  @@index([sagaId, asOf])
 }

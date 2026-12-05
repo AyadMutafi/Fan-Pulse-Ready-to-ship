@@ -3,7 +3,15 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Activity, Zap, Sparkles, BarChart3, Users, Timer, Star, ImageIcon, Smile
+  Activity,
+  Zap,
+  Sparkles,
+  BarChart3,
+  Users,
+  Timer,
+  Star,
+  ImageIcon,
+  Smile,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -36,10 +44,30 @@ function getSentimentEmojiSize(score: number): string {
 // ── AI Insights (hardcoded until real feed) ──────────────────
 
 const AI_INSIGHTS = [
-  { icon: Sparkles, text: 'Mbappé sentiment surged +12% after hat-trick vs Colombia', time: '2m ago', color: 'text-[#6C2BD9]' },
-  { icon: BarChart3, text: 'Fan mood shifting: Brazil supporters growing anxious despite lead', time: '8m ago', color: 'text-[#FF6B35]' },
-  { icon: Users, text: '1.2M fan votes tallied for Group Stage Elite XI', time: '15m ago', color: 'text-[#10B981]' },
-  { icon: Timer, text: 'Maguire crisis index hits season-high after defensive errors', time: '22m ago', color: 'text-[#EF4444]' },
+  {
+    icon: Sparkles,
+    text: 'Mbappé sentiment surged +12% after hat-trick vs Colombia',
+    time: '2m ago',
+    color: 'text-[#6C2BD9]',
+  },
+  {
+    icon: BarChart3,
+    text: 'Fan mood shifting: Brazil supporters growing anxious despite lead',
+    time: '8m ago',
+    color: 'text-[#FF6B35]',
+  },
+  {
+    icon: Users,
+    text: '1.2M fan votes tallied for Group Stage Elite XI',
+    time: '15m ago',
+    color: 'text-[#10B981]',
+  },
+  {
+    icon: Timer,
+    text: 'Maguire crisis index hits season-high after defensive errors',
+    time: '22m ago',
+    color: 'text-[#EF4444]',
+  },
 ]
 
 // ── Home Tab ─────────────────────────────────────────────────
@@ -47,17 +75,26 @@ const AI_INSIGHTS = [
 export default function HomeTab() {
   const { t } = useLanguage()
   const { mode: flagMode, toggle: toggleFlag } = useFlagMode()
-  const { data: matches, isLoading: matchesLoading, error: matchesError } = useMatches()
+  const {
+    data: matches,
+    isLoading: matchesLoading,
+    error: matchesError,
+  } = useMatches()
   const { data: sentiments, isLoading: sentimentsLoading } = useSentiments()
 
   // Compute hero stats from data
   const heroStats = useMemo(() => {
     if (!sentiments || sentiments.length === 0) {
-      return { positivePercent: 78, liveCount: 0 }
+      return {
+        positivePercent: null,
+        liveCount: matches
+          ? matches.filter((m) => m.status === 'live').length
+          : null,
+      }
     }
-    const positive = sentiments.filter(p => p.sentiment >= 70).length
+    const positive = sentiments.filter((p) => p.sentiment >= 70).length
     const positivePercent = Math.round((positive / sentiments.length) * 100)
-    const liveMatches = matches?.filter(m => m.status === 'live').length ?? 0
+    const liveMatches = matches?.filter((m) => m.status === 'live').length ?? 0
     return { positivePercent, liveCount: liveMatches }
   }, [sentiments, matches])
 
@@ -81,7 +118,9 @@ export default function HomeTab() {
         <div className="relative mt-4 flex items-center gap-3">
           <div className="flex items-center gap-1.5 rounded-full bg-[#10B981]/10 px-3 py-1.5 text-xs font-semibold text-[#10B981]">
             <Zap className="size-3.5" />
-            {heroStats.positivePercent}% {t('home.positive')}
+            {heroStats.positivePercent === null
+              ? 'Awaiting enough fan reactions'
+              : `${heroStats.positivePercent}% ${t('home.positive')} · ${sentiments?.length} players`}
           </div>
           <div className="flex items-center gap-1.5 rounded-full bg-[#EF4444]/10 px-3 py-1.5 text-xs font-semibold text-[#EF4444]">
             <Activity className="size-3.5" />
@@ -118,7 +157,9 @@ export default function HomeTab() {
       {matchesError && (
         <Card className="border-[#EF4444]/30 dark:border-[#EF4444]/20">
           <CardContent className="p-4 text-center">
-            <p className="text-sm text-[#EF4444]">Failed to load matches. Please try again.</p>
+            <p className="text-sm text-[#EF4444]">
+              Failed to load matches. Please try again.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -143,7 +184,9 @@ export default function HomeTab() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <TeamLogo code={match.homeTeam.code} size={28} />
-                        <span className="text-sm font-bold text-[#1A1A1A] dark:text-white">{match.homeTeam.code}</span>
+                        <span className="text-sm font-bold text-[#1A1A1A] dark:text-white">
+                          {match.homeTeam.code}
+                        </span>
                       </div>
                       <div className="flex flex-col items-center">
                         <span className="text-lg font-black tracking-wider text-[#1A1A1A] dark:text-white">
@@ -151,11 +194,15 @@ export default function HomeTab() {
                         </span>
                         {match.status === 'live' && <LiveBadge />}
                         {match.minute && match.status === 'live' && (
-                          <span className="text-[10px] text-[#EF4444] font-bold mt-0.5">{match.minute}&apos;</span>
+                          <span className="text-[10px] text-[#EF4444] font-bold mt-0.5">
+                            {match.minute}&apos;
+                          </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-bold text-[#1A1A1A] dark:text-white">{match.awayTeam.code}</span>
+                        <span className="text-sm font-bold text-[#1A1A1A] dark:text-white">
+                          {match.awayTeam.code}
+                        </span>
                         <TeamLogo code={match.awayTeam.code} size={28} />
                       </div>
                     </div>
@@ -164,7 +211,9 @@ export default function HomeTab() {
                     <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[#F8F9FA] dark:bg-[#2D2D2D] px-3 py-2">
                       <div className="flex items-center gap-2">
                         <TeamLogo code={match.homeTeam.code} size={16} />
-                        <span className={`inline-block ${getSentimentEmojiSize(match.homeTeam.sentiment)}`}>
+                        <span
+                          className={`inline-block ${getSentimentEmojiSize(match.homeTeam.sentiment)}`}
+                        >
                           {getSentimentEmoji(match.homeTeam.sentiment)}
                         </span>
                       </div>
@@ -172,7 +221,9 @@ export default function HomeTab() {
                         {t('home.fan_mood')}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className={`inline-block ${getSentimentEmojiSize(match.awayTeam.sentiment)}`}>
+                        <span
+                          className={`inline-block ${getSentimentEmojiSize(match.awayTeam.sentiment)}`}
+                        >
                           {getSentimentEmoji(match.awayTeam.sentiment)}
                         </span>
                         <TeamLogo code={match.awayTeam.code} size={16} />
@@ -195,7 +246,9 @@ export default function HomeTab() {
         <Card className="border-[#E0E0E0]/50 dark:border-white/5">
           <CardContent className="py-12 text-center">
             <Star className="mx-auto size-8 text-[#666]/30 dark:text-[#CCCCCC]/30 mb-3" />
-            <p className="text-sm text-[#666] dark:text-[#CCCCCC]">No matches available right now</p>
+            <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
+              No matches available right now
+            </p>
           </CardContent>
         </Card>
       )}
@@ -217,8 +270,12 @@ export default function HomeTab() {
               >
                 <item.icon className={`mt-0.5 size-4 shrink-0 ${item.color}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs leading-relaxed text-[#1A1A1A]/80 dark:text-white/80">{item.text}</p>
-                  <p className="mt-0.5 text-[10px] text-[#666] dark:text-[#CCCCCC]">{item.time}</p>
+                  <p className="text-xs leading-relaxed text-[#1A1A1A]/80 dark:text-white/80">
+                    {item.text}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-[#666] dark:text-[#CCCCCC]">
+                    {item.time}
+                  </p>
                 </div>
               </motion.div>
             ))}

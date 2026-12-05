@@ -1,44 +1,11 @@
-/**
- * Transfer Pulse — Auto-refresh on stale read.
- *
- * Problem: `/api/transfers/cron` is auth-gated and no external scheduler
- * calls it, so the DB never refreshes automatically. Sagas go stale.
- *
- * Solution: when the public GET /api/transfers handler sees the newest active
- * saga's `lastUpdatedAt` is older than `STALE_MS`, it kicks off a NON-BLOCKING
- * background refresh (discovery for a small rotating batch + ingest for the
- * few most-stale active sagas) and returns the current data immediately.
- *
- * Properties:
- *   • FIRE-AND-FORGET — the GET response is NOT delayed by the refresh.
- *     The refresh happens for the NEXT request to see.
- *   • SINGLE-FLIGHT — a module-level boolean guards against overlapping
- *     refreshes. If a refresh is already running, the GET handler just
- *     returns current data without scheduling another.
- *   • NEVER THROWS — every step is wrapped in try/catch so a refresh
- *     failure can never break the GET response.
- *   • ROTATING OFFSET — successive refreshes advance the discovery offset
- *     so the full watchlist gets cycled through over time.
- *
- * This is NOT a replacement for the cron — it's a backstop that keeps the
- * data fresh in low-traffic single-instance deploys where no external
- * scheduler is configured.
- */
-
 import { db } from '@/lib/db'
 import { discoverTransferSagas } from './discovery'
 import { ingestSagaPosts } from './ingest'
 import { scanTier1Feeds } from './feed-scan'
 import { TRACKED_PLAYERS } from './tracked-players'
 
-/** A saga is considered stale if its lastUpdatedAt is older than this. */
-// TEMPORARILY set to 1 year so the background feed-scan does NOT trigger
-// during preview. The feed-scan was consuming the entire shared Z.ai API
-// quota (32 journalists × multiple web_search calls = hundreds of 429s),
-// which blocked VLM and degraded the preview experience. Existing DB data
-// is still served — only the background refresh is paused.
-// Restore to `30 * 60 * 1000` (30 min) once the deploy is live.
-export const STALE_MS = 365 * 24 * 60 * 60 * 1000 // 1 year (temp)
+import { STALE_MS } from './metrics'
+export { STALE_MS } from './metrics'
 
 /** How many players to discover per background refresh. */
 const DISCOVERY_BATCH = 4
@@ -61,14 +28,18 @@ let lastRefreshError: string | null = null
  */
 export async function isTransferDataStale(): Promise<boolean> {
   try {
-    const newest = await db.transferSaga.findFirst({
-      where: { status: 'active' },
-      orderBy: { lastUpdatedAt: 'desc' },
-      select: { lastUpdatedAt: true },
-    })
-    if (!newest) return true // empty DB → refresh
-    const ageMs = Date.now() - newest.lastUpdatedAt.getTime()
-    return ageMs > STALE_MS
+    const cutoff = new Date(Date.now() - STALE_MS)
+    const active = await db.transferSaga.count({ where: { status: 'active' } })
+    return (
+      active === 0 ||
+      !!(await db.transferSaga.findFirst({
+        where: {
+          status: 'active',
+          OR: [{ sweepCompleteAt: null }, { sweepCompleteAt: { lt: cutoff } }],
+        },
+        select: { id: true },
+      }))
+    )
   } catch {
     // If the staleness check itself fails, do NOT trigger a refresh — we
     // don't want a broken DB query to spawn a cascade of failed refreshes.
@@ -84,7 +55,12 @@ export async function isTransferDataStale(): Promise<boolean> {
  * If a refresh is already running, this is a no-op.
  */
 export function maybeStartBackgroundRefresh(): void {
-  if (refreshInProgress) return
+  if (
+    refreshInProgress ||
+    (lastRefreshStartedAt &&
+      Date.now() - lastRefreshStartedAt.getTime() < STALE_MS)
+  )
+    return
   // Fire-and-forget. The `void` keyword signals we're intentionally not
   // awaiting; the catch inside swallows all errors.
   void runBackgroundRefresh()
@@ -122,7 +98,9 @@ async function runBackgroundRefresh(): Promise<void> {
           `skipped=${feedScan.skipped} (${(feedScan.durationMs / 1000).toFixed(1)}s)`,
       )
       if (feedScan.errors.length > 0) {
-        log.push(`feed-scan errors: ${feedScan.errors.join('; ').slice(0, 240)}`)
+        log.push(
+          `feed-scan errors: ${feedScan.errors.join('; ').slice(0, 240)}`,
+        )
       }
     } catch (err) {
       log.push(`feed-scan failed: ${String(err).slice(0, 160)}`)
@@ -154,8 +132,14 @@ async function runBackgroundRefresh(): Promise<void> {
     try {
       const staleCutoff = new Date(Date.now() - STALE_MS)
       const staleSagas = await db.transferSaga.findMany({
-        where: { status: 'active', lastUpdatedAt: { lt: staleCutoff } },
-        orderBy: { lastUpdatedAt: 'asc' },
+        where: {
+          status: 'active',
+          OR: [
+            { sweepCompleteAt: null },
+            { sweepCompleteAt: { lt: staleCutoff } },
+          ],
+        },
+        orderBy: [{ sweepAttemptAt: 'asc' }, { id: 'asc' }],
         take: INGEST_BATCH,
       })
       let ingested = 0
@@ -163,6 +147,7 @@ async function runBackgroundRefresh(): Promise<void> {
         try {
           const r = await ingestSagaPosts(saga.id, 15)
           if (!r.error) ingested++
+          else log.push(`ingest ${saga.playerName} failed: ${r.error}`)
           log.push(
             `ingest ${saga.playerName}: +${r.postsAdded} posts (${r.provider})`,
           )
@@ -177,7 +162,11 @@ async function runBackgroundRefresh(): Promise<void> {
       log.push(`ingest query failed: ${String(err).slice(0, 160)}`)
     }
 
-    lastRefreshError = null
+    lastRefreshError =
+      log
+        .filter((line) => /failed|errors:/.test(line))
+        .join(' | ')
+        .slice(0, 240) || null
   } catch (err) {
     // Outer catch — should rarely fire because the inner catches cover the
     // individual phases, but we keep this as a safety net.

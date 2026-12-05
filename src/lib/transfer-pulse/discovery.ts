@@ -1,3 +1,4 @@
+import {checkReports} from './original'
 /**
  * Transfer Pulse — Discovery pipeline.
  *
@@ -297,7 +298,8 @@ async function discoverForPlayer(
 
     const toClubCode = extracted.toClubCode.toUpperCase()
     const toClubName = extracted.toClubName
-    const reportedAt = post.postedAt ? safeParseDate(post.postedAt) : new Date()
+    const reportedAt = post.postedAt ? new Date(post.postedAt) : null
+      if (!reportedAt || !Number.isFinite(reportedAt.getTime())) continue
 
     // ── SAME-CLUB GUARD (added 2026-07-21) ─────────────────────────────────
     // If the LLM extracted a destination that matches the player's CURRENT club,
@@ -414,6 +416,7 @@ async function discoverForPlayer(
           reportedAt,
         },
       })
+      await checkReports(sagaId,{playerName:player.name,toClubName})
       out.sourcesAdded++
       // Recompute tier1Count for the saga
       await db.transferSaga.update({
@@ -805,11 +808,7 @@ async function resolvePlayerSagas(
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function safeParseDate(s: string): Date {
-  const d = new Date(s)
-  if (isNaN(d.getTime())) return new Date()
-  return d
-}
+
 
 /**
  * ENTITY-NAME-OVERLAP DETECTOR — catches substring false-matches between
