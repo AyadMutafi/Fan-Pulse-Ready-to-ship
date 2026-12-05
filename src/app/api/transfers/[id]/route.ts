@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { setCorsHeaders, handleOptions } from '@/lib/cors'
-import { sanitizeXPostUrl, sanitizeXPostUrlBatch } from '@/lib/validate-x-url'
+import { readSnapshot, loadSnapshot } from '@/lib/transfer-pulse/snapshot'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,15 +33,12 @@ export async function GET(
   }
 
   try {
-    const saga = await db.transferSaga.findUnique({
-      where: { id },
-      include: {
-        sources: { orderBy: { reportedAt: 'desc' } },
-        posts: { orderBy: { postedAt: 'desc' }, take: 50 },
-        timeline: { orderBy: { date: 'asc' } },
-      },
-    })
-
+    const pinned = request.nextUrl.searchParams.get('snapshot')
+    const saga = pinned
+      ? await loadSnapshot(id, pinned)
+      : await db.$transaction((tx) =>
+          readSnapshot(tx, id, new Date().toISOString()),
+        )
     if (!saga) {
       const res = NextResponse.json(
         { error: 'Saga not found' },
@@ -51,72 +48,11 @@ export async function GET(
       return res
     }
 
-    // Anti-hallucination: batch-sanitize source + post URLs. The seed script
-    // generates all journalist source URLs with a shared "2059000000" snowflake
-    // prefix and all fan post URLs with sagaIdHash IDs that decode to 2066
-    // (future). The batch check detects prefix clustering; per-URL validation
-    // catches future-dated/invalid snowflakes. Fabricated URLs become null and
-    // the frontend renders them as non-clickable cards.
-    const safeSourceUrls = sanitizeXPostUrlBatch(
-      saga.sources.map((s) => s.url),
-    )
-    const safePostUrls = sanitizeXPostUrlBatch(
-      saga.posts.map((p) => p.url),
-    )
-
     const res = NextResponse.json({
-      saga: {
-        id: saga.id,
-        playerName: saga.playerName,
-        playerNationCode: saga.playerNationCode,
-        fromClubCode: saga.fromClubCode,
-        fromClubName: saga.fromClubName,
-        toClubCode: saga.toClubCode,
-        toClubName: saga.toClubName,
-        status: saga.status,
-        feeReported: saga.feeReported,
-        tier1Count: saga.tier1Count,
-        fanReadLikelihood: saga.fanReadLikelihood,
-        buzzVolume: saga.buzzVolume,
-        buzzTrend: saga.buzzTrend,
-        excitedPct: saga.excitedPct,
-        skepticalPct: saga.skepticalPct,
-        dreadingPct: saga.dreadingPct,
-        avgSentiment: saga.avgSentiment,
-        firstReportedAt: saga.firstReportedAt,
-        lastUpdatedAt: saga.lastUpdatedAt,
-        resolvedAt: saga.resolvedAt,
-        // Anti-hallucination: null-out resolutionUrl if it's a fabricated X URL
-        resolutionUrl: sanitizeXPostUrl(saga.resolutionUrl),
-        resolutionNotes: saga.resolutionNotes,
-      },
-      sources: saga.sources.map((s, i) => ({
-        id: s.id,
-        journalistName: s.journalistName,
-        journalistHandle: s.journalistHandle,
-        outlet: s.outlet,
-        url: safeSourceUrls[i],
-        headline: s.headline,
-        reportedAt: s.reportedAt,
-      })),
-      posts: saga.posts.map((p, i) => ({
-        id: p.id,
-        platform: p.platform,
-        author: p.author,
-        content: p.content,
-        url: safePostUrls[i],
-        sentimentScore: p.sentimentScore,
-        sentimentLabel: p.sentimentLabel,
-        postedAt: p.postedAt,
-      })),
-      timeline: saga.timeline.map((t) => ({
-        date: t.date,
-        excitedPct: t.excitedPct,
-        skepticalPct: t.skepticalPct,
-        dreadingPct: t.dreadingPct,
-        avgSentiment: t.avgSentiment,
-        postCount: t.postCount,
-      })),
+      saga,
+      sources: saga.reports,
+      posts: saga.social.posts,
+      timeline: saga.social.timeline,
     })
     setCorsHeaders(res, request)
     return res

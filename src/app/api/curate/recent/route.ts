@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url)
-    const limit = Math.min(100, Math.max(1, Number(searchParams.get('limit')) || 20))
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(searchParams.get('limit')) || 20),
+    )
     const matchId = searchParams.get('matchId')
 
     const links = await db.curatedLink.findMany({
@@ -64,7 +67,8 @@ export async function GET(request: NextRequest) {
       return {
         ...l,
         hashtags,
-        sentimentScore: Math.round(l.sentimentScore),
+        sentimentScore:
+          l.sentimentScore === null ? null : Math.round(l.sentimentScore),
         postedAt: l.postedAt.toISOString(),
         curatedAt: l.curatedAt.toISOString(),
       }

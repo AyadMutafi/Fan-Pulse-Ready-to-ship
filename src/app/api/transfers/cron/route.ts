@@ -80,7 +80,8 @@ export async function POST(request: NextRequest) {
     log.push(
       `discovery: scanned=${disc.playersScanned} created=${disc.sagasCreated} updated=${disc.sagasUpdated} sources=${disc.sourcesAdded}`,
     )
-    if (disc.errors.length) log.push(`discovery errors: ${disc.errors.join('; ').slice(0, 200)}`)
+    if (disc.errors.length)
+      log.push(`discovery errors: ${disc.errors.join('; ').slice(0, 200)}`)
   } catch (err) {
     log.push(`discovery failed: ${String(err).slice(0, 120)}`)
   }
@@ -90,8 +91,14 @@ export async function POST(request: NextRequest) {
   try {
     const staleCutoff = new Date(Date.now() - INGEST_STALE_MS)
     const staleSagas = await db.transferSaga.findMany({
-      where: { status: 'active', lastUpdatedAt: { lt: staleCutoff } },
-      orderBy: { lastUpdatedAt: 'asc' },
+      where: {
+        status: 'active',
+        OR: [
+          { sweepCompleteAt: null },
+          { sweepCompleteAt: { lt: staleCutoff } },
+        ],
+      },
+      orderBy: [{ sweepAttemptAt: 'asc' }, { id: 'asc' }],
       take: INGEST_BATCH,
     })
     let ingested = 0
@@ -99,9 +106,14 @@ export async function POST(request: NextRequest) {
       try {
         const r = await ingestSagaPosts(saga.id, 15)
         if (!r.error) ingested++
-        log.push(`ingest ${saga.playerName}: +${r.postsAdded} posts (${r.provider})`)
+        else log.push('ingest failed: ' + r.error)
+        log.push(
+          `ingest ${saga.playerName}: +${r.postsAdded} posts (${r.provider})`,
+        )
       } catch (err) {
-        log.push(`ingest ${saga.playerName} failed: ${String(err).slice(0, 80)}`)
+        log.push(
+          `ingest ${saga.playerName} failed: ${String(err).slice(0, 80)}`,
+        )
       }
     }
     log.push(`ingest: ${ingested}/${staleSagas.length} sagas refreshed`)
@@ -110,7 +122,7 @@ export async function POST(request: NextRequest) {
   }
 
   const res = NextResponse.json({
-    ok: true,
+    ok: !log.some((line) => /failed|errors:/i.test(line)),
     durationMs: Date.now() - startedAt,
     log,
     nextDiscoveryOffset: discoveryOffset,

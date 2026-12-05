@@ -3,11 +3,19 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import type { WCStage, EliteCrisisSelection, Player } from '@/types'
 
-export async function GET() {
+export async function GET(request: Request) {
   const ip = getClientIp(request as any)
   const rl = rateLimit(`endpoint:${ip}`, 20, 60_000)
   if (!rl.ok) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } })
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+        },
+      },
+    )
   }
   try {
     const stages = await db.wCStage.findMany({
@@ -16,11 +24,11 @@ export async function GET() {
         selections: {
           include: {
             players: {
-              orderBy: { order: 'asc' }
-            }
-          }
-        }
-      }
+              orderBy: { order: 'asc' },
+            },
+          },
+        },
+      },
     })
 
     // Map raw Prisma data to frontend types
@@ -32,30 +40,15 @@ export async function GET() {
       status: stage.status as WCStage['status'],
       startedAt: stage.startedAt?.toISOString() ?? null,
       completedAt: stage.completedAt?.toISOString() ?? null,
-      selections: stage.selections.map((sel): EliteCrisisSelection => ({
-        id: sel.id,
-        type: sel.type as 'elite' | 'crisis',
-        stageId: sel.stageId,
-        formation: sel.formation,
-        locked: sel.locked,
-        players: sel.players.map((p): Player => ({
-          id: p.id,
-          name: p.playerName,
-          nationCode: p.nationCode,
-          position: p.position as Player['position'],
-          pulseScore: p.pulseScore,
-          sentiment: p.sentiment,
-          trend: p.trend as Player['trend'],
-          isLive: p.isLive,
-          matchInfo: p.matchInfo,
-          order: p.order,
-        })),
-      })),
+      selections: [],
     }))
 
     return NextResponse.json({ stages: mappedStages })
   } catch (error) {
     console.error('Failed to fetch stages:', error)
-    return NextResponse.json({ error: 'Failed to fetch stages' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'Failed to fetch stages' },
+      { status: 500 },
+    )
   }
 }

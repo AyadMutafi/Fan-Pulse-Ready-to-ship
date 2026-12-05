@@ -97,7 +97,8 @@ export default function StoryViewer({
         }
       } else {
         // While paused, shift the reference so resuming doesn't jump.
-        lastTickRef.current = now - (progress * (currentStory.durationMs || DEFAULT_DURATION_MS))
+        lastTickRef.current =
+          now - progress * (currentStory.durationMs || DEFAULT_DURATION_MS)
       }
       rafRef.current = requestAnimationFrame(tick)
     }
@@ -142,7 +143,11 @@ export default function StoryViewer({
     // Web Share API (mobile + supporting browsers).
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({ title: 'Fan Pulse', text: shareText, url: shareUrl })
+        await navigator.share({
+          title: 'Fan Pulse',
+          text: shareText,
+          url: shareUrl,
+        })
         return
       } catch {
         // User cancelled — fall through to clipboard copy.
@@ -233,10 +238,11 @@ export default function StoryViewer({
           style={{
             background: currentStory.backgroundImage,
             transform:
-              swipeDownOffset.current > 0
-                ? `translateY(${swipeDownOffset.current * 0.5}px)`
+              swipeDownOffset > 0
+                ? `translateY(${swipeDownOffset * 0.5}px)`
                 : undefined,
-            transition: swipeDownOffset.current === 0 ? 'transform 0.2s ease' : undefined,
+            transition:
+              swipeDownOffset === 0 ? 'transform 0.2s ease' : undefined,
           }}
         >
           {/* ── Progress bars (one per story) ──────────────────────────────── */}
@@ -250,7 +256,11 @@ export default function StoryViewer({
                   className="h-full bg-white rounded-full"
                   style={{
                     width:
-                      i < currentIndex ? '100%' : i === currentIndex ? `${progress * 100}%` : '0%',
+                      i < currentIndex
+                        ? '100%'
+                        : i === currentIndex
+                          ? `${progress * 100}%`
+                          : '0%',
                     transition: i === currentIndex ? 'none' : 'width 0.2s ease',
                   }}
                 />
@@ -394,19 +404,29 @@ function PlayerSpikeContent({ story }: { story: PulseStory }) {
   return (
     <div className="flex flex-col items-center justify-center h-full px-8 text-center text-white pt-16 pb-32">
       <div className="text-7xl mb-4 drop-shadow-lg">{story.emoji}</div>
-      <h1 className="text-3xl font-black tracking-tight drop-shadow-md mb-1">{p.name}</h1>
+      <h1 className="text-3xl font-black tracking-tight drop-shadow-md mb-1">
+        {p.name}
+      </h1>
       <p className="text-sm font-semibold text-white/80 uppercase tracking-wider mb-6">
         {p.nationName} · {p.nationCode}
       </p>
       <div className="flex items-baseline gap-3">
-        <span className="brutalist-number-lg text-white drop-shadow-lg">{p.pulseScore}</span>
-        <span className="text-sm font-bold text-white/70 uppercase tracking-wider">Pulse</span>
+        <span className="brutalist-number-lg text-white drop-shadow-lg">
+          {p.pulseScore}
+        </span>
+        <span className="text-sm font-bold text-white/70 uppercase tracking-wider">
+          Pulse
+        </span>
       </div>
       <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#10B981]/30 backdrop-blur-sm px-3 py-1.5">
         <span className="text-[#10B981] font-black text-lg">↑{p.delta}</span>
-        <span className="text-xs font-semibold text-white/90">sentiment spike</span>
+        <span className="text-xs font-semibold text-white/90">
+          sentiment spike
+        </span>
       </div>
-      <p className="mt-8 text-sm text-white/85 leading-relaxed max-w-xs">{p.verifiedEvent}</p>
+      <p className="mt-8 text-sm text-white/85 leading-relaxed max-w-xs">
+        {p.verifiedEvent}
+      </p>
     </div>
   )
 }
@@ -434,7 +454,9 @@ function MoodShiftContent({ story }: { story: PulseStory }) {
           </span>
         </div>
       </div>
-      <p className="text-base font-semibold text-white/90 mb-2">{m.matchName}</p>
+      <p className="text-base font-semibold text-white/90 mb-2">
+        {m.matchName}
+      </p>
       <p className="text-sm text-white/70 max-w-xs">
         Fan sentiment shifted in {m.minutesLabel} of match action.
       </p>
@@ -450,16 +472,22 @@ function TransferBuzzContent({ story }: { story: PulseStory }) {
       <div className="flex size-20 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm mb-5 text-3xl">
         {story.emoji}
       </div>
-      <p className="text-xs font-bold text-white/70 uppercase tracking-wider mb-1">Tier 1 Source</p>
-      <h1 className="text-2xl font-black tracking-tight mb-1">{t.journalistName}</h1>
+      <p className="text-xs font-bold text-white/70 uppercase tracking-wider mb-1">
+        Transfer desk roster
+      </p>
+      <h1 className="text-2xl font-black tracking-tight mb-1">
+        {t.journalistName}
+      </h1>
       <p className="text-sm font-semibold text-white/80 mb-4">
         @{t.handle} · {t.outlet}
       </p>
       <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 p-4 max-w-sm">
-        <p className="text-sm text-white/90 leading-relaxed">{t.rumorHeadline}</p>
+        <p className="text-sm text-white/90 leading-relaxed">
+          {t.rumorHeadline}
+        </p>
       </div>
       <p className="mt-6 text-xs text-white/60 max-w-xs">
-        Transfer Pulse tracks 32 verified Tier 1 journalists. Tap through to see active sagas.
+        View the transfer desk for original reports.
       </p>
     </div>
   )
@@ -476,16 +504,24 @@ function RankingChangeContent({ story }: { story: PulseStory }) {
       </p>
       <div className="flex items-baseline gap-2 mb-2">
         <span className="text-2xl font-bold text-white/60">#</span>
-        <span className="brutalist-number-lg text-white drop-shadow-lg">{r.rank}</span>
+        <span className="brutalist-number-lg text-white drop-shadow-lg">
+          {r.rank}
+        </span>
       </div>
-      <h1 className="text-3xl font-black tracking-tight mb-3">{r.playerName}</h1>
+      <h1 className="text-3xl font-black tracking-tight mb-3">
+        {r.playerName}
+      </h1>
       <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-4 py-2">
         <span className="brutalist-number text-2xl text-white">{r.score}</span>
         <span className="text-xs font-semibold text-white/80 uppercase tracking-wider">
           Pulse Score
         </span>
-        {r.trend === 'rising' && <span className="text-[#10B981] font-black text-lg">↑</span>}
-        {r.trend === 'falling' && <span className="text-[#EF4444] font-black text-lg">↓</span>}
+        {r.trend === 'rising' && (
+          <span className="text-[#10B981] font-black text-lg">↑</span>
+        )}
+        {r.trend === 'falling' && (
+          <span className="text-[#EF4444] font-black text-lg">↓</span>
+        )}
       </div>
     </div>
   )
@@ -502,7 +538,9 @@ function AwardContent({ story }: { story: PulseStory }) {
       </p>
       <h1 className="text-3xl font-black tracking-tight mb-2">{a.awardName}</h1>
       <p className="text-xl font-bold text-white/90 mb-6">{a.playerName}</p>
-      <p className="text-sm text-white/75 leading-relaxed max-w-xs">{a.matchFact}</p>
+      <p className="text-sm text-white/75 leading-relaxed max-w-xs">
+        {a.matchFact}
+      </p>
     </div>
   )
 }
@@ -516,11 +554,15 @@ function ArchiveMomentContent({ story }: { story: PulseStory }) {
       <p className="text-xs font-bold text-white/70 uppercase tracking-wider mb-3">
         WC 2026 · Archive Moment
       </p>
-      <h1 className="text-4xl font-black tracking-tight mb-3 drop-shadow-md">{a.matchName}</h1>
+      <h1 className="text-4xl font-black tracking-tight mb-3 drop-shadow-md">
+        {a.matchName}
+      </h1>
       <p className="text-lg font-bold text-white/90 mb-1">
         {a.playerName} · {a.minute}&apos;
       </p>
-      <p className="text-sm text-white/75 leading-relaxed max-w-xs mt-3">{a.description}</p>
+      <p className="text-sm text-white/75 leading-relaxed max-w-xs mt-3">
+        {a.description}
+      </p>
     </div>
   )
 }

@@ -29,7 +29,7 @@ export interface CaptainCandidate {
   form: number
   totalPoints: number
   pointsPerGame: number
-  /** Fan sentiment 0-100 from FanVote aggregation. 50 = neutral (no votes). */
+  /** Fan sentiment 0-100 from FanVote aggregation. missing opinions are unavailable. */
   fanSentiment: number
   /** Computed captain pulse score 0-100. */
   captainPulseScore: number
@@ -45,8 +45,8 @@ const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n))
 const WEIGHTS = {
   form: 0.35,
   ownership: 0.15,
-  fanSentiment: 0.30,
-  totalPoints: 0.20,
+  fanSentiment: 0.3,
+  totalPoints: 0.2,
 }
 
 /**
@@ -54,7 +54,7 @@ const WEIGHTS = {
  *
  * @param form          FPL form (0-10 scale)
  * @param ownershipPct  FPL selected_by_percent (0-100)
- * @param fanSentiment  FanVote-aggregated sentiment (0-100, 50 = neutral)
+ * @param fanSentiment  FanVote-aggregated sentiment (0-100, 50 = measured balance)
  * @param totalPoints   FPL season total points
  * @returns Score 0-100
  */

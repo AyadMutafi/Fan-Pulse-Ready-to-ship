@@ -95,7 +95,8 @@ export async function generatePlayerAIRating(
   if (posts.length === 0) {
     return {
       ok: false,
-      error: 'No curated posts yet. Add at least one tweet as evidence before rating.',
+      error:
+        'No curated posts yet. Add at least one tweet as evidence before rating.',
     }
   }
 
@@ -103,7 +104,9 @@ export async function generatePlayerAIRating(
   const playerEvents = MATCH_EVENTS.filter(
     (e) => e.playerName.toLowerCase() === player.playerName.toLowerCase(),
   )
-  const teamEvents = MATCH_EVENTS.filter((e) => e.teamCode === player.nationCode).slice(0, 6)
+  const teamEvents = MATCH_EVENTS.filter(
+    (e) => e.teamCode === player.nationCode,
+  ).slice(0, 6)
 
   // ── 3. Admin match ratings (SECONDARY) ──
   const matchRatings = posts
@@ -118,7 +121,9 @@ export async function generatePlayerAIRating(
   const evidenceBlock = posts
     .slice(0, 40)
     .map((p, i) => {
-      const mr = p.matchRating ? ` [admin match rating: ${p.matchRating}/10]` : ''
+      const mr = p.matchRating
+        ? ` [admin match rating: ${p.matchRating}/10]`
+        : ''
       return `${i + 1}. @${p.author} (${p.platform}, ${p.sentimentLabel}, ${Math.round(p.sentimentScore)}%): "${p.text}"${mr}`
     })
     .join('\n')
@@ -189,16 +194,28 @@ Rate this player now. Return only the JSON.`
   } catch {
     const match = cleaned.match(/\{[\s\S]*\}/)
     if (!match) {
-      return { ok: false, error: 'LLM returned unparseable output', }
+      return { ok: false, error: 'LLM returned unparseable output' }
     }
     parsed = JSON.parse(match[0])
   }
 
-  const socialScore = clamp(Math.round(Number(parsed.socialScore) || 50))
-  const matchScore = clamp(Math.round(Number(parsed.matchScore) || 50))
-  const narrativeScore = clamp(Math.round(Number(parsed.narrativeScore) || 50))
-  const momentumScore = clamp(Math.round(Number(parsed.momentumScore) || 50))
-  const reasoning = typeof parsed.reasoning === 'string' ? parsed.reasoning.slice(0, 1200) : ''
+  if (
+    ![
+      parsed.socialScore,
+      parsed.matchScore,
+      parsed.narrativeScore,
+      parsed.momentumScore,
+    ].every(
+      (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100,
+    )
+  )
+    return { ok: false, error: 'Incomplete rating evidence' }
+  const socialScore = clamp(Math.round(Number(parsed.socialScore)))
+  const matchScore = clamp(Math.round(Number(parsed.matchScore)))
+  const narrativeScore = clamp(Math.round(Number(parsed.narrativeScore)))
+  const momentumScore = clamp(Math.round(Number(parsed.momentumScore)))
+  const reasoning =
+    typeof parsed.reasoning === 'string' ? parsed.reasoning.slice(0, 1200) : ''
 
   const overall = Math.round(
     PULSE_WEIGHTS.matchPerformance * matchScore +

@@ -13,7 +13,7 @@ export async function GET() {
     // real, rateable players (with cuid IDs) even before any ratings exist.
     const players = await db.wCSelectionPlayer.findMany({
       take: 10,
-      orderBy: { pulseScore: 'desc' },
+      orderBy: { playerName: 'asc' },
       select: {
         id: true,
         playerName: true,
@@ -22,14 +22,14 @@ export async function GET() {
       },
     })
 
-    const playerIds = players.map(p => p.id)
+    const playerIds = players.map((p) => p.id)
     const aggregates = await db.fanRating.findMany({
       where: { id: { in: playerIds } },
       select: { id: true, avgRating: true, totalRatings: true },
     })
-    const aggMap = new Map(aggregates.map(a => [a.id, a]))
+    const aggMap = new Map(aggregates.map((a) => [a.id, a]))
 
-    const result = players.map(p => {
+    const result = players.map((p) => {
       const agg = aggMap.get(p.id)
       return {
         id: p.id,
@@ -37,7 +37,7 @@ export async function GET() {
         playerName: p.playerName,
         nationCode: p.nationCode,
         position: p.position,
-        avgRating: agg ? agg.avgRating : 0,
+        avgRating: agg && agg.totalRatings > 0 ? agg.avgRating : null,
         totalRatings: agg ? agg.totalRatings : 0,
         userRating: null,
       }
@@ -84,10 +84,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') {
-      return NextResponse.json(
-        { error: 'Invalid JSON body' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
     }
 
     const { playerId, rating, comment, sessionId } = body as {
@@ -109,10 +106,7 @@ export async function POST(request: NextRequest) {
       select: { id: true, playerName: true, nationCode: true, position: true },
     })
     if (!player) {
-      return NextResponse.json(
-        { error: 'Invalid playerId' },
-        { status: 400 },
-      )
+      return NextResponse.json({ error: 'Invalid playerId' }, { status: 400 })
     }
 
     // ── Validate rating: integer 1-10 ──
@@ -223,8 +217,7 @@ export async function POST(request: NextRequest) {
         // New rating from a new session → increment count + recompute avg.
         const newTotal = existingAgg.totalRatings + 1
         const newAvg =
-          (existingAgg.avgRating * existingAgg.totalRatings + rating) /
-          newTotal
+          (existingAgg.avgRating * existingAgg.totalRatings + rating) / newTotal
         await tx.fanRating.update({
           where: { id: playerId },
           data: {

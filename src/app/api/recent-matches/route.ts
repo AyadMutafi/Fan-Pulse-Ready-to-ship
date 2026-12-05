@@ -34,37 +34,45 @@ export async function GET(request: NextRequest) {
       { error: 'Too many requests — please slow down' },
       {
         status: 429,
-        headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) },
+        headers: {
+          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+        },
       },
     )
   }
 
   const { searchParams } = new URL(request.url)
   const rawLimit = Number(searchParams.get('limit') ?? '12')
-  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.floor(rawLimit))) : 12
+  const limit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(50, Math.floor(rawLimit)))
+    : 12
 
   try {
     // ── 1. Fetch EPL matches (LeagueMatch table) ───────────────────────────
     // Completed matches first (most recent kickoff), then upcoming (next 3).
-    const eplCompleted = await db.leagueMatch.findMany({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        status: 'completed',
-      },
-      orderBy: { kickoffAt: 'desc' },
-      take: limit,
-    }).catch(() => [])
+    const eplCompleted = await db.leagueMatch
+      .findMany({
+        where: {
+          league: 'EPL',
+          season: '2026-27',
+          status: 'completed',
+        },
+        orderBy: { kickoffAt: 'desc' },
+        take: limit,
+      })
+      .catch(() => [])
 
-    const eplUpcoming = await db.leagueMatch.findMany({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        status: 'upcoming',
-      },
-      orderBy: { kickoffAt: 'asc' },
-      take: 3,
-    }).catch(() => [])
+    const eplUpcoming = await db.leagueMatch
+      .findMany({
+        where: {
+          league: 'EPL',
+          season: '2026-27',
+          status: 'upcoming',
+        },
+        orderBy: { kickoffAt: 'asc' },
+        take: 3,
+      })
+      .catch(() => [])
 
     // Resolve team codes → names for EPL matches
     const eplMatches = [...eplCompleted, ...eplUpcoming].map((m) => {
@@ -76,19 +84,20 @@ export async function GET(request: NextRequest) {
           code: m.homeTeamCode,
           name: homeTeam?.name ?? m.homeTeamCode,
           flag: homeTeam?.badge ?? '⚽',
-          sentiment: 50, // Default — updated by FanVote aggregation
+          sentiment: null, // Default — updated by FanVote aggregation
         },
         awayTeam: {
           code: m.awayTeamCode,
           name: awayTeam?.name ?? m.awayTeamCode,
           flag: awayTeam?.badge ?? '⚽',
-          sentiment: 50,
+          sentiment: null,
         },
-        homeScore: m.homeScore ?? 0,
-        awayScore: m.awayScore ?? 0,
-        score: m.homeScore !== null && m.awayScore !== null
-          ? `${m.homeScore} - ${m.awayScore}`
-          : 'vs',
+        homeScore: m.homeScore,
+        awayScore: m.awayScore,
+        score:
+          m.homeScore !== null && m.awayScore !== null
+            ? `${m.homeScore} - ${m.awayScore}`
+            : 'vs',
         status: m.status,
         league: 'EPL',
         group: `Matchweek ${m.matchweek}`,
@@ -98,11 +107,13 @@ export async function GET(request: NextRequest) {
     })
 
     // ── 2. Fetch WC matches (Match table) ───────────────────────────────────
-    const wcMatchesRaw = await db.match.findMany({
-      where: { league: 'WC', status: 'completed' },
-      orderBy: { matchDate: 'desc' },
-      take: limit,
-    }).catch(() => [])
+    const wcMatchesRaw = await db.match
+      .findMany({
+        where: { league: 'WC', status: 'completed' },
+        orderBy: { matchDate: 'desc' },
+        take: limit,
+      })
+      .catch(() => [])
 
     const wcMatches = wcMatchesRaw.map((m) => ({
       id: m.id,
@@ -110,13 +121,13 @@ export async function GET(request: NextRequest) {
         code: m.homeTeamCode,
         name: m.homeTeamName,
         flag: m.homeTeamFlag,
-        sentiment: m.homeSentiment,
+        sentiment: null,
       },
       awayTeam: {
         code: m.awayTeamCode,
         name: m.awayTeamName,
         flag: m.awayTeamFlag,
-        sentiment: m.awaySentiment,
+        sentiment: null,
       },
       homeScore: m.homeScore,
       awayScore: m.awayScore,

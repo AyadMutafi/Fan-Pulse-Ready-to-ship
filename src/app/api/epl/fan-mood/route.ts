@@ -23,7 +23,7 @@ import { fetchEPLClubMood } from '@/lib/epl-club-mood'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const revalidate = 300 // 5 minutes — Next.js ISR cache for the route
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   // ── Rate limit: 20 req/min/IP ──
@@ -34,7 +34,9 @@ export async function GET(request: NextRequest) {
       { error: 'Too many requests — please slow down' },
       {
         status: 429,
-        headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) },
+        headers: {
+          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+        },
       },
     )
   }
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
       {
         headers: {
           // Short CDN cache — votes change in real-time, but 60s is safe.
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+          'Cache-Control': 'no-store',
         },
       },
     )
@@ -60,10 +62,10 @@ export async function GET(request: NextRequest) {
       {
         moods: [],
         available: false,
-        count: 0,
+        count: null,
         error: 'Fan mood temporarily unavailable',
       },
-      { status: 200 },
+      { status: 503 },
     )
   }
 }

@@ -6,7 +6,15 @@ export async function GET(request: NextRequest) {
   const ip = getClientIp(request as any)
   const rl = rateLimit(`endpoint:${ip}`, 20, 60_000)
   if (!rl.ok) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } })
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+        },
+      },
+    )
   }
   try {
     const { searchParams } = new URL(request.url)
@@ -23,25 +31,23 @@ export async function GET(request: NextRequest) {
 
     const matches = await db.match.findMany({
       where,
-      orderBy: [
-        { matchDate: 'desc' },
-      ],
+      orderBy: [{ matchDate: 'desc' }],
     })
 
     // Transform DB records to API response with proper team info
-    const result = matches.map(m => ({
+    const result = matches.map((m) => ({
       id: m.id,
       homeTeam: {
         code: m.homeTeamCode,
         name: m.homeTeamName,
         flag: m.homeTeamFlag,
-        sentiment: m.homeSentiment,
+        sentiment: null,
       },
       awayTeam: {
         code: m.awayTeamCode,
         name: m.awayTeamName,
         flag: m.awayTeamFlag,
-        sentiment: m.awaySentiment,
+        sentiment: null,
       },
       homeScore: m.homeScore,
       awayScore: m.awayScore,
@@ -56,6 +62,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ matches: result })
   } catch (error) {
     console.error('Failed to fetch matches:', error)
-    return NextResponse.json({ error: 'Failed to fetch matches' }, { status: 500 })
+    return NextResponse.json(
+      { error: 'Failed to fetch matches' },
+      { status: 500 },
+    )
   }
 }

@@ -1,34 +1,12 @@
-/**
- * EPL Club Fan Mood Aggregator
- *
- * ─────────────────────────────────────────────────────────────────────────────
- * ANTI-HALLUCINATION CONTRACT
- * ─────────────────────────────────────────────────────────────────────────────
- * Aggregates REAL FanVote rows from the database. The EPL club list below is
- * a static dictionary (codes + names) — we do NOT invent team names or
- * moods. When no votes exist for a club, we return voteCount: 0 with a
- * neutral mood (score 50 → 😐). When NO EPL votes exist at all, we return
- * an empty array — the UI MUST render an honest "Be the first to vote"
- * empty state and never fabricate club moods.
- *
- * The fan-vote API accepts any 3-letter teamCode string, so EPL club codes
- * (ARS, CHE, LIV, etc.) work without API changes. We just need to know
- * which codes belong to EPL clubs — that's what EPL_CLUBS below provides.
- *
- * Caching: results are cached in-process for 5 minutes (votes change in
- * real-time, but a 5-min staleness is acceptable for the mood carousel).
- * ─────────────────────────────────────────────────────────────────────────────
- */
-
 import { db } from '@/lib/db'
 import { EPL_CLUBS } from '@/lib/epl-clubs'
 
 export interface EPLClubMood {
   teamCode: string // "ARS"
   teamName: string // "Arsenal"
-  avgScore: number // 0-100
+  avgScore: number | null // 0-100
   voteCount: number
-  moodEmoji: string // 🤩😊😐😟😡
+  moodEmoji: string | null // 🤩😊😐😟😡
 }
 
 /** 5-level fan mood emoji mapping (same scale as the rest of the app). */
@@ -40,7 +18,7 @@ function scoreToMoodEmoji(score: number): string {
   return '😡'
 }
 
-const MOOD_TTL_MS = 5 * 60 * 1000 // 5 minutes
+const MOOD_TTL_MS = 0 // Request-time ballot reads
 
 interface CacheEntry {
   moods: EPLClubMood[]
@@ -94,14 +72,14 @@ export async function fetchEPLClubMood(): Promise<EPLClubMood[]> {
 
     const moods: EPLClubMood[] = EPL_CLUBS.map((club) => {
       const a = agg.get(club.code)
-      const avgScore = a && a.count > 0 ? Math.round(a.total / a.count) : 50
+      const avgScore = a && a.count > 0 ? Math.round(a.total / a.count) : null
       const voteCount = a?.count ?? 0
       return {
         teamCode: club.code,
         teamName: club.name,
         avgScore,
         voteCount,
-        moodEmoji: scoreToMoodEmoji(avgScore),
+        moodEmoji: avgScore === null ? null : scoreToMoodEmoji(avgScore),
       }
     })
       // Sort by voteCount desc (most-engaged clubs first), then by code asc.
@@ -115,8 +93,7 @@ export async function fetchEPLClubMood(): Promise<EPLClubMood[]> {
     return moods
   } catch (err) {
     console.error('[epl-club-mood] Failed to aggregate votes:', err)
-    // Honest empty state on DB error.
-    return []
+    throw err
   }
 }
 

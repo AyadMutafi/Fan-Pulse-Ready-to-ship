@@ -1,3 +1,4 @@
+import { checkReports } from './original'
 /**
  * Transfer Pulse — PUSH-based Tier 1 Feed Scanner (FULL COVERAGE).
  *
@@ -105,11 +106,32 @@ const MAX_POSTS_PER_BATCH = 15
 
 /** Transfer keywords (mirrors zai-fallback.ts). */
 const TRANSFER_KEYWORDS = [
-  'transfer', 'deal', 'move', 'signing', 'signs', 'signed',
-  'agrees', 'agreed', 'bid', 'offer', 'medical', 'contract',
-  'here we go', 'launch', 'approach', 'talks', 'negotiat',
-  'joining', 'joins', 'completed', 'confirmed', 'close to',
-  'reaches', 'verbal', 'personal terms', 'fee',
+  'transfer',
+  'deal',
+  'move',
+  'signing',
+  'signs',
+  'signed',
+  'agrees',
+  'agreed',
+  'bid',
+  'offer',
+  'medical',
+  'contract',
+  'here we go',
+  'launch',
+  'approach',
+  'talks',
+  'negotiat',
+  'joining',
+  'joins',
+  'completed',
+  'confirmed',
+  'close to',
+  'reaches',
+  'verbal',
+  'personal terms',
+  'fee',
 ]
 
 // ── Public API ───────────────────────────────────────────────────────────────
@@ -129,11 +151,13 @@ const TRANSFER_KEYWORDS = [
  *                                gate (use for fast bulk scans; the next
  *                                auto-refresh cycle will verify clubs)
  */
-export async function scanTier1Feeds(opts: {
-  journalistHandles?: string[]
-  maxAgeDays?: number
-  skipVerifyClub?: boolean
-} = {}): Promise<FeedScanResult> {
+export async function scanTier1Feeds(
+  opts: {
+    journalistHandles?: string[]
+    maxAgeDays?: number
+    skipVerifyClub?: boolean
+  } = {},
+): Promise<FeedScanResult> {
   const startedAt = Date.now()
   const result: FeedScanResult = {
     journalistsScanned: 0,
@@ -226,7 +250,10 @@ async function runWithConcurrency<T>(
       }
     }
   }
-  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker())
+  const workers = Array.from(
+    { length: Math.min(concurrency, tasks.length) },
+    () => worker(),
+  )
   await Promise.all(workers)
   return results
 }
@@ -379,7 +406,10 @@ async function scanBatch(
     try {
       const cleanHandle = post.handle
       const source = getTier1Source(cleanHandle)
-      const extracted = await extractTransferFieldsFromPost(post.text, cleanHandle)
+      const extracted = await extractTransferFieldsFromPost(
+        post.text,
+        cleanHandle,
+      )
       if (
         !extracted ||
         !extracted.playerName ||
@@ -393,7 +423,10 @@ async function scanBatch(
       }
 
       // Same-club guard (contract renewal, not a transfer)
-      if (extracted.toClubCode.toUpperCase() === extracted.fromClubCode.toUpperCase()) {
+      if (
+        extracted.toClubCode.toUpperCase() ===
+        extracted.fromClubCode.toUpperCase()
+      ) {
         console.log(
           `[transfer-pulse/feed-scan] rejecting same-club for ${extracted.playerName}: ` +
             `"${extracted.toClubName}" matches current club "${extracted.fromClubName}"`,
@@ -402,7 +435,8 @@ async function scanBatch(
         continue
       }
 
-      const reportedAt = post.postedAt ? safeParseDate(post.postedAt) : new Date()
+      const reportedAt = post.postedAt ? new Date(post.postedAt) : null
+      if (!reportedAt || !Number.isFinite(reportedAt.getTime())) continue
       const playerName = extracted.playerName.trim()
       const toClubCode = extracted.toClubCode.toUpperCase()
       const toClubName = extracted.toClubName
@@ -523,6 +557,7 @@ async function scanBatch(
             reportedAt,
           },
         })
+        await checkReports(sagaId, { playerName, toClubName })
         out.sourcesAdded++
         await db.transferSaga.update({
           where: { id: sagaId },
@@ -646,9 +681,3 @@ function parseExtractedTransfer(raw: string): ExtractedTransfer | null {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function safeParseDate(s: string): Date {
-  const d = new Date(s)
-  if (isNaN(d.getTime())) return new Date()
-  return d
-}

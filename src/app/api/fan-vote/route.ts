@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clearMoodCache } from '@/lib/epl-club-mood'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
@@ -7,7 +8,8 @@ import { rateLimit, getClientIp } from '@/lib/rate-limit'
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const session = searchParams.get('session') || searchParams.get('sessionId') || ''
+    const session =
+      searchParams.get('session') || searchParams.get('sessionId') || ''
 
     // Aggregate ALL fan votes per team
     const allVotes = await db.fanVote.findMany({
@@ -34,7 +36,7 @@ export async function GET(request: NextRequest) {
         where: { sessionId: session },
         select: { teamCode: true, score: true },
       })
-      myVotes = mine.map(v => ({ teamCode: v.teamCode, score: v.score }))
+      myVotes = mine.map((v) => ({ teamCode: v.teamCode, score: v.score }))
     }
 
     return NextResponse.json({ votes, myVotes })
@@ -42,7 +44,7 @@ export async function GET(request: NextRequest) {
     console.error('[fan-vote GET] error:', err)
     return NextResponse.json(
       { error: 'Failed to fetch fan votes' },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }
@@ -61,17 +63,22 @@ export async function POST(request: NextRequest) {
     const rl = rateLimit(`fan-vote:${ip}`, 10, 60_000)
     if (!rl.ok) {
       return NextResponse.json(
-        { error: 'Too many votes — please slow down', retryAfter: Math.ceil((rl.resetAt - Date.now()) / 1000) },
-        { status: 429, headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) } },
+        {
+          error: 'Too many votes — please slow down',
+          retryAfter: Math.ceil((rl.resetAt - Date.now()) / 1000),
+        },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)),
+          },
+        },
       )
     }
 
     const body = await request.json().catch(() => null)
     if (!body || typeof body !== 'object') {
-      return NextResponse.json(
-        { error: 'Invalid JSON body' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
     }
 
     const { teamCode, score, sessionId } = body as {
@@ -88,7 +95,7 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: 'teamCode must be a 3-letter string' },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -101,7 +108,7 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: 'score must be an integer between 0 and 100' },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -109,7 +116,7 @@ export async function POST(request: NextRequest) {
     if (typeof sessionId !== 'string' || sessionId.trim().length === 0) {
       return NextResponse.json(
         { error: 'sessionId must be a non-empty string' },
-        { status: 400 }
+        { status: 400 },
       )
     }
 
@@ -131,6 +138,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    clearMoodCache()
     return NextResponse.json({
       success: true,
       vote: {
@@ -143,7 +151,7 @@ export async function POST(request: NextRequest) {
     console.error('[fan-vote POST] error:', err)
     return NextResponse.json(
       { error: 'Failed to submit fan vote' },
-      { status: 500 }
+      { status: 500 },
     )
   }
 }

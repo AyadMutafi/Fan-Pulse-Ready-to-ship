@@ -14,9 +14,9 @@
  *   - The LLM is given ONLY the page text from page_reader. It cannot invent
  *     stats that aren't in the text.
  *   - If the page text is empty or blocked, extraction fails gracefully and
- *     returns a neutral default (50).
+ *     returns null.
  *   - The LLM prompt explicitly says "if the data is not in the text, return
- *     null/0 — never fabricate."
+ *     null — never fabricate."
  */
 
 import { chat } from '@/lib/ai'
@@ -52,8 +52,8 @@ export interface SocialExtraction {
 
 export interface ExtractionResult {
   extractedData: string // JSON string
-  componentScore: number // 0-100
-  componentLabel: string
+  componentScore: number | null // 0-100 only after successful extraction
+  componentLabel: string | null
   topQuote: string | null
   analysisError: string | null
 }
@@ -71,12 +71,12 @@ export async function extractStats(
   url: string,
 ): Promise<ExtractionResult> {
   if (!pageText || pageText.length < 50) {
-    return neutralResult('Page content too short — cannot extract stats')
+    return unavailableResult('Page content too short — cannot extract stats')
   }
 
   const systemPrompt = `You are a football stats analyst. Extract player performance metrics from the page text below. Return ONLY valid JSON — no markdown, no commentary.
 
-If a stat is not mentioned in the text, return null for that field. NEVER fabricate numbers. If the page is not about football stats, return all fields as null and performanceScore as 50.
+If a stat is not mentioned in the text, return null for that field. NEVER fabricate numbers. If the page is not about football stats, return all fields as null and performanceScore as null.
 
 Player: ${playerName}
 URL: ${url}`
@@ -104,7 +104,7 @@ performanceScore guidelines (0-100):
 - 60-74: Good — 10+ goals/assists, regular starter
 - 40-59: Average — squad player, modest stats
 - 0-39: Poor — limited minutes, no goals/assists
-If stats are not available, return 50 (neutral).`
+If stats are not available, return null.`
 
   try {
     const messages: ChatMessage[] = [
@@ -113,13 +113,18 @@ If stats are not available, return 50 (neutral).`
     ]
     const result = await chat(messages, { json: true, temperature: 0.1 })
     if (!result.ok || !result.content) {
-      return neutralResult(`Stats extraction LLM failed: ${result.error || 'no content'}`)
+      return unavailableResult(
+        `Stats extraction LLM failed: ${result.error || 'no content'}`,
+      )
     }
     // Strip markdown code fences if present
-    const content = result.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+    const content = result.content
+      .replace(/```json\n?/g, '')
+      .replace(/```\n?/g, '')
+      .trim()
     const parsed = JSON.parse(content) as StatsExtraction
 
-    const score = clampScore(parsed.performanceScore ?? 50)
+    const score = validatedScore(parsed.performanceScore)
     const label = scoreToStatsLabel(score)
     const topQuote = parsed.keyFacts?.[0] ?? null
 
@@ -131,7 +136,9 @@ If stats are not available, return 50 (neutral).`
       analysisError: null,
     }
   } catch (err) {
-    return neutralResult(`Stats extraction failed: ${String(err).slice(0, 120)}`)
+    return unavailableResult(
+      `Stats extraction failed: ${String(err).slice(0, 120)}`,
+    )
   }
 }
 
@@ -144,7 +151,9 @@ export async function extractArticle(
   url: string,
 ): Promise<ExtractionResult> {
   if (!pageText || pageText.length < 50) {
-    return neutralResult('Page content too short — cannot extract article sentiment')
+    return unavailableResult(
+      'Page content too short — cannot extract article sentiment',
+    )
   }
 
   const systemPrompt = `You are a football journalist analyst. Analyze the article below about ${playerName}. Return ONLY valid JSON — no markdown.
@@ -177,12 +186,17 @@ keyNarrative: 1-sentence summary of the article's angle (max 200 chars).`
     ]
     const result = await chat(messages, { json: true, temperature: 0.1 })
     if (!result.ok || !result.content) {
-      return neutralResult(`Article extraction LLM failed: ${result.error || 'no content'}`)
+      return unavailableResult(
+        `Article extraction LLM failed: ${result.error || 'no content'}`,
+      )
     }
-    const content = result.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+    const content = result.content
+      .replace(/```json\n?/g, '')
+      .replace(/```\n?/g, '')
+      .trim()
     const parsed = JSON.parse(content) as ArticleExtraction
 
-    const score = clampScore(parsed.articleScore ?? 50)
+    const score = validatedScore(parsed.articleScore)
     const label = scoreToArticleLabel(score)
 
     return {
@@ -193,7 +207,9 @@ keyNarrative: 1-sentence summary of the article's angle (max 200 chars).`
       analysisError: null,
     }
   } catch (err) {
-    return neutralResult(`Article extraction failed: ${String(err).slice(0, 120)}`)
+    return unavailableResult(
+      `Article extraction failed: ${String(err).slice(0, 120)}`,
+    )
   }
 }
 
@@ -206,7 +222,9 @@ export async function extractSocial(
   url: string,
 ): Promise<ExtractionResult> {
   if (!pageText || pageText.length < 20) {
-    return neutralResult('Page content too short — cannot extract fan sentiment')
+    return unavailableResult(
+      'Page content too short — cannot extract fan sentiment',
+    )
   }
 
   const systemPrompt = `You are a social media sentiment analyst. Analyze the fan posts below about ${playerName}. Return ONLY valid JSON — no markdown.
@@ -241,12 +259,17 @@ language: detected language code (en, fr, es, etc.), or null.`
     ]
     const result = await chat(messages, { json: true, temperature: 0.1 })
     if (!result.ok || !result.content) {
-      return neutralResult(`Social extraction LLM failed: ${result.error || 'no content'}`)
+      return unavailableResult(
+        `Social extraction LLM failed: ${result.error || 'no content'}`,
+      )
     }
-    const content = result.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+    const content = result.content
+      .replace(/```json\n?/g, '')
+      .replace(/```\n?/g, '')
+      .trim()
     const parsed = JSON.parse(content) as SocialExtraction
 
-    const score = clampScore(parsed.socialScore ?? 50)
+    const score = validatedScore(parsed.socialScore)
     const label = scoreToSocialLabel(score)
 
     return {
@@ -257,14 +280,23 @@ language: detected language code (en, fr, es, etc.), or null.`
       analysisError: null,
     }
   } catch (err) {
-    return neutralResult(`Social extraction failed: ${String(err).slice(0, 120)}`)
+    return unavailableResult(
+      `Social extraction failed: ${String(err).slice(0, 120)}`,
+    )
   }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function clampScore(score: number): number {
-  return Math.max(0, Math.min(100, Math.round(score)))
+function validatedScore(score: unknown): number {
+  if (
+    typeof score !== 'number' ||
+    !Number.isFinite(score) ||
+    score < 0 ||
+    score > 100
+  )
+    throw Error('Missing or invalid evidence score')
+  return score
 }
 
 function scoreToStatsLabel(score: number): string {
@@ -288,11 +320,11 @@ function scoreToSocialLabel(score: number): string {
   return 'dreading'
 }
 
-function neutralResult(errorMsg: string): ExtractionResult {
+function unavailableResult(errorMsg: string): ExtractionResult {
   return {
     extractedData: '{}',
-    componentScore: 50,
-    componentLabel: 'neutral',
+    componentScore: null,
+    componentLabel: null,
     topQuote: null,
     analysisError: errorMsg,
   }
@@ -308,7 +340,8 @@ export function detectPlatform(url: string): string {
   if (lower.includes('instagram.com')) return 'instagram'
   if (lower.includes('facebook.com')) return 'facebook'
   if (lower.includes('tiktok.com')) return 'tiktok'
-  if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube'
+  if (lower.includes('youtube.com') || lower.includes('youtu.be'))
+    return 'youtube'
   return 'web'
 }
 
@@ -318,7 +351,11 @@ export function detectPlatform(url: string): string {
 export function extractAuthor(url: string, platform: string): string {
   try {
     const u = new URL(url)
-    if (platform === 'twitter' || platform === 'instagram' || platform === 'tiktok') {
+    if (
+      platform === 'twitter' ||
+      platform === 'instagram' ||
+      platform === 'tiktok'
+    ) {
       const parts = u.pathname.split('/').filter(Boolean)
       return parts[0] ? `@${parts[0]}` : u.hostname
     }

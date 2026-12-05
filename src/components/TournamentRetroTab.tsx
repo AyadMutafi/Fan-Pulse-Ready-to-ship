@@ -2,7 +2,19 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, X, Share2, Check, Lock, TrendingUp, TrendingDown, Award, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react'
+import {
+  Trophy,
+  X,
+  Share2,
+  Check,
+  Lock,
+  TrendingUp,
+  TrendingDown,
+  Award,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+} from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -18,7 +30,10 @@ import PlayerCard from '@/components/PlayerCard'
 import { findNationalTeam } from '@/lib/national-teams'
 import { useFlagMode } from '@/lib/flag-mode'
 import { getPulseFaceEmoji, type Trend } from '@/types'
-import { getCardTier, VERIFIED_YOUNG_BREAKOUT_NAMES } from '@/lib/player-card-tiers'
+import {
+  getCardTier,
+  VERIFIED_YOUNG_BREAKOUT_NAMES,
+} from '@/lib/player-card-tiers'
 import type { PlayerCardData } from '@/lib/player-card-data'
 import { useCardCollection } from '@/hooks/use-card-collection'
 import { toast } from 'sonner'
@@ -73,7 +88,10 @@ interface TournamentRetroModalProps {
 
 // ── Main modal ───────────────────────────────────────────────────────────────
 
-export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModalProps) {
+export function TournamentRetroModal({
+  open,
+  onOpenChange,
+}: TournamentRetroModalProps) {
   const [data, setData] = useState<TournamentRetroResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +108,11 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
         throw new Error(body?.error || `HTTP ${res.status}`)
       }
       const json = (await res.json()) as TournamentRetroResult
+      if ((json as unknown as { available?: boolean }).available === false) {
+        setData(null)
+        setError('Awaiting enough fan reactions')
+        return
+      }
       setData(json)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load')
@@ -107,9 +130,9 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
   // Share text — branded, summarises the retro for the share sheet.
   const shareText = data
     ? `🏆 Team of the Tournament — 2026 FIFA World Cup\n${data.tournamentFacts.winner} won · ${data.tournamentFacts.finalScore}\n\nElite XI: ${data.elite.players
-        .map(p => p.name + (p.isAwardWinner ? ' 🏆' : ''))
+        .map((p) => p.name + (p.isAwardWinner ? ' 🏆' : ''))
         .join(', ')}\n\nCrisis XI: ${data.crisis.players
-        .map(p => p.name)
+        .map((p) => p.name)
         .join(', ')}\n\nSee the full breakdown on Fan Pulse:`
     : '🏆 Team of the Tournament — 2026 FIFA World Cup on Fan Pulse'
 
@@ -123,10 +146,13 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
               <DialogTitle className="text-lg font-black flex items-center gap-2 text-[#1A1A1A] dark:text-white">
                 <Trophy className="size-5 text-[#F59E0B]" />
                 Team of the Tournament
-                <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">2026 FIFA World Cup</span>
+                <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">
+                  2026 FIFA World Cup
+                </span>
               </DialogTitle>
               <DialogDescription className="text-xs text-[#666] dark:text-[#CCCCCC]">
-                The heroes and villains, ranked by real fan sentiment across all 64 matches
+                The heroes and villains, ranked by real fan sentiment across all
+                64 matches
               </DialogDescription>
             </div>
             <Button
@@ -146,15 +172,23 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
           {loading && (
             <div className="flex flex-col items-center justify-center py-16">
               <div className="animate-spin size-8 rounded-full border-2 border-[#F59E0B]/30 border-t-[#F59E0B]" />
-              <p className="mt-3 text-sm text-[#666] dark:text-[#CCCCCC]">Ranking all 64 matches…</p>
+              <p className="mt-3 text-sm text-[#666] dark:text-[#CCCCCC]">
+                Ranking all 64 matches…
+              </p>
             </div>
           )}
 
           {error && (
             <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/5 p-4 text-center">
-              <p className="text-sm font-bold text-[#EF4444]">Couldn&apos;t load the retro</p>
-              <p className="mt-1 text-xs text-[#666] dark:text-[#CCCCCC]">{error}</p>
-              <Button size="sm" className="mt-3" onClick={fetchData}>Retry</Button>
+              <p className="text-sm font-bold text-[#EF4444]">
+                Couldn&apos;t load the retro
+              </p>
+              <p className="mt-1 text-xs text-[#666] dark:text-[#CCCCCC]">
+                {error}
+              </p>
+              <Button size="sm" className="mt-3" onClick={fetchData}>
+                Retry
+              </Button>
             </div>
           )}
 
@@ -163,8 +197,16 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
               {/* Tournament facts banner */}
               <TournamentFactsBanner facts={data.tournamentFacts} />
 
-              <RetroFormationCard side={data.elite} variant="elite" flagMode={flagMode} />
-              <RetroFormationCard side={data.crisis} variant="crisis" flagMode={flagMode} />
+              <RetroFormationCard
+                side={data.elite}
+                variant="elite"
+                flagMode={flagMode}
+              />
+              <RetroFormationCard
+                side={data.crisis}
+                variant="crisis"
+                flagMode={flagMode}
+              />
 
               {/* Share + disclaimer */}
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
@@ -181,23 +223,28 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
                 <div className="flex items-start gap-2 rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/5 px-3 py-2">
                   <ShieldCheck className="size-3.5 shrink-0 mt-0.5 text-[#F59E0B]" />
                   <p className="text-[11px] leading-relaxed text-[#666] dark:text-[#CCCCCC]">
-                    <span className="font-bold text-[#1A1A1A] dark:text-white">Verified lineup.</span>{' '}
+                    <span className="font-bold text-[#1A1A1A] dark:text-white">
+                      Verified lineup.
+                    </span>{' '}
                     {data.disclaimer}
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setShowSources(v => !v)}
+                  onClick={() => setShowSources((v) => !v)}
                   className="flex w-full items-center justify-between rounded-lg border border-[#E0E0E0]/60 dark:border-white/10 bg-[#F8F9FA] dark:bg-[#2D2D2D] px-3 py-2 text-left hover:bg-[#F0F1F2] dark:hover:bg-[#333] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
                   aria-expanded={showSources}
                 >
                   <span className="text-[10px] font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide">
-                    Sources ({data.tournamentFacts.sources.length}) · verified {data.tournamentFacts.verifiedAt}
+                    Sources ({data.tournamentFacts.sources.length}) · verified{' '}
+                    {data.tournamentFacts.verifiedAt}
                   </span>
-                  {showSources
-                    ? <ChevronUp className="size-3.5 text-[#666] dark:text-[#CCCCCC]" />
-                    : <ChevronDown className="size-3.5 text-[#666] dark:text-[#CCCCCC]" />}
+                  {showSources ? (
+                    <ChevronUp className="size-3.5 text-[#666] dark:text-[#CCCCCC]" />
+                  ) : (
+                    <ChevronDown className="size-3.5 text-[#666] dark:text-[#CCCCCC]" />
+                  )}
                 </button>
                 <AnimatePresence>
                   {showSources && (
@@ -209,7 +256,10 @@ export function TournamentRetroModal({ open, onOpenChange }: TournamentRetroModa
                       className="overflow-hidden rounded-lg border border-[#E0E0E0]/60 dark:border-white/10 bg-white dark:bg-[#1A1A1A] px-3 py-2 space-y-1"
                     >
                       {data.tournamentFacts.sources.map((s, i) => (
-                        <li key={i} className="flex items-start gap-2 text-[11px] text-[#666] dark:text-[#CCCCCC]">
+                        <li
+                          key={i}
+                          className="flex items-start gap-2 text-[11px] text-[#666] dark:text-[#CCCCCC]"
+                        >
                           <span className="shrink-0 mt-0.5 size-1 rounded-full bg-[#F59E0B]" />
                           {s}
                         </li>
@@ -238,7 +288,9 @@ function TournamentFactsBanner({ facts }: { facts: TournamentFacts }) {
     >
       <div
         className="h-1 w-full"
-        style={{ background: 'linear-gradient(to right, #F59E0B, #FBBF24, #F59E0B)' }}
+        style={{
+          background: 'linear-gradient(to right, #F59E0B, #FBBF24, #F59E0B)',
+        }}
       />
       <div className="px-4 py-3 bg-gradient-to-br from-[#F59E0B]/10 to-[#FBBF24]/5">
         <div className="flex items-center gap-2 mb-2">
@@ -251,22 +303,48 @@ function TournamentFactsBanner({ facts }: { facts: TournamentFacts }) {
           </Badge>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <FactPill icon={<Award className="size-3" />} label="Golden Ball" value={facts.goldenBall} />
-          <FactPill icon={<Award className="size-3" />} label="Golden Boot" value={facts.goldenBoot} />
-          <FactPill icon={<Award className="size-3" />} label="Golden Glove" value={facts.goldenGlove} />
-          <FactPill icon={<Award className="size-3" />} label="Best Young" value={facts.bestYoungPlayer} />
+          <FactPill
+            icon={<Award className="size-3" />}
+            label="Golden Ball"
+            value={facts.goldenBall}
+          />
+          <FactPill
+            icon={<Award className="size-3" />}
+            label="Golden Boot"
+            value={facts.goldenBoot}
+          />
+          <FactPill
+            icon={<Award className="size-3" />}
+            label="Golden Glove"
+            value={facts.goldenGlove}
+          />
+          <FactPill
+            icon={<Award className="size-3" />}
+            label="Best Young"
+            value={facts.bestYoungPlayer}
+          />
         </div>
       </div>
     </motion.div>
   )
 }
 
-function FactPill({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function FactPill({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: string
+}) {
   return (
     <div className="rounded-lg bg-white/70 dark:bg-white/5 border border-[#F59E0B]/20 px-2 py-1.5">
       <div className="flex items-center gap-1 text-[#F59E0B]">
         {icon}
-        <span className="text-[8px] font-bold uppercase tracking-wide">{label}</span>
+        <span className="text-[8px] font-bold uppercase tracking-wide">
+          {label}
+        </span>
       </div>
       <p className="brutalist-number mt-0.5 text-[11px] sm:text-[11px] font-bold text-[#1A1A1A] dark:text-white leading-tight">
         {value}
@@ -296,10 +374,13 @@ function RetroFormationCard({
     ? 'The tournament heroes — top performers across all 64 matches'
     : 'The tournament villains — worst performers across all 64 matches'
 
-  const realPlayers = side.players.filter(p => p.name !== 'N/A')
+  const realPlayers = side.players.filter((p) => p.name !== 'N/A')
   const avgScore =
     realPlayers.length > 0
-      ? Math.round(realPlayers.reduce((s, p) => s + p.tournamentScore, 0) / realPlayers.length)
+      ? Math.round(
+          realPlayers.reduce((s, p) => s + p.tournamentScore, 0) /
+            realPlayers.length,
+        )
       : 0
 
   const { markSeen: markCardSeen } = useCardCollection()
@@ -329,13 +410,23 @@ function RetroFormationCard({
   }
 
   // Organize into formation columns: GK | DEF | MID | FWD (landscape, like WC tab)
-  const gk = side.players.filter(p => p.position === 'GK' || p.name === 'N/A' && side.players.indexOf(p) === 0)
-  const def = side.players.filter(p => ['CB', 'LB', 'RB'].includes(p.position))
-  const mid = side.players.filter(p => ['CM', 'CAM', 'CDM'].includes(p.position))
-  const fwd = side.players.filter(p => ['LW', 'RW', 'ST', 'CF'].includes(p.position))
+  const gk = side.players.filter(
+    (p) =>
+      p.position === 'GK' ||
+      (p.name === 'N/A' && side.players.indexOf(p) === 0),
+  )
+  const def = side.players.filter((p) =>
+    ['CB', 'LB', 'RB'].includes(p.position),
+  )
+  const mid = side.players.filter((p) =>
+    ['CM', 'CAM', 'CDM'].includes(p.position),
+  )
+  const fwd = side.players.filter((p) =>
+    ['LW', 'RW', 'ST', 'CF'].includes(p.position),
+  )
   // Fallback: if a player has an empty position (N/A slot), drop them into the
   // shortest column so the pitch still shows 11 slots.
-  const nas = side.players.filter(p => p.name === 'N/A' && p.position === '')
+  const nas = side.players.filter((p) => p.name === 'N/A' && p.position === '')
   const columns = [gk, def, mid, fwd]
   for (const na of nas) {
     const shortest = columns.reduce((a, b) => (a.length <= b.length ? a : b))
@@ -360,11 +451,16 @@ function RetroFormationCard({
         }}
       />
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-2.5" style={{ background: accentSoft }}>
+      <div
+        className="flex items-center gap-2 px-4 py-2.5"
+        style={{ background: accentSoft }}
+      >
         <span className="text-lg">{emoji}</span>
         <div className="flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-black" style={{ color: accent }}>{label}</h3>
+            <h3 className="text-sm font-black" style={{ color: accent }}>
+              {label}
+            </h3>
             <Badge
               className={`${badgeBg} text-white border-0 text-[11px] font-bold px-1.5 py-0 gap-1`}
             >
@@ -372,11 +468,20 @@ function RetroFormationCard({
               {side.formation}
             </Badge>
           </div>
-          <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] mt-0.5">{subtitle}</p>
+          <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] mt-0.5">
+            {subtitle}
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-[11px] font-bold text-[#666] dark:text-[#CCCCCC]">AVG</p>
-          <p className="brutalist-number text-sm font-black" style={{ color: accent }}>{(avgScore / 10).toFixed(1)}</p>
+          <p className="text-[11px] font-bold text-[#666] dark:text-[#CCCCCC]">
+            AVG
+          </p>
+          <p
+            className="brutalist-number text-sm font-black"
+            style={{ color: accent }}
+          >
+            {(avgScore / 10).toFixed(1)}
+          </p>
         </div>
       </div>
 
@@ -389,7 +494,13 @@ function RetroFormationCard({
               {columns.map((col, ci) => (
                 <div key={ci} className="flex flex-col items-center gap-0.5">
                   {col.map((player) => (
-                    <RetroPlayerChip key={player.id} player={player} accent={accent} flagMode={flagMode} isElite={isElite} />
+                    <RetroPlayerChip
+                      key={player.id}
+                      player={player}
+                      accent={accent}
+                      flagMode={flagMode}
+                      isElite={isElite}
+                    />
                   ))}
                 </div>
               ))}
@@ -406,7 +517,11 @@ function RetroFormationCard({
         <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1">
           {realPlayers.map((player) => (
             <div key={`card-${player.id}`} className="shrink-0">
-              <PlayerCard data={retroToCardData(player)} size="compact" onView={markCardSeen} />
+              <PlayerCard
+                data={retroToCardData(player)}
+                size="compact"
+                onView={markCardSeen}
+              />
             </div>
           ))}
         </div>
@@ -431,11 +546,14 @@ function RetroFormationCard({
                     title={p.awardName ?? 'Award winner'}
                     className="inline-flex items-center gap-0.5 rounded-full bg-[#F59E0B] text-white px-1 py-0 text-[7px] font-black leading-none"
                   >
-                    <Trophy className="size-2" />{p.awardName ?? 'AWARD'}
+                    <Trophy className="size-2" />
+                    {p.awardName ?? 'AWARD'}
                   </span>
                 )}
               </span>
-              <span className="text-[#666] dark:text-[#CCCCCC] text-[11px]">{p.matchInfo ?? '—'}</span>
+              <span className="text-[#666] dark:text-[#CCCCCC] text-[11px]">
+                {p.matchInfo ?? '—'}
+              </span>
             </div>
           ))}
         </div>
@@ -464,13 +582,22 @@ function RetroPlayerChip({
   const ratingValue = isNA ? '—' : (player.tournamentScore / 10).toFixed(1)
   // Trend shown as a colored arrow on the avatar's top-right corner — kept
   // visually distinct from the position badge and rating pill below.
-  const TrendArrow = player.trend === 'rising' ? TrendingUp : player.trend === 'falling' ? TrendingDown : null
+  const TrendArrow =
+    player.trend === 'rising'
+      ? TrendingUp
+      : player.trend === 'falling'
+        ? TrendingDown
+        : null
 
   return (
     <motion.div
       whileHover={!isNA ? { scale: 1.08 } : undefined}
       className="flex flex-col items-center"
-      title={!isNA ? `${player.name} · ${player.nationName ?? player.nationCode} · ${player.position} · Rating ${ratingValue}` : undefined}
+      title={
+        !isNA
+          ? `${player.name} · ${player.nationName ?? player.nationCode} · ${player.position} · Rating ${ratingValue}`
+          : undefined
+      }
     >
       <div
         className={`
@@ -481,9 +608,15 @@ function RetroPlayerChip({
         style={!isNA ? { boxShadow: `0 0 0 1px ${accent}40` } : undefined}
       >
         {flagMode === 'flag' && !isNA ? (
-          <FlagImage nationCode={player.nationCode} size={18} fallbackEmoji={flagEmoji} />
+          <FlagImage
+            nationCode={player.nationCode}
+            size={18}
+            fallbackEmoji={flagEmoji}
+          />
         ) : (
-          <span className="text-xs sm:text-sm leading-none select-none">{faceEmoji}</span>
+          <span className="text-xs sm:text-sm leading-none select-none">
+            {faceEmoji}
+          </span>
         )}
         {TrendArrow && (
           <TrendArrow
@@ -523,11 +656,15 @@ function RetroPlayerChip({
       </div>
       {/* Match Rating — clearly labelled, separated from position */}
       <div className="mt-0.5 flex items-center gap-0.5 px-1 py-px rounded bg-black/40 backdrop-blur-sm">
-        {flagMode === 'emoji' && !isNA && <span className="text-[8px] leading-none">{flagEmoji}</span>}
+        {flagMode === 'emoji' && !isNA && (
+          <span className="text-[8px] leading-none">{flagEmoji}</span>
+        )}
         <span className="brutalist-number text-[7px] sm:text-[8px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
           {ratingValue}
         </span>
-        <span className="text-[5px] sm:text-[6px] font-semibold text-white/70 uppercase tracking-wide">rtg</span>
+        <span className="text-[5px] sm:text-[6px] font-semibold text-white/70 uppercase tracking-wide">
+          rtg
+        </span>
       </div>
     </motion.div>
   )
@@ -626,14 +763,24 @@ function ShareAsImageButton({ text }: { text: string }) {
           toast.error('Could not generate share card')
           return
         }
-        const file = new File([blob], 'team-of-tournament-2026.png', { type: 'image/png' })
+        const file = new File([blob], 'team-of-tournament-2026.png', {
+          type: 'image/png',
+        })
         const nav = navigator as Navigator & {
           canShare?: (data: { files: File[] }) => boolean
-          share?: (data: { files?: File[]; title?: string; text?: string }) => Promise<void>
+          share?: (data: {
+            files?: File[]
+            title?: string
+            text?: string
+          }) => Promise<void>
         }
         if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
           try {
-            await nav.share({ files: [file], title: 'Team of the Tournament 2026', text: text.slice(0, 200) })
+            await nav.share({
+              files: [file],
+              title: 'Team of the Tournament 2026',
+              text: text.slice(0, 200),
+            })
             setShared(true)
             setTimeout(() => setShared(false), 2000)
           } catch (err) {
@@ -673,11 +820,18 @@ function ShareAsImageButton({ text }: { text: string }) {
 }
 
 // Canvas text wrapper helper
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string[] {
   const out: string[] = []
   const paragraphs = text.split('\n')
   for (const para of paragraphs) {
-    if (!para) { out.push(''); continue }
+    if (!para) {
+      out.push('')
+      continue
+    }
     const words = para.split(' ')
     let line = ''
     for (const word of words) {

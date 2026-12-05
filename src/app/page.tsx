@@ -41,6 +41,7 @@ import { fromSentimentPlayer } from '@/lib/player-card-data'
 import { useCardCollection } from '@/hooks/use-card-collection'
 import { getPulseScoreColor, getPulseScoreColorClass } from '@/types'
 import { toast } from 'sonner'
+import TransferCollectible from '@/components/TransferCollectible'
 import TransferPulseCard, { type TransferSagaSummary } from '@/components/TransferPulseCard'
 import { ArrowLeftRight } from 'lucide-react'
 
@@ -103,25 +104,7 @@ interface WCStage {
 // Note: MOCK_MATCHES and MOCK_SENTIMENTS were removed — match data comes from
 // /api/matches and sentiment data comes from /api/sentiments (both real).
 
-const MOCK_GOALS = [
-  // ── Friendly Goals ──
-  { id: 1, scorer: 'Doué', team: 'FRA', flag: '🇫🇷', minute: 23, match: 'COL 1-3 FRA', type: 'Goal', tags: ['BRACE', 'TOPSCORER'], source: 'Friendly' },
-  { id: 2, scorer: 'Doué', team: 'FRA', flag: '🇫🇷', minute: 58, match: 'COL 1-3 FRA', type: 'Goal', tags: ['TOPSCORER'], source: 'Friendly' },
-  { id: 3, scorer: 'Olise', team: 'FRA', flag: '🇫🇷', minute: 12, match: 'FRA 3-0 NIR', type: 'Goal', tags: ['HATTRICK'], source: 'Friendly' },
-  { id: 4, scorer: 'Messi', team: 'ARG', flag: '🇦🇷', minute: 35, match: 'ARG 3-0 ISL', type: 'Goal', tags: ['TOPSCORER', 'RETURN'], source: 'Friendly' },
-  { id: 5, scorer: 'Yamal', team: 'ESP', flag: '🇪🇸', minute: 22, match: 'ESP 3-1 PER', type: 'Goal', tags: ['TOPSCORER'], source: 'Friendly' },
-  { id: 6, scorer: 'Kane', team: 'ENG', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', minute: 55, match: 'ENG 3-0 CRC', type: 'Goal', tags: ['HEADER'], source: 'Friendly' },
-  // ── World Cup Group Stage Goals ──
-  { id: 7, scorer: 'Quiñones', team: 'MEX', flag: '🇲🇽', minute: 14, match: 'MEX 2-0 RSA', type: 'Goal', tags: ['FIRSTGOAL', 'HISTORIC'], source: 'WC' },
-  { id: 8, scorer: 'Reyna', team: 'USA', flag: '🇺🇸', minute: 31, match: 'USA 4-1 PAR', type: 'Goal', tags: ['TRIVELA', 'TOPSCORER'], source: 'WC' },
-  { id: 9, scorer: 'Hakimi', team: 'MAR', flag: '🇲🇦', minute: 78, match: 'BRA 1-1 MAR', type: 'Goal', tags: ['TOPSCORER'], source: 'WC' },
-  { id: 10, scorer: 'Bellingham', team: 'ENG', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', minute: 67, match: 'ENG 2-1 CRO', type: 'Goal', tags: ['HEADER'], source: 'WC' },
-  { id: 11, scorer: 'Wirtz', team: 'GER', flag: '🇩🇪', minute: 34, match: 'GER 3-0 CUW', type: 'Goal', tags: ['TOPSCORER'], source: 'WC' },
-  { id: 12, scorer: 'Messi', team: 'ARG', flag: '🇦🇷', minute: 42, match: 'ARG 3-0 ALG', type: 'Goal', tags: ['TOPSCORER', 'HEADER'], source: 'WC' },
-  { id: 13, scorer: 'Mbappé', team: 'FRA', flag: '🇫🇷', minute: 55, match: 'FRA 2-0 SEN', type: 'Goal', tags: ['TOPSCORER'], source: 'WC' },
-  { id: 14, scorer: 'Álvarez', team: 'ARG', flag: '🇦🇷', minute: 71, match: 'ARG 3-0 ALG', type: 'Goal', tags: ['HEADER'], source: 'WC' },
-  { id: 15, scorer: 'Saka', team: 'ENG', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', minute: 15, match: 'ENG 2-1 CRO', type: 'Goal', tags: ['TOPSCORER'], source: 'WC' },
-]
+const MOCK_GOALS: {id:number;scorer:string;team:string;flag:string;minute:number;match:string;type:string;tags:string[];source:string}[] = []
 
 const MOCK_TOTW = [
   { name: 'Alisson', nationCode: 'BRA', position: 'GK', rating: 8.5 },
@@ -178,7 +161,8 @@ function getPulseFaceEmoji(pulseScore: number): string {
 }
 
 // 5-level fan mood emoji for match cards (emojis only, no text/percentages)
-function getFanMoodEmoji(score: number): string {
+function getFanMoodEmoji(score: number | null): string {
+  if(score===null) return "Awaiting"
   if (score >= 80) return '🤩'
   if (score >= 65) return '😊'
   if (score >= 45) return '😐'
@@ -186,7 +170,9 @@ function getFanMoodEmoji(score: number): string {
   return '😡'
 }
 
-function getFanMoodEmojiSize(score: number): string {
+function getFanMoodEmojiSize(score: number | null): string {
+  if (score === null) return 'text-xs'
+  if(score===null) return "text-xs"
   // Bigger emoji for more extreme sentiments
   if (score >= 80 || score < 25) return 'text-3xl'
   if (score >= 65 || score < 45) return 'text-2xl'
@@ -276,43 +262,8 @@ interface TransferTweet {
   content: string
   url: string
   postedAt: string | null
-  sentimentScore: number
-  sentimentLabel: 'positive' | 'neutral' | 'negative'
-}
-
-// ── Transfer Saga summary (from /api/transfers) ──────────────────────────────
-// Used for the "Latest Transfer Tweets" section which now shows top transfer
-// sagas (with fan breakdown: excitedPct / skepticalPct / dreadingPct) instead
-// of raw tweets. Sagas are richer — they aggregate Tier 1 journalist posts +
-// fan sentiment into a single "buzz" card with a curiosity-gap reveal.
-interface TransferSagaSummary {
-  id: string
-  playerName: string
-  playerNationCode: string
-  fromClubCode: string
-  fromClubName: string
-  toClubCode: string
-  toClubName: string
-  status: string
-  feeReported: string
-  tier1Count: number
-  fanReadLikelihood: number
-  buzzVolume: number
-  buzzTrend: string
-  excitedPct: number
-  skepticalPct: number
-  dreadingPct: number
-  avgSentiment: number
-  firstReportedAt: string
-  lastUpdatedAt: string
-  topSources: {
-    journalistName: string
-    journalistHandle: string
-    outlet: string
-    url: string | null
-    headline: string
-    reportedAt: string
-  }[]
+  sentimentScore: number | null
+  sentimentLabel: 'positive' | 'neutral' | 'negative' | null
 }
 
 // ── EPL Fixtures (upcoming EPL games, FotMob-style) ──────────────────────────
@@ -344,9 +295,9 @@ interface EPLFixture {
 interface EPLClubMood {
   teamCode: string
   teamName: string
-  avgScore: number
+  avgScore: number | null
   voteCount: number
-  moodEmoji: string
+  moodEmoji: string | null
 }
 
 function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
@@ -380,37 +331,12 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
     }
   }
 
-  const transferToCardData = (s: TransferSagaSummary): PlayerCardData => {
-    const score = Math.round(s.avgSentiment)
-    const trend = (s.buzzTrend === 'rising' || s.buzzTrend === 'falling' ? s.buzzTrend : 'stable') as 'rising' | 'stable' | 'falling'
-    const isYoungBreakout = VERIFIED_YOUNG_BREAKOUT_NAMES.has(s.playerName)
-    const topSrc = s.topSources[0]
-    return {
-      id: `transfer:${s.id}`,
-      name: s.playerName,
-      nationCode: s.playerNationCode,
-      position: '—',
-      pulseScore: score,
-      scoreLabel: 'Fan Sentiment',
-      trend,
-      clubName: s.toClubName || s.fromClubName,
-      clubCode: s.toClubCode || s.fromClubCode,
-      isAwardWinner: false,
-      isYoungBreakout,
-      tier: getCardTier(score, trend, false, isYoungBreakout),
-      verifiedNote: topSrc ? `${topSrc.journalistName} (${topSrc.outlet})` : `Fan-read ${s.fanReadLikelihood}%`,
-      source: 'Transfer Pulse',
-      // Wikipedia/CC-BY-SA photo URL for the transfer target player.
-      // NULL when no photo → PlayerCard shows initials-on-purple fallback.
-      photoUrl: s.playerPhotoUrl ?? null,
-    }
-  }
   const { t } = useLanguage()
   const { markSeen: markCardSeen } = useCardCollection()
   const [matchFilter, setMatchFilter] = useState<'ALL' | 'EPL' | 'WC'>('EPL')
   const [apiMatches, setApiMatches] = useState<Array<{
     id: string; home: string; away: string; homeFlag: string; awayFlag: string
-    score: string; homeSentiment: number; awaySentiment: number; live: boolean; league: string
+    score: string; homeSentiment: number | null; awaySentiment: number | null; live: boolean; league: string
     status: string; group: string; matchDate: string
   }>>([])
 
@@ -430,6 +356,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
 
   // Fan vote state
   const [sessionId, setSessionId] = useState<string>('')
+  const [votesKnown,setVotesKnown]=useState(false)
   const [fanVotes, setFanVotes] = useState<FanVoteAgg[]>([])
   const [myVotes, setMyVotes] = useState<Array<{ teamCode: string; score: number }>>([])
   const [selectedVoteTeam, setSelectedVoteTeam] = useState<string | null>(null)
@@ -450,8 +377,8 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
             homeFlag: m.homeTeam.flag || '',
             awayFlag: m.awayTeam.flag || '',
             score: m.score,
-            homeSentiment: Math.round(m.homeTeam.sentiment),
-            awaySentiment: Math.round(m.awayTeam.sentiment),
+            homeSentiment: m.homeTeam.sentiment == null ? null : Math.round(m.homeTeam.sentiment),
+            awaySentiment: m.awayTeam.sentiment == null ? null : Math.round(m.awayTeam.sentiment),
             live: m.status === 'live',
             league: m.league === 'WC' ? wcStageLabel(m.group) : m.league,
             status: m.status || 'upcoming',
@@ -497,6 +424,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
         if (!res.ok) return
         const data = await res.json()
         if (cancelled) return
+        setVotesKnown(Array.isArray(data.votes))
         setFanVotes(Array.isArray(data.votes) ? data.votes : [])
         setMyVotes(Array.isArray(data.myVotes) ? data.myVotes : [])
       } catch (err) {
@@ -565,7 +493,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
   }, [])
 
   // ── Fetch top transfer sagas (for the curiosity-gap transfer cards) ──
-  // Sorted by buzzVolume desc server-side. We show the top 6 active sagas.
+  // Report-backed sagas sorted by fresh measured post counts.
   useEffect(() => {
     let cancelled = false
     async function loadSagas() {
@@ -642,59 +570,28 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
     return () => { cancelled = true }
   }, [])
 
-  const totalVoteCount = fanVotes.reduce((sum, v) => sum + (v.count || 0), 0)
+  const totalVoteCount = votesKnown ? fanVotes.filter(v => EPL_CLUBS.some(c => c.code === v.teamCode)).reduce((sum, v) => sum + v.count, 0) : null
 
   const handleVote = async (teamCode: string, score: number) => {
     if (!sessionId || submitting) return
     setSubmitting(true)
-    // Optimistic update: bump my vote immediately
-    const prevMyVote = myVotes.find(v => v.teamCode === teamCode)?.score ?? null
-    setMyVotes(prev => {
-      const without = prev.filter(v => v.teamCode !== teamCode)
-      return [...without, { teamCode, score }]
-    })
-    setFanVotes(prev => {
-      const idx = prev.findIndex(v => v.teamCode === teamCode)
-      if (idx === -1) {
-        return [...prev, { teamCode, score, count: 1 }]
-      }
-      const next = [...prev]
-      const wasMine = prevMyVote !== null
-      // Adjust running average: if I had voted, swap my old score for the new.
-      const current = next[idx]
-      const totalScore = current.score * current.count
-      const newScore = wasMine
-        ? Math.round((totalScore - prevMyVote! + score) / current.count)
-        : Math.round((totalScore + score) / (current.count + 1))
-      const newCount = wasMine ? current.count : current.count + 1
-      next[idx] = { teamCode, score: newScore, count: newCount }
-      return next
-    })
-    setSelectedVoteTeam(null)
-    const mood = MOOD_EMOJI_OPTIONS.find(o => o.score === score)
-    setToast({ msg: `Vote recorded for ${teamCode}`, emoji: mood?.emoji ?? '✓' })
-    setTimeout(() => setToast(null), 2500)
-    // Show the Fan Card offer for 8 seconds — long enough to click "Get Fan Card"
-    setFanCardOffer({ teamCode, score })
-    const offerTimer = setTimeout(() => setFanCardOffer(null), 8000)
     try {
-      await fetch('/api/fan-vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teamCode, score, sessionId }),
-      })
-    } catch (err) {
-      console.error('Failed to submit vote:', err)
-      // Revert on failure
-      setMyVotes(prev => {
-        const without = prev.filter(v => v.teamCode !== teamCode)
-        if (prevMyVote !== null) return [...without, { teamCode, score: prevMyVote }]
-        return without
-      })
-      setToast({ msg: 'Vote failed — please retry', emoji: '⚠️' })
-      setFanCardOffer(null)
-      clearTimeout(offerTimer)
+      const written=await fetch('/api/fan-vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({teamCode,score,sessionId})})
+      if(!written.ok) throw Error('Vote failed')
+      setSelectedVoteTeam(null)
+      setMyVotes(rows=>[...rows.filter(v=>v.teamCode!==teamCode),{teamCode,score}])
+      setFanCardOffer({teamCode,score})
+      setTimeout(()=>setFanCardOffer(null),8000)
+      const res=await fetch('/api/fan-vote?session='+encodeURIComponent(sessionId),{cache:'no-store'})
+      if(!res.ok) {setFanVotes([]);setVotesKnown(false);throw Error('Vote recorded; totals unavailable')}
+      const updated=await res.json()
+      setFanVotes(updated.votes);setVotesKnown(true)
+      setToast({msg:'Vote recorded for '+teamCode,emoji:'✓'})
+    } catch(err) {
+      setToast({msg:err instanceof Error ? err.message:'Votes unavailable',emoji:'⚠️'})
     } finally {
+      setTimeout(()=>setToast(null),2500)
+
       setSubmitting(false)
     }
   }
@@ -773,9 +670,9 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
         const server = eplClubMoods.find((m) => m.teamCode === club.code)
         const localVote = fanVotes.find((v) => v.teamCode === club.code)
         const myVote = myVotes.find((v) => v.teamCode === club.code)?.score ?? null
-        const baseScore = server?.avgScore ?? localVote?.score ?? 50
-        const baseCount = server?.voteCount ?? localVote?.count ?? 0
-        const hasVotes = baseCount > 0
+        const baseScore = votesKnown ? localVote?.score ?? null : server?.avgScore ?? null
+        const baseCount = votesKnown ? localVote?.count ?? 0 : server?.voteCount ?? null
+        const hasVotes = baseCount !== null && baseCount > 0
         return {
           code: club.code,
           badge: club.badge,
@@ -784,8 +681,8 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
           count: baseCount,
           myVote,
           moodEmoji: hasVotes
-            ? (server?.moodEmoji ?? getFanMoodEmoji(baseScore))
-            : '😐' as const,
+            ? (getFanMoodEmoji(baseScore))
+            : '',
         }
       })
     }
@@ -801,7 +698,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
       return mergeFromList(clubsFromServer)
     }
     return mergeFromList(EPL_CLUBS)
-  }, [eplClubMoods, fanVotes, myVotes])
+  }, [eplClubMoods, fanVotes, myVotes,votesKnown])
 
   return (
     <div className="space-y-8">
@@ -836,7 +733,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
               </div>
               <div>
                 <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white flex items-center gap-1.5">
-                  ⚽ Trending Transfers
+                  ⚽ Transfer desk
                 </h2>
                 <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
                   What fans think about this week's biggest moves
@@ -858,6 +755,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
               <div key={saga.id} className="snap-start shrink-0 w-[280px] md:w-auto">
                 <TransferPulseCard
                   saga={saga}
+                    onUpdate={updated=>setTransferSagas(rows=>rows.map(row=>row.id===updated.id?updated:row))}
                   onClick={() => {
                     /* Navigate to transfers tab */
                     window.location.hash = '#transfers'
@@ -931,8 +829,8 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
               const featured = eplFixtures[0]
               const homeMood = fanVotes.find((v) => v.teamCode === featured.homeTeamCode)
               const awayMood = fanVotes.find((v) => v.teamCode === featured.awayTeamCode)
-              const homeScore = homeMood?.score ?? 50
-              const awayScore = awayMood?.score ?? 50
+              const homeScore = homeMood?.score ?? null
+              const awayScore = awayMood?.score ?? null
               const isLive = featured.status === 'live'
               return (
                 <Card className="glass-card glass-hover border-[#6C2BD9]/30 dark:border-[#8B5CF6]/30 overflow-hidden mb-3">
@@ -975,7 +873,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                       <div className="flex flex-col items-center">
                         {featured.status === 'completed' || isLive ? (
                           <span className="text-2xl sm:text-3xl font-black tracking-wider text-[#1A1A1A] dark:text-white">
-                            {featured.homeScore ?? 0} - {featured.awayScore ?? 0}
+                            {featured.homeScore ?? '—'} - {featured.awayScore ?? '—'}
                           </span>
                         ) : (
                           <span className="text-base sm:text-lg font-black text-[#1A1A1A] dark:text-white">
@@ -1046,8 +944,8 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                     {eplFixtures.slice(1).map((f, i) => {
                       const homeMood = fanVotes.find((v) => v.teamCode === f.homeTeamCode)
                       const awayMood = fanVotes.find((v) => v.teamCode === f.awayTeamCode)
-                      const homeScore = homeMood?.score ?? 50
-                      const awayScore = awayMood?.score ?? 50
+                      const homeScore = homeMood?.score ?? null
+                      const awayScore = awayMood?.score ?? null
                       const isLive = f.status === 'live'
                       return (
                         <motion.div
@@ -1081,7 +979,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                           <div className="shrink-0 w-10 text-center">
                             {f.status === 'completed' || isLive ? (
                               <span className="text-xs font-black text-[#1A1A1A] dark:text-white">
-                                {f.homeScore ?? 0}-{f.awayScore ?? 0}
+                                {f.homeScore ?? '—'}-{f.awayScore ?? '—'}
                               </span>
                             ) : (
                               <span className="text-[9px] font-bold text-[#999] dark:text-[#777]">vs</span>
@@ -1122,9 +1020,9 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#666] dark:text-[#CCCCCC]">
               EPL Fan Mood
             </h3>
-            {!eplMoodsLoading && eplClubMoods.length > 0 && (
+            {!eplMoodsLoading && totalVoteCount !== null && (
               <Badge className="bg-[#6C2BD9]/10 text-[#6C2BD9] dark:text-[#8B5CF6] border-0 text-[11px] font-bold px-2 py-0.5">
-                {totalVoteCount.toLocaleString()} <span className="brutalist-number">{totalVoteCount === 1 ? 'vote' : 'votes'}</span> cast
+                {totalVoteCount?.toLocaleString() ?? 'Unavailable'} <span className="brutalist-number">{totalVoteCount === 1 ? 'vote' : 'votes'}</span> cast
               </Badge>
             )}
           </div>
@@ -1155,7 +1053,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                 <div className="flex gap-2.5 overflow-x-auto scrollbar-none snap-x snap-mandatory pb-2 -mx-1 px-1">
                   {eplMoodEntries.map((entry, i) => {
                     const hasMyVote = entry.myVote !== null
-                    const hasVotes = entry.count > 0
+                    const hasVotes = entry.count!==null && entry.count > 0
                     return (
                       <motion.button
                         key={entry.code}
@@ -1200,7 +1098,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                           {hasVotes ? (
                             <><span className="brutalist-number">{entry.count}</span> {entry.count === 1 ? 'vote' : 'votes'}</>
                           ) : (
-                            <>Tap to vote</>
+                            <>{entry.count === null ? 'Votes unavailable' : '0 votes · Be the first to vote'}</>
                           )}
                         </span>
 
@@ -1210,7 +1108,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
                           style={{ height: 3, background: 'rgba(0,0,0,0.06)' }}
                         >
                           <div
-                            className={`h-full rounded-full ${entry.score >= 80 ? 'sentiment-positive' : entry.score >= 50 ? 'sentiment-neutral' : 'sentiment-negative'}`}
+                            className={`h-full rounded-full ${entry.score!==null && entry.score >= 80 ? 'sentiment-positive' : entry.score!==null && entry.score >= 50 ? 'sentiment-neutral' : 'sentiment-negative'}`}
                             style={{ width: `${hasVotes ? entry.score : 0}%`, transition: 'width 0.6s ease' }}
                           />
                         </div>
@@ -1221,8 +1119,9 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
               </div>
             )}
             <p className="mt-3 text-[11px] text-[#6B7280] dark:text-gray-400 text-center">
-              {eplClubMoods.length === 0 && !eplMoodsLoading
-                ? 'Be the first to vote — tap a club to set the mood.'
+              {!votesKnown
+                ? 'Votes unavailable'
+                : totalVoteCount === 0 ? '0 votes · Be the first to vote'
                 : 'Your vote is anonymous — stored only in your browser session.'}
             </p>
           </CardContent>
@@ -1354,174 +1253,11 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
         )}
       </section>
 
-      {/* ════════════════════════════════════════════════════════════════════
-          POSITION 4 — LATEST TRANSFER TWEETS (with curiosity gap)
-          Shows top transfer sagas (by buzzVolume) as compact cards. Each card
-          displays the headline (player → club) + overall sentiment, but the
-          specific fan breakdown (excitedPct / dreadingPct) is BLURRED by
-          default. A "See Fan Reaction" button reveals the breakdown on click,
-          forcing user engagement to get the full story.
-          Includes a red/orange pulsing "Live Pulse" dot next to the header.
-          ════════════════════════════════════════════════════════════════════ */}
-      <section>
-        <div className="mb-4 flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-[#FF6B35]/15">
-            <MessageCircle className="size-4 text-[#FF6B35]" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white flex items-center gap-1.5">
-              Latest Transfer Tweets
-              {/* Live Pulse indicator — red/orange pulsing dot for hot transfers */}
-              <span
-                aria-label="Hot transfers"
-                className="inline-block size-2 rounded-full bg-[#FF6B35] animate-live-pulse shadow-[0_0_6px_#FF6B35]"
-              />
-            </h2>
-            <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-              Real-time from Tier 1 journalists
-            </p>
-          </div>
-        </div>
-
-        <Card className="glass-card glass-hover glass-card-mobile-flat border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="p-4">
-            {sagasLoading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-20 rounded-lg bg-[#F8F9FA] dark:bg-[#2D2D2D] skeleton-shimmer" />
-                ))}
-              </div>
-            ) : transferSagas.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
-                Transfer sagas are loading — we curate rumors from Tier 1 journalists to ensure accuracy.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {/* Transfer target cards — horizontal scroll of collectible cards */}
-                {transferSagas.length > 0 && (
-                  <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1">
-                    {transferSagas.map((saga) => (
-                      <div key={`card-${saga.id}`} className="shrink-0">
-                        <PlayerCard data={transferToCardData(saga)} size="compact" onView={markCardSeen} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {transferSagas.map((saga, i) => {
-                  const revealed = revealedSagas.has(saga.id)
-                  const hasFanPosts = saga.buzzVolume > 0
-                  const neutralPct = Math.max(0, 100 - saga.excitedPct - saga.skepticalPct - saga.dreadingPct)
-                  return (
-                    <motion.div
-                      key={saga.id}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.25, delay: i * 0.05 }}
-                      className="rounded-lg border-l-4 border-l-[#FF6B35] bg-[#F8F9FA] dark:bg-[#2D2D2D] p-3"
-                    >
-                      {/* Headline row: player → club + buzz volume */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-white truncate">
-                              {saga.playerName}
-                            </h3>
-                            <ArrowLeft className="size-3 text-[#6C2BD9] dark:text-[#8B5CF6] shrink-0" />
-                            <span className="text-xs font-semibold text-[#1A1A1A] dark:text-gray-200 truncate">
-                              {saga.toClubName}
-                            </span>
-                          </div>
-                          <div className="mt-0.5 flex items-center gap-1.5">
-                            <BadgeCheck className="size-3 text-[#6C2BD9] dark:text-[#8B5CF6]" />
-                            <span className="text-[10px] font-semibold text-[#6C2BD9] dark:text-[#8B5CF6]">
-                              <span className="brutalist-number">{saga.tier1Count}</span> Tier 1
-                            </span>
-                            <span className="text-[10px] text-[#6B7280] dark:text-gray-400">
-                              · <span className="brutalist-number">{saga.buzzVolume}</span> {saga.buzzVolume === 1 ? 'post' : 'posts'}
-                            </span>
-                          </div>
-                        </div>
-                        {/* Overall sentiment trend arrow */}
-                        <div className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          saga.excitedPct >= saga.dreadingPct
-                            ? 'bg-[#10B981]/10 text-[#10B981] glass-glow-green'
-                            : 'bg-[#EF4444]/10 text-[#EF4444] glass-glow-red'
-                        }`}>
-                          {saga.buzzTrend === 'rising' && <TrendingUp className="size-3" />}
-                          {saga.buzzTrend === 'falling' && <TrendingDown className="size-3" />}
-                          {saga.buzzTrend === 'stable' && <Minus className="size-3" />}
-                          {saga.excitedPct >= saga.dreadingPct ? 'Bullish' : 'Bearish'}
-                        </div>
-                      </div>
-
-                      {/* Fan breakdown — BLURRED by default (curiosity gap) */}
-                      {hasFanPosts ? (
-                        <div className="mt-2.5">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-gray-400">
-                              Fan Sentiment
-                            </span>
-                            <span className="text-[10px] text-[#6B7280] dark:text-gray-400">
-                              {revealed ? <><span className="brutalist-number">{saga.buzzVolume}</span> posts</> : '???'}
-                            </span>
-                          </div>
-
-                          {/* Stacked sentiment bar — blurred until revealed */}
-                          <div className={`relative h-2 rounded-full overflow-hidden flex bg-[#F0F0F0] dark:bg-white/5 transition-all duration-300 ${!revealed ? 'blur-sm select-none' : ''}`}>
-                            <div className="bg-[#10B981]" style={{ width: `${saga.excitedPct}%` }} title={`Excited ${saga.excitedPct}%`} />
-                            <div className="bg-[#F59E0B]" style={{ width: `${saga.skepticalPct}%` }} title={`Skeptical ${saga.skepticalPct}%`} />
-                            <div className="bg-[#EF4444]" style={{ width: `${saga.dreadingPct}%` }} title={`Dreading ${saga.dreadingPct}%`} />
-                            <div className="bg-[#999]/40" style={{ width: `${neutralPct}%` }} title={`Neutral ${neutralPct.toFixed(0)}%`} />
-                          </div>
-
-                          {/* Percentage labels — blurred/hidden until revealed */}
-                          <div className={`mt-1.5 flex items-center gap-2.5 text-[11px] transition-all duration-300 ${!revealed ? 'blur-sm select-none' : ''}`}>
-                            <span className="flex items-center gap-1 text-[#10B981]">
-                              <span className="size-1.5 rounded-full bg-[#10B981]" />
-                              <span className="brutalist-number">{saga.excitedPct.toFixed(0)}%</span>
-                            </span>
-                            <span className="flex items-center gap-1 text-[#F59E0B]">
-                              <span className="size-1.5 rounded-full bg-[#F59E0B]" />
-                              <span className="brutalist-number">{saga.skepticalPct.toFixed(0)}%</span>
-                            </span>
-                            <span className="flex items-center gap-1 text-[#EF4444]">
-                              <span className="size-1.5 rounded-full bg-[#EF4444]" />
-                              <span className="brutalist-number">{saga.dreadingPct.toFixed(0)}%</span>
-                            </span>
-                          </div>
-
-                          {/* "See Fan Reaction" reveal button — the curiosity gap CTA */}
-                          {!revealed && (
-                            <button
-                              onClick={() => toggleSagaReveal(saga.id)}
-                              className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg border border-[#6C2BD9]/30 dark:border-[#8B5CF6]/30 bg-[#6C2BD9]/5 dark:bg-[#8B5CF6]/10 py-1.5 text-[10px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6] hover:bg-[#6C2BD9]/10 dark:hover:bg-[#8B5CF6]/20 transition-colors focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
-                            >
-                              <Eye className="size-3.5" />
-                              See Fan Reaction
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="mt-2.5 rounded-lg border border-dashed border-[#E0E0E0] dark:border-white/10 bg-[#F8F9FA]/50 dark:bg-white/[0.02] px-3 py-2">
-                          <p className="text-[11px] text-[#6B7280] dark:text-gray-400 leading-snug">
-                            No fan posts yet — sentiment will appear when fans react
-                          </p>
-                        </div>
-                      )}
-                    </motion.div>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* Footer */}
-            <div className="mt-3 border-t border-[#E0E0E0]/50 dark:border-white/5 pt-3">
-              <p className="text-[11px] text-[#6B7280] dark:text-gray-400">
-                Powered by Tier 1 journalists — Romano, Ornstein, Plettenberg, Moretto, and others. No fabricated tweets.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      <section aria-label="Transfer collectibles">
+        <h2 className="mb-3 font-bold">Transfer collectibles</h2>
+        {sagasLoading ? <p>Loading transfers…</p> : !transferSagas.length ? <p>Awaiting verified transfer reports</p> :
+          <div className="grid gap-3 sm:grid-cols-2">{transferSagas.map(saga=>
+            <TransferCollectible key={saga.id} saga={saga} onView={markCardSeen}/>)}</div>}
       </section>
 
       {/* ════════════════════════════════════════════════════════════════════
@@ -1772,16 +1508,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection }: {
 
 // ── SENTIMENTS Tab ───────────────────────────────────────────
 
-interface SentimentPlayer {
-  id: string
-  name: string
-  nationCode: string
-  pulseScore: number
-  sentiment: number
-  trend: string
-  league: string
-  label: 'on_fire' | 'under_pressure' | 'crisis'
-}
+type SentimentPlayer = import('@/types').SentimentPlayer
 
 type MoodFilter = 'ALL' | 'on_fire' | 'under_pressure' | 'crisis'
 
@@ -1914,7 +1641,7 @@ function SentimentsTab() {
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E0E0E0]/50 dark:border-white/5 bg-[#F8F9FA] dark:bg-[#2D2D2D] py-12 text-center">
               <span className="text-3xl mb-2">🤷</span>
-              <p className="text-sm font-semibold text-[#666] dark:text-[#CCCCCC]">Players are loading — check back in a moment.</p>
+              <p className="text-sm font-semibold text-[#666] dark:text-[#CCCCCC]">Awaiting enough fan reactions</p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 place-items-center">
@@ -1965,7 +1692,7 @@ function RateTab() {
     playerName: string
     nationCode: string
     position: string
-    avgRating: number
+    avgRating: number | null
     totalRatings: number
   }>>([])
   const [myRatings, setMyRatings] = useState<Record<string, number>>({})
@@ -2109,7 +1836,7 @@ function RateTab() {
                             {player.position}
                           </Badge>
                           <span className="text-[10px] text-[#666] dark:text-[#CCCCCC]">
-                            {t('ratings.avg')}: {player.avgRating.toFixed(1)} ({player.totalRatings})
+                            {t('ratings.avg')}: {player.avgRating?.toFixed(1) ?? 'Awaiting'} ({player.totalRatings})
                           </span>
                         </div>
                       </div>
@@ -2186,10 +1913,10 @@ function GoalsTab() {
       {/* Stats bar */}
       <div className="grid grid-cols-4 gap-3">
         {[
-          { label: t('goals.stats_goals'), value: '8', icon: Flame, color: 'text-[#FF6B35]' },
-          { label: t('goals.stats_leagues'), value: '3', icon: Trophy, color: 'text-[#6C2BD9]' },
-          { label: t('goals.stats_sources'), value: '4', icon: Eye, color: 'text-[#10B981]' },
-          { label: t('goals.stats_top'), value: '5', icon: Star, color: 'text-[#FF6B35]' },
+          { label: t('goals.stats_goals'), value: 'Unavailable', icon: Flame, color: 'text-[#FF6B35]' },
+          { label: t('goals.stats_leagues'), value: 'Unavailable', icon: Trophy, color: 'text-[#6C2BD9]' },
+          { label: t('goals.stats_sources'), value: 'Unavailable', icon: Eye, color: 'text-[#10B981]' },
+          { label: t('goals.stats_top'), value: 'Unavailable', icon: Star, color: 'text-[#FF6B35]' },
         ].map((stat, i) => (
           <Card key={i} className="border-[#E0E0E0]/50 dark:border-white/5 shadow-[0_2px_4px_rgba(0,0,0,0.05)] dark:shadow-none">
             <CardContent className="p-3 text-center">
@@ -2523,7 +2250,7 @@ function WorldCupTab({ stages }: { stages: WCStage[] }) {
   const [pulseError, setPulseError] = useState<string | null>(null)
 
   // Total fan votes (real count, replaces the old "1.2M" lie)
-  const [totalVotes, setTotalVotes] = useState<number>(0)
+  const [totalVotes, setTotalVotes] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -2533,7 +2260,8 @@ function WorldCupTab({ stages }: { stages: WCStage[] }) {
         if (!res.ok) return
         const data = await res.json()
         if (cancelled) return
-        const votes: Array<{ count?: number }> = Array.isArray(data.votes) ? data.votes : []
+        if (!Array.isArray(data.votes)) throw Error('Votes unavailable')
+        const votes: Array<{ count: number }> = data.votes
         const sum = votes.reduce((s, v) => s + (typeof v.count === 'number' ? v.count : 0), 0)
         setTotalVotes(sum)
       } catch (err) {
@@ -2639,7 +2367,7 @@ function WorldCupTab({ stages }: { stages: WCStage[] }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
         if (cancelled) return
-        setPulseBreakdown(data)
+        data.available === false ? setPulseError('Awaiting enough fan reactions') : setPulseBreakdown(data)
       } catch (err) {
         console.error('Failed to fetch pulse breakdown:', err)
         if (!cancelled) setPulseError('Failed to load pulse breakdown. Please try again.')
@@ -2969,7 +2697,7 @@ function WorldCupTab({ stages }: { stages: WCStage[] }) {
                 { label: t('wc.elite_avg'), value: (eliteData.players.reduce((a, p) => a + p.pulseScore, 0) / eliteData.players.length / 10).toFixed(1), icon: TrendingUp, color: 'text-[#6C2BD9]', emoji: '🤩', glow: 'glass-glow-purple' },
                 { label: t('wc.crisis_avg'), value: (crisisData.players.reduce((a, p) => a + p.pulseScore, 0) / crisisData.players.length / 10).toFixed(1), icon: TrendingDown, color: 'text-[#EF4444]', emoji: '😟', glow: 'glass-glow-red' },
                 { label: t('wc.live_players'), value: [...eliteData.players, ...crisisData.players].filter(p => p.isLive).length, icon: Activity, color: 'text-[#FF6B35]', emoji: '', glow: '' },
-                { label: t('wc.total_votes'), value: totalVotes.toLocaleString(), icon: Users, color: 'text-[#1A1A1A] dark:text-white', emoji: '', glow: '' },
+                { label: t('wc.total_votes'), value: totalVotes?.toLocaleString() ?? 'Unavailable', icon: Users, color: 'text-[#1A1A1A] dark:text-white', emoji: '', glow: '' },
               ].map((stat, i) => (
                 <Card key={i} className={`glass-card glass-hover ${stat.glow} border-[#E0E0E0]/50 dark:border-white/5 shadow-[0_2px_4px_rgba(0,0,0,0.05)] dark:shadow-none`}>
                   <CardContent className="p-3 text-center">
@@ -3141,7 +2869,7 @@ function WorldCupTab({ stages }: { stages: WCStage[] }) {
                               </Badge>
                             </div>
                             <span className="brutalist-number text-sm font-black text-[#1A1A1A] dark:text-white">
-                              {Math.round(c.value)}
+                              {c.value==null?'Unavailable':Math.round(c.value)}
                             </span>
                           </div>
                           <Progress
