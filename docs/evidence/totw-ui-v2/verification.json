@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-06T13:42:47.820Z",
+  "browser": "158.0.8127.0",
+  "fixture": "Synthetic QA players in disposable SQLite DB; not live match evidence",
+  "checks": [
+    "API latest skips empty completed weeks, includes later published weeks; explicit empty week unchanged",
+    "Desktop latest MW32, pitch before ranked list, required terminology",
+    "Enter and Space open; Escape closes and returns focus; 4 unavailable components",
+    "1080×1350 PNG preview/download; native Web Share payload, download fallback, copy text (browser APIs stubbed)",
+    "Manual empty week stays empty; Flops uses same selected week and red glow",
+    "320px: no horizontal overflow, 11 player buttons ≥72×44, avatars ≥48px, tap opens modal"
+  ],
+  "pageErrors": [],
+  "mobile": {
+    "width": 320,
+    "scroll": 320
+  }
+}

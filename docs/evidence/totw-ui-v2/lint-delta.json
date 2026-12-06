@@ -1,0 +1,79 @@
+{
+  "mainErrors": 19,
+  "branchErrors": 18,
+  "newErrors": [],
+  "remainingErrors": [
+    {
+      "file": "src/app/admin/ballon-dor/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/curate/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/feed-monitor/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/app/page.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/FanTalkPanel.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/PlayerCard.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/TournamentRetroTab.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/TransferPulseCard.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/TransfersTab.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/pulse/EvidenceModal.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/tabs/TransfersTab.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/components/ui/carousel.tsx",
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "src/hooks/use-mobile.ts",
+      "rule": "react-hooks/set-state-in-effect"
+    }
+  ]
+}
