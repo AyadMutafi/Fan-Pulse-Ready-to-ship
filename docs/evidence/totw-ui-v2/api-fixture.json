@@ -1,0 +1,135 @@
+{
+  "totw": {
+    "id": "qa-totw",
+    "formation": "4-3-3",
+    "matchweek": 32,
+    "type": "totw",
+    "publishedAt": "2026-12-01T12:00:00.000Z",
+    "players": [
+      {
+        "playerName": "QA Keeper",
+        "teamCode": "ARS",
+        "position": "GK",
+        "pulseScore": 80,
+        "sentiment": 85,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 0,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Right Back",
+        "teamCode": "CHE",
+        "position": "RB",
+        "pulseScore": 79,
+        "sentiment": 84,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 1,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Centre One",
+        "teamCode": "LIV",
+        "position": "CB",
+        "pulseScore": 78,
+        "sentiment": 83,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 2,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Centre Two",
+        "teamCode": "MCI",
+        "position": "CB",
+        "pulseScore": 77,
+        "sentiment": 82,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 3,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Left Back",
+        "teamCode": "ARS",
+        "position": "LB",
+        "pulseScore": 76,
+        "sentiment": 81,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 4,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Midfield One",
+        "teamCode": "CHE",
+        "position": "CM",
+        "pulseScore": 75,
+        "sentiment": 80,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 5,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Playmaker",
+        "teamCode": "LIV",
+        "position": "CAM",
+        "pulseScore": 74,
+        "sentiment": 79,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 6,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Midfield Two",
+        "teamCode": "MCI",
+        "position": "CM",
+        "pulseScore": 73,
+        "sentiment": 78,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 7,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Right Wing",
+        "teamCode": "ARS",
+        "position": "RW",
+        "pulseScore": 72,
+        "sentiment": 77,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 8,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Striker",
+        "teamCode": "CHE",
+        "position": "ST",
+        "pulseScore": 71,
+        "sentiment": 76,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 9,
+        "trend": "stable"
+      },
+      {
+        "playerName": "QA Left Wing",
+        "teamCode": "LIV",
+        "position": "LW",
+        "pulseScore": 70,
+        "sentiment": 75,
+        "matchInfo": "Synthetic QA fixture",
+        "photoUrl": null,
+        "order": 10,
+        "trend": "stable"
+      }
+    ]
+  },
+  "matchweek": 32,
+  "type": "totw",
+  "hasMatchData": true
+}
