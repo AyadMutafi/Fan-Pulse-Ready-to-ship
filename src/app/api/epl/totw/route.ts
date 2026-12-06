@@ -6,6 +6,7 @@
  * on-the-fly from LeaguePlayer + LeagueMatch data.
  *
  *   ?matchweek=1   → specific matchweek (default: latest completed)
+ *   ?latest=1    → highest available week; skips empty weeks (initial visit)
  *   ?type=totw     → "totw" (default) or "flops"
  *
  * Rate-limit: 20 req/min/IP.
@@ -42,8 +43,16 @@ export async function GET(request: NextRequest) {
 
   try {
     let matchweek = rawMatchweek
-    if (!matchweek || matchweek < 1) {
+    if (searchParams.get('latest') === '1' || !matchweek || matchweek < 1) {
       matchweek = await getLatestMatchweek(getDb())
+      if (searchParams.get('latest') === '1') {
+        const published = await getDb().teamOfTheWeek.findFirst({
+          where: { league: 'EPL', season: '2026-27', type, players: { some: {} } },
+          orderBy: { matchweek: 'desc' },
+          select: { matchweek: true },
+        })
+        matchweek = Math.max(matchweek, published?.matchweek ?? 0)
+      }
     }
 
     // If no completed matches exist, return honest empty state
@@ -64,79 +73,14 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Check for a published TOTW in the DB
-    const published = await getDb().teamOfTheWeek.findFirst({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        matchweek,
-        type,
-      },
-      include: { players: true },
-    })
-
-    if (published && published.players.length > 0) {
-      return NextResponse.json(
-        {
-          totw: {
-            id: published.id,
-            formation: published.formation,
-            matchweek: published.matchweek,
-            type: published.type,
-            publishedAt: published.publishedAt,
-            players: published.players
-              .sort((a, b) => a.order - b.order)
-              .map((p) => ({
-                playerName: p.playerName,
-                teamCode: p.teamCode,
-                position: p.position,
-                pulseScore: p.pulseScore,
-                sentiment: p.sentiment,
-                matchInfo: p.matchInfo,
-                photoUrl: p.photoUrl,
-                order: p.order,
-                trend: (p as { trend?: string }).trend ?? 'stable',
-              })),
-          },
-          matchweek,
-          type,
-          hasMatchData: true,
-        },
-        {
-          headers: {
-            'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
-          },
-        },
-      )
+    let payload = await loadMatchweek(matchweek, type)
+    // Only latest discovery skips empty weeks. Explicit history requests stay put.
+    while (searchParams.get('latest') === '1' && !payload.hasMatchData && matchweek > 1) {
+      payload = await loadMatchweek(--matchweek, type)
     }
-
-    // No published TOTW — generate on-the-fly
-    const generated = await generateTOTW(getDb(), matchweek, type)
-
-    return NextResponse.json(
-      {
-        totw: generated.hasMatchData
-          ? {
-              formation: generated.formation,
-              matchweek: generated.matchweek,
-              type: generated.type,
-              players: generated.players,
-              publishedAt: null, // generated, not published
-            }
-          : null,
-        matchweek,
-        type,
-        hasMatchData: generated.hasMatchData,
-        message: generated.hasMatchData
-          ? undefined
-          : 'Syncing EPL match data — Team of the Week appears after Matchweek 1 finishes.',
-      },
-      {
-        headers: {
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
-        },
-      },
-    )
+    return NextResponse.json(payload, {
+      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
+    })
   } catch (err) {
     console.error('[api/epl/totw] Error:', err)
     return NextResponse.json(
@@ -149,5 +93,67 @@ export async function GET(request: NextRequest) {
       },
       { status: 200 },
     )
+  }
+}
+
+async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
+  // Check for a published TOTW in the DB
+  const published = await getDb().teamOfTheWeek.findFirst({
+    where: {
+      league: 'EPL',
+      season: '2026-27',
+      matchweek,
+      type,
+    },
+    include: { players: true },
+  })
+
+  if (published && published.players.length > 0) {
+    return {
+      totw: {
+        id: published.id,
+        formation: published.formation,
+        matchweek: published.matchweek,
+        type: published.type,
+        publishedAt: published.publishedAt,
+        players: published.players
+          .sort((a, b) => a.order - b.order)
+          .map((p) => ({
+            playerName: p.playerName,
+            teamCode: p.teamCode,
+            position: p.position,
+            pulseScore: p.pulseScore,
+            sentiment: p.sentiment,
+            matchInfo: p.matchInfo,
+            photoUrl: p.photoUrl,
+            order: p.order,
+            trend: (p as { trend?: string }).trend ?? 'stable',
+          })),
+      },
+      matchweek,
+      type,
+      hasMatchData: true,
+    }
+  }
+
+  // No published TOTW — generate on-the-fly
+  const generated = await generateTOTW(getDb(), matchweek, type)
+
+  return {
+    totw: generated.hasMatchData
+      ? {
+          formation: generated.formation,
+          matchweek: generated.matchweek,
+          type: generated.type,
+          players: generated.players,
+          publishedAt: null, // generated, not published
+        }
+      : null,
+    matchweek,
+    type,
+    hasMatchData: generated.hasMatchData,
+    message: generated.hasMatchData
+      ? undefined
+      : 'Syncing EPL match data — Team of the Week appears after Matchweek 1 finishes.',
   }
 }

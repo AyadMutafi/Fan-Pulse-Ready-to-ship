@@ -1,192 +1,78 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Trophy, Clock, ChevronLeft, ChevronRight, Calendar, RefreshCw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Trophy, Clock, ChevronLeft, ChevronRight, Calendar, Share2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { findEPLTeam } from '@/lib/epl-teams'
-import ClubLogo from '@/components/common/ClubLogo'
-import PlayerCard from '@/components/PlayerCard'
-import { getCardTier } from '@/lib/player-card-tiers'
-import type { PlayerCardData } from '@/lib/player-card-data'
-import { getPulseFaceEmoji } from '@/types'
+import { getTOTWCrestUrl } from '@/lib/totw-crests'
+import { FORMATION_ROWS, fetchTOTW, getInitials, scoreToMoodEmoji, validScore, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
+import { TOTWPulseDialog } from '@/components/TOTWPulseDialog'
+import { TOTWShareDialog } from '@/components/TOTWShareDialog'
 
-// ── Types ────────────────────────────────────────────────────
-
-interface TOTWPlayerData {
-  playerName: string
-  teamCode: string
-  position: string
-  pulseScore: number
-  sentiment: number
-  matchInfo: string
-  photoUrl: string | null
-  order: number
-  trend: 'rising' | 'stable' | 'falling'
+function ClubLogo({ code, size }: { code: string; size: number }) {
+  const [failed, setFailed] = useState(false)
+  const url = getTOTWCrestUrl(code)
+  if (!url || failed) return <span className="shrink-0 text-[10px]">{code}</span>
+  return <img src={url} alt={code} width={size} height={size} className="shrink-0 object-contain" onError={() => setFailed(true)} />
 }
-
-interface TOTWData {
-  formation: string
-  matchweek: number
-  type: 'totw' | 'flops'
-  players: TOTWPlayerData[]
-  publishedAt: string | null
-}
-
-// ── Formation Layout 4-3-3 ──────────────────────────────────
-
-const FORMATION_ROWS: { pos: string }[][] = [
-  [{ pos: 'GK' }],
-  [{ pos: 'RB' }, { pos: 'CB' }, { pos: 'CB' }, { pos: 'LB' }],
-  [{ pos: 'CM' }, { pos: 'CAM' }, { pos: 'CM' }],
-  [{ pos: 'RW' }, { pos: 'ST' }, { pos: 'LW' }],
-]
-
-// ── Tier emojis + badges for the Tournament-Defining Moments list ──────────
-const TIER_EMOJIS: Record<string, string> = {
-  elite: '🔥',
-  rising: '⚡',
-  steady: '😐',
-  crisis: '💀',
-  award: '🏆',
-  breakout: '🚀',
-}
-
-const TIER_BADGES: Record<string, string> = {
-  elite: 'bg-[#FF6B35]/15 text-[#FF6B35]',
-  rising: 'bg-[#A855F7]/15 text-[#A855F7]',
-  steady: 'bg-[#94A3B8]/15 text-[#94A3B8]',
-  crisis: 'bg-[#EF4444]/15 text-[#EF4444]',
-  award: 'bg-[#F59E0B]/15 text-[#F59E0B]',
-  breakout: 'bg-[#10B981]/15 text-[#10B981]',
-}
-
-// ── Helpers ──────────────────────────────────────────────────
-
-function scoreToMoodEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-  return name.slice(0, 2).toUpperCase()
-}
-
-// Build a map of player order → player. The backend assigns each player a
-// unique `order` field (0-10) matching the formation slots below:
-//   0=GK, 1=RB, 2=CB, 3=CB, 4=LB, 5=CM, 6=CAM, 7=CM, 8=RW, 9=ST, 10=LW
-// Using `order` (not `position`) prevents the same player appearing twice
-// when two slots share a position (e.g. both CB slots, both CM slots).
-function buildPlayerOrderMap(players: TOTWPlayerData[]): Map<number, TOTWPlayerData> {
-  const map = new Map<number, TOTWPlayerData>()
-  for (const p of players) {
-    if (!map.has(p.order)) {
-      map.set(p.order, p)
-    }
-  }
-  return map
-}
-
-// Compute the flat slot index (0-10) from row/column position.
-// FORMATION_ROWS = [[GK], [RB,CB,CB,LB], [CM,CAM,CM], [RW,ST,LW]]
-// Row 0 starts at index 0, Row 1 at 1, Row 2 at 5, Row 3 at 8.
-function flatSlotIndex(rowIndex: number, colIndex: number): number {
-  let index = 0
-  for (let i = 0; i < rowIndex; i++) {
-    index += FORMATION_ROWS[i].length
-  }
-  return index + colIndex
-}
-
-function getTeamBadge(code: string): string {
-  return findEPLTeam(code)?.badge ?? '⚽'
-}
-
-// ── Component ────────────────────────────────────────────────
 
 export default function TeamOfTheWeekTab() {
-  const [type, setType] = useState<'totw' | 'flops'>('totw')
-  const [matchweek, setMatchweek] = useState(1)
-  const [data, setData] = useState<TOTWData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [hasMatchData, setHasMatchData] = useState(true)
-  const [syncInfo, setSyncInfo] = useState<{ message: string; freshness: string } | null>(null)
-
-  // Fetch last-sync timestamp for trust signal (FIX-03)
-  useEffect(() => {
-    async function fetchSyncInfo() {
-      try {
-        const res = await fetch('/api/fpl/last-sync')
-        if (res.ok) {
-          const data = await res.json()
-          setSyncInfo({
-            message: data.message || 'Unknown',
-            freshness: data.freshness || 'stale',
-          })
-        }
-      } catch {
-        // Non-fatal — trust signal is optional
-      }
-    }
-    fetchSyncInfo()
-  }, [])
-
-  const fetchTOTW = useCallback(async (mw: number, t: 'totw' | 'flops') => {
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/epl/totw?matchweek=${mw}&type=${t}`)
-      if (!res.ok) throw new Error('Failed to fetch TOTW')
-      const json = await res.json()
-      setHasMatchData(json.hasMatchData ?? false)
-      setData(json.totw ?? null)
-    } catch (err) {
-      console.error('[TOTWTab] fetch error:', err)
-      setData(null)
-      setHasMatchData(false)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchTOTW(matchweek, type)
-  }, [matchweek, type, fetchTOTW])
-
-  const players = data?.players ?? []
+  const [request, setRequest] = useState<{ week: number | null; type: 'totw' | 'flops'; retry: number }>({ week: null, type: 'totw', retry: 0 })
+  const [result, setResult] = useState<{ key: string; payload: TOTWResponse | null; error: string | null } | null>(null)
+  const [selected, setSelected] = useState<TOTWPlayerData | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const trigger = useRef<HTMLButtonElement | null>(null)
+  const key = `${request.week}:${request.type}:${request.retry}`
+  const loading = result?.key !== key
+  const data = !loading ? result?.payload?.totw : null
+  const error = !loading ? result?.error : null
+  const matchweek = request.week ?? result?.payload?.matchweek ?? 0
+  const type = request.type
   const isFlops = type === 'flops'
+  const players = data?.players ?? []
+  const select = (week: number, side: 'totw' | 'flops') => setRequest({ week: Math.max(1, week), type: side, retry: 0 })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchTOTW(request.week, request.type, controller.signal).then(payload => {
+      if (!controller.signal.aborted) setResult({ key, payload, error: null })
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        console.error('[TOTW] Load failed:', err)
+        setResult({ key, payload: null, error: 'Team of the Week is temporarily unavailable. Please retry.' })
+      }
+    })
+    return () => controller.abort()
+  }, [key, request.week, request.type])
+
+  // First record wins: duplicate slots must never duplicate a player on the pitch.
+  const slots = new Map<number, TOTWPlayerData>()
+  for (const player of players) if (!slots.has(player.order)) slots.set(player.order, player)
+  const ranked = [...slots.values()].sort((a, b) => {
+    if (!validScore(a.sentiment)) return validScore(b.sentiment) ? 1 : a.order - b.order
+    if (!validScore(b.sentiment)) return -1
+    return (isFlops ? a.sentiment - b.sentiment : b.sentiment - a.sentiment) || a.order - b.order
+  })
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-1"
-      >
-        <h2 className="text-2xl font-bold tracking-tight text-[#1A1A1A] dark:text-white">
-          {isFlops ? 'Flops of the Week' : 'Team of the Week'}
-          {data && ` — Matchweek ${matchweek}`}
-        </h2>
-        <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-          {isFlops
-            ? 'The worst-performing XI from this matchweek, based on real fan sentiment from X.com'
-            : 'The best-performing XI from this matchweek, based on real fan sentiment from X.com + verified EPL data'}
-        </p>
-      </motion.div>
-
+    <section className="min-w-0 space-y-6" aria-label="Team of the Week">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h2>
+          <p className="text-sm text-muted-foreground">The weekly XI. Explore each player’s pulse.</p>
+        </div>
+        <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={() => setSharing(true)}>
+          <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
+        </Button>
+      </header>
       {/* Toggle: TOTW / Flops */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={type === 'totw' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setType('totw')}
+          disabled={loading}
+          onClick={() => select(matchweek, 'totw')}
           className={`flex items-center gap-1.5 ${type === 'totw' ? 'text-white' : 'border-[#E0E0E0] dark:border-white/10'}`}
           style={type === 'totw' ? { backgroundColor: '#00A862' } : undefined}
         >
@@ -196,7 +82,8 @@ export default function TeamOfTheWeekTab() {
         <Button
           variant={type === 'flops' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setType('flops')}
+          disabled={loading}
+          onClick={() => select(matchweek, 'flops')}
           className={`flex items-center gap-1.5 ${
             type === 'flops'
               ? 'bg-[#EF4444] text-white hover:bg-[#DC2626]'
@@ -213,8 +100,8 @@ export default function TeamOfTheWeekTab() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setMatchweek((mw) => Math.max(1, mw - 1))}
-          disabled={matchweek <= 1}
+          onClick={() => select(Math.max(1, matchweek - 1), type)}
+          disabled={loading || matchweek <= 1}
           className="flex items-center gap-1"
         >
           <ChevronLeft className="size-4" />
@@ -222,13 +109,13 @@ export default function TeamOfTheWeekTab() {
         </Button>
         <div className="flex items-center gap-2 text-sm font-semibold text-[#1A1A1A] dark:text-white">
           <Calendar className="size-4" style={{ color: '#00A862' }} />
-          Matchweek {matchweek}
+          Matchweek {matchweek > 0 ? matchweek : '—'}
         </div>
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setMatchweek((mw) => Math.min(38, mw + 1))}
-          disabled={matchweek >= 38}
+          onClick={() => select(Math.min(38, matchweek + 1), type)}
+          disabled={loading || matchweek >= 38}
           className="flex items-center gap-1"
         >
           Next
@@ -236,218 +123,71 @@ export default function TeamOfTheWeekTab() {
         </Button>
       </div>
 
-      {/* Loading state */}
-      {loading && (
-        <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="p-4">
-            <div className="pitch-bg rounded-xl p-4 sm:p-6 space-y-5 sm:space-y-6">
-              {FORMATION_ROWS.map((row, ri) => (
-                <div key={ri} className="flex justify-center gap-4 sm:gap-8">
-                  {row.map((slot, ci) => (
-                    <div key={`${ri}-${ci}`} className="flex flex-col items-center gap-1">
-                      <Skeleton className="size-12 sm:size-14 rounded-full" />
-                      <Skeleton className="h-3 w-10 rounded" />
-                      <Skeleton className="h-3 w-8 rounded" />
+      {loading ? (
+        <Card aria-label="Loading team" className="-mx-4 sm:mx-0">
+          <CardContent className="space-y-5 p-2 sm:p-6">
+            {FORMATION_ROWS.map((row, index) => <div key={index} className="flex justify-evenly">{row.map(slot => <Skeleton key={slot} className="size-12 rounded-full" />)}</div>)}
+          </CardContent>
+        </Card>
+      ) : !data || players.length === 0 ? (
+        <Card><CardContent className="space-y-3 p-6 text-center">
+          <Clock className="mx-auto size-8 text-muted-foreground" />
+          <p role="status">{error ?? (matchweek > 0 ? `No XI available for Matchweek ${matchweek} yet.` : 'Awaiting EPL match data.')}</p>
+          {error && <Button onClick={() => setRequest(previous => ({ ...previous, retry: previous.retry + 1 }))}>Retry</Button>}
+        </CardContent></Card>
+      ) : (
+        <>
+          <Card data-testid="totw-pitch" className={`-mx-4 overflow-hidden border sm:mx-0 ${isFlops ? 'border-red-500/40 shadow-[0_8px_32px_-12px_#EF4444]' : 'border-emerald-500/40 shadow-[0_8px_32px_-12px_#00A862]'}`}>
+            <CardContent className="p-2 sm:p-5">
+              <div className="mb-3 flex items-center justify-between px-2 text-xs font-semibold">
+                <span>{isFlops ? 'Worst' : 'Best'} XI · Matchweek {matchweek}</span><span>{data.formation}</span>
+              </div>
+              <div className="relative rounded-xl border border-white/20 bg-[#073e2d] py-5 text-white">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded border border-white/15"><div className="absolute inset-x-0 top-1/2 border-t border-white/15" /><div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15" /></div>
+                <div className="relative space-y-5 sm:space-y-7">
+                  {FORMATION_ROWS.map((row, ri) => (
+                    <div key={ri} className="flex justify-evenly gap-0">
+                      {row.map(order => {
+                        const player = slots.get(order)
+                        if (!player) return <div key={order} className="flex w-[72px] items-center justify-center text-xs text-white/60">Awaiting</div>
+                        const mood = scoreToMoodEmoji(player.sentiment)
+                        return (
+                          <button key={order} type="button" aria-label={`View pulse breakdown for ${player.playerName}`} className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
+                            <span className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-[#102e26] text-sm font-bold sm:size-14 ${isFlops ? 'border-red-400' : 'border-emerald-400'} group-hover:scale-105`}>
+                              <span className="absolute" aria-hidden="true">{getInitials(player.playerName)}</span>
+                              {player.photoUrl ? <img src={player.photoUrl} alt="" className="relative size-full rounded-full object-cover" onError={event => { event.currentTarget.hidden = true }} /> : null}
+                              {mood && <span className="absolute -right-1 -top-1 text-lg" aria-label="Fan mood">{mood}</span>}
+                            </span>
+                            <span className="w-[72px] truncate text-center text-[11px] font-semibold" title={player.playerName}>{player.playerName}</span>
+                            <span className="flex items-center gap-1 text-[10px] text-white/80"><ClubLogo key={player.teamCode} code={player.teamCode} size={16} />{player.position}</span>
+                          </button>
+                        )
+                      })}
                     </div>
                   ))}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Honest empty state — no match data yet */}
-      {!loading && !hasMatchData && (
-        <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="py-12 text-center">
-            <Clock className="mx-auto size-10 mb-3" style={{ color: 'rgba(0,168,98,0.3)' }} />
-            <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-white mb-1">
-              Syncing EPL match data
-            </h3>
-            <p className="text-sm text-[#666] dark:text-[#CCCCCC] max-w-md mx-auto">
-              The Team of the Week will appear here once the latest matchweek is
-              complete and our FPL data sync finishes. Vote on club moods in the
-              EPL Fan Mood section on the Home tab in the meantime.
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Tournament-Defining Moments — list format (like Team of the Tournament) */}
-      {!loading && hasMatchData && players.length > 0 && (() => {
-        const sortedPlayers = [...players].sort((a, b) => b.pulseScore - a.pulseScore)
-        return (
-          <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide flex items-center gap-1.5">
-                  <span style={{ color: '#00A862' }}>●</span>
-                  {isFlops ? 'Worst Performances' : 'Tournament-Defining Moments'}
-                </h3>
-                <span className="text-[10px] text-[#666] dark:text-[#CCCCCC]">
-                  {players.length} players · ranked by fan sentiment
-                </span>
               </div>
-
-              {/* Bulleted list — player name + emoji rank + performance description */}
-              <div className="space-y-2.5">
-                {sortedPlayers.map((p, i) => {
-                  const team = findEPLTeam(p.teamCode)
-                  // Rank emoji based on FAN SENTIMENT (from X.com via xAI),
-                  // NOT the pulse score. This represents how fans FEEL about
-                  // the player's performance, not just match stats.
-                  const rankEmoji = scoreToMoodEmoji(p.sentiment)
-                  const tier = getCardTier(
-                    Math.round(p.pulseScore),
-                    p.trend ?? 'stable',
-                    false,
-                    false,
-                  )
-                  const tierEmoji = TIER_EMOJIS[tier] ?? '⚽'
-                  return (
-                    <motion.div
-                      key={`${p.order}-${p.playerName}`}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.04 }}
-                      className="flex items-start gap-2.5 text-[12px] leading-relaxed"
-                    >
-                      {/* Gold bullet point */}
-                      <span className="text-[#F59E0B] mt-0.5 shrink-0">●</span>
-
-                      {/* Player name (bold) */}
-                      <span className="font-bold text-[#1A1A1A] dark:text-white shrink-0">
-                        {p.playerName}
-                      </span>
-
-                      {/* Rank emoji (🤩/😊/😐/😟/😵) */}
-                      <span className="shrink-0" title={`Pulse Score: ${Math.round(p.pulseScore)}`}>
-                        {rankEmoji}
-                      </span>
-
-                      {/* Tier badge (🔥 ELITE / 💀 CRISIS) */}
-                      <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${TIER_BADGES[tier] ?? 'bg-gray-100 text-gray-600'}`}>
-                        {tierEmoji} {tier.toUpperCase()}
-                      </span>
-
-                      {/* Em dash + performance description */}
-                      <span className="text-[#444] dark:text-[#CCCCCC] flex-1">
-                        — {p.matchInfo}
-                      </span>
-
-                      {/* Club logo at the end */}
-                      <span className="shrink-0 ml-auto">
-                        <ClubLogo code={p.teamCode} name={team?.name} size={16} />
-                      </span>
-                    </motion.div>
-                  )
-                })}
-              </div>
+              <p className="mt-3 text-center text-xs text-muted-foreground">Tap a player to explore their pulse</p>
             </CardContent>
           </Card>
-        )
-      })()}
-
-      {/* Formation Overview — compact 4-3-3 pitch grid */}
-      {!loading && hasMatchData && players.length > 0 && (() => {
-        const playerByOrder = buildPlayerOrderMap(players)
-        return (
-        <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="p-3">
-            <div className="text-[10px] font-bold text-[#666] dark:text-[#CCCCCC] uppercase tracking-wide mb-2 text-center">
-              Formation Overview · 4-3-3
-            </div>
-            <div className="pitch-bg rounded-xl p-3 sm:p-4 space-y-3 sm:space-y-4">
-              {FORMATION_ROWS.map((row, ri) => (
-                <div key={ri} className="flex justify-center gap-3 sm:gap-5">
-                  {row.map((slot, ci) => {
-                    const player = playerByOrder.get(flatSlotIndex(ri, ci))
-                    return (
-                      <motion.div
-                        key={`${ri}-${ci}`}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.3, delay: ri * 0.1 + ci * 0.05 }}
-                        className="flex flex-col items-center"
-                        title={
-                          player
-                            ? `${player.playerName} · ${player.teamCode} · ${player.position} · ${player.matchInfo}`
-                            : slot.pos
-                        }
-                      >
-                        <div className="relative">
-                          <div className="flex size-10 sm:size-12 items-center justify-center rounded-full border-2 bg-white dark:bg-[#2D2D2D] shadow-md overflow-hidden" style={{ borderColor: 'rgba(0,168,98,0.3)' }}>
-                            {player?.photoUrl ? (
-                              <img
-                                src={player.photoUrl}
-                                alt={player.playerName}
-                                className="size-full object-cover"
-                                loading="lazy"
-                              />
-                            ) : player ? (
-                              <span className="text-xs font-bold" style={{ color: '#00A862' }}>
-                                {getInitials(player.playerName)}
-                              </span>
-                            ) : (
-                              <span className="text-base">👤</span>
-                            )}
-                          </div>
-                          {/* Emoji badge — tier-based */}
-                          {player && (
-                            <span className="absolute -bottom-1 -right-1 text-sm bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10">
-                              {scoreToMoodEmoji(player.sentiment)}
-                            </span>
-                          )}
-                          {/* Team badge */}
-                          {player && (
-                            <span className="absolute -top-1 -left-1 bg-white dark:bg-[#2D2D2D] rounded-full size-5 flex items-center justify-center shadow-sm border border-[#E0E0E0] dark:border-white/10 p-0.5">
-                              <ClubLogo code={player.teamCode} name={findEPLTeam(player.teamCode)?.name} size={14} />
-                            </span>
-                          )}
-                        </div>
-                        {/* Player name */}
-                        <p
-                          className="mt-1 max-w-[60px] sm:max-w-[72px] text-[10px] font-bold text-[#1A1A1A] dark:text-white text-center leading-tight"
-                          style={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
-                        >
-                          {player?.playerName ?? slot.pos}
-                        </p>
-                        {/* Position badge */}
-                        {player && (
-                          <span className="text-[8px] font-bold px-1 py-0.5 rounded border" style={{ borderColor: 'rgba(0,168,98,0.3)', color: '#00A862' }}>
-                            {slot.pos}
-                          </span>
-                        )}
-                      </motion.div>
-                    )
-                  })}
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        )
-      })()}
-
-      {/* Disclaimer + Last Synced trust signal */}
-      <div className="flex flex-col items-center gap-1.5">
-        <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] text-center">
-          Based on verified EPL match data + real fan sentiment. Player photos: Wikipedia/CC-BY-SA.
-        </p>
-        {syncInfo && (
-          <div className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-            syncInfo.freshness === 'fresh'
-              ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
-              : syncInfo.freshness === 'stale'
-              ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
-              : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
-          }`}>
-            <RefreshCw className="size-2.5" />
-            <span>FPL data: {syncInfo.message}</span>
-          </div>
-        )}
-      </div>
-    </div>
+          <Card data-testid="totw-ranking">
+            <CardContent className="p-3 sm:p-5">
+              <h3 className="text-lg font-bold">{isFlops ? 'Worst' : 'Best'} XI — Matchweek {matchweek}</h3>
+              <p className="mb-3 text-xs text-muted-foreground">ranked by fan sentiment</p>
+              <ol className="divide-y divide-border">
+                {ranked.map((player, index) => <li key={player.order} className="flex min-w-0 items-center gap-2 py-3">
+                  <span className="w-5 shrink-0 text-xs text-muted-foreground">{index + 1}</span>
+                  <ClubLogo key={player.teamCode} code={player.teamCode} size={24} />
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{player.playerName}</p><p className="truncate text-xs text-muted-foreground">{player.teamCode} · {player.position}{player.matchInfo ? ` · ${player.matchInfo}` : ''}</p></div>
+                  <span className="shrink-0 text-sm" aria-label={scoreToMoodEmoji(player.sentiment) ? 'Fan mood' : 'Fan sentiment unavailable'}>{scoreToMoodEmoji(player.sentiment) ?? 'Unavailable'}</span>
+                </li>)}
+              </ol>
+            </CardContent>
+          </Card>
+        </>
+      )}
+      {selected && <TOTWPulseDialog player={selected} onClose={() => setSelected(null)} onReturnFocus={() => trigger.current?.focus()} />}
+      {sharing && data && <TOTWShareDialog data={data} onClose={() => setSharing(false)} />}
+    </section>
   )
 }

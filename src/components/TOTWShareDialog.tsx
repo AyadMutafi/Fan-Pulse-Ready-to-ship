@@ -1,0 +1,66 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { createTOTWCard, totwShareText } from '@/lib/totw-share'
+import type { TOTWData } from '@/lib/totw-view'
+
+export function TOTWShareDialog({ data, onClose }: { data: TOTWData; onClose: () => void }) {
+  const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
+  const [status, setStatus] = useState('Generating card…')
+  const filename = `fan-pulse-${data.type}-matchweek-${data.matchweek}.png`
+  useEffect(() => {
+    let cancelled = false
+    createTOTWCard(data).then(async blob => {
+      // data: is allowed by the existing image CSP; blob: is not.
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(new Error('PNG preview unavailable'))
+        reader.readAsDataURL(blob)
+      })
+      if (!cancelled) {
+        setImage({ blob, url })
+        setStatus('Your card is ready.')
+      }
+    }).catch(() => { if (!cancelled) setStatus('Card generation unavailable. Please close and retry.') })
+    return () => { cancelled = true }
+  }, [data])
+  function download() {
+    if (!image) return
+    const anchor = document.createElement('a')
+    anchor.href = image.url
+    anchor.download = filename
+    document.body.appendChild(anchor); anchor.click(); anchor.remove()
+    setStatus('Card downloaded.')
+  }
+  async function share() {
+    if (!image) return
+    const file = new File([image.blob], filename, { type: 'image/png' })
+    try {
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: `Fan Pulse — Matchweek ${data.matchweek}`, text: totwShareText(data), files: [file] })
+        setStatus('Card shared.')
+        return
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
+    }
+    download()
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(totwShareText(data))
+      setStatus('Team text copied.')
+    } catch { setStatus('Clipboard unavailable. Download the card instead.') }
+  }
+  return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto [&_[data-slot=dialog-close]]:min-h-11 [&_[data-slot=dialog-close]]:min-w-11">
+      <DialogHeader><DialogTitle className="pr-8">Share {data.type === 'flops' ? 'Flops' : 'Team'} of the Week</DialogTitle><DialogDescription>Matchweek {data.matchweek} · {data.formation} · Fan Pulse</DialogDescription></DialogHeader>
+      {image && <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}`} className="mx-auto max-h-[50dvh] w-auto max-w-full rounded-lg" />}
+      <p role="status" className="text-sm text-muted-foreground">{status}</p>
+      <div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={!image} onClick={share}>Share card</Button><Button className="min-h-11" variant="outline" disabled={!image} onClick={download}>Download PNG</Button><Button className="min-h-11" variant="outline" onClick={copy}>Copy text</Button></div>
+    </DialogContent>
+  </Dialog>
+}
