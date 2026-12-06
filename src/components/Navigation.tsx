@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import { useLanguage } from '@/context/LanguageContext'
-import { Home, Activity, Globe, Zap, ArrowLeftRight, Trophy, Clapperboard, BarChart3 } from 'lucide-react'
+import { Home, Activity, Zap, ArrowLeftRight, Trophy, BarChart3 } from 'lucide-react'
 import { TOKENS } from '@/lib/design-tokens'
 
-export type TabId = 'home' | 'sentiments' | 'worldcup' | 'totw' | 'fpl' | 'transfers'
+export type TabId = 'home' | 'sentiments' | 'totw' | 'fpl' | 'transfers'
 
 interface NavigationProps {
   activeTab: TabId
@@ -19,7 +19,6 @@ const tabs: { id: TabId; icon: typeof Home; labelKey: string; shortLabel: string
   { id: 'sentiments', icon: Activity, labelKey: 'nav.sentiments', shortLabel: 'Pulse', emoji: '💓', href: '#sentiments' },
   { id: 'totw', icon: Trophy, labelKey: 'nav.totw', shortLabel: 'TOTW', emoji: '🏆', href: '#totw', isNew: true },
   { id: 'fpl', icon: BarChart3, labelKey: 'nav.fpl', shortLabel: 'FPL', emoji: '📊', href: '#fpl', isNew: true },
-  { id: 'worldcup', icon: Globe, labelKey: 'nav.worldcup', shortLabel: 'WC', emoji: '🌍', href: '#world-cup' },
 ]
 
 export default function Navigation({ activeTab, onTabChange, onOpenStories }: NavigationProps) {
