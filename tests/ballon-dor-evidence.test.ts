@@ -28,6 +28,7 @@ test('only available component is weighted, other components stay unavailable', 
   const { db, updates } = mockDb([{ sourceType: 'social', componentScore: 81, content: 'verified content', extractedData: '{"sample":1}', analysisError: null, postedAt: new Date() }])
   const result = await recomputePlayer(db, 'Fixture Player')
   expect(result?.newScore).toBe(81)
+  expect(result?.delta).toBeNull()
   expect(result?.componentScores).toEqual({ stats: null, article: null, social: 81 })
   expect(updates).toHaveLength(1)
 })

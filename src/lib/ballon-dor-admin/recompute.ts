@@ -25,9 +25,9 @@ const TREND_THRESHOLD = 2 // points delta to trigger rising/falling
 
 export interface RecomputeResult {
   playerName: string
-  oldScore: number
+  oldScore: number | null
   newScore: number
-  delta: number
+  delta: number | null
   trend: string
   componentScores: {
     stats: number | null
@@ -84,10 +84,11 @@ export async function recomputePlayer(
   const articleScore = articleSources.length ? articleSources.reduce((n, row) => n + row.componentScore, 0) / articleSources.length : NaN
   const socialScore = socialSources.length ? socialSources.reduce((n, row) => n + row.componentScore, 0) / socialSources.length : NaN
 
-  // Trend calculation (compare to previous ballonDorScore)
-  const oldScore = contender.ballonDorScore
-  const delta = newScore - oldScore
-  const trend = delta >= TREND_THRESHOLD ? 'rising' : delta <= -TREND_THRESHOLD ? 'falling' : 'stable'
+  // The first stored score is a schema default, not a measured prior reading.
+  const hadMeasuredScore = contender.statsSourceCount + contender.articleSourceCount + contender.socialSourceCount > 0 && contender.lastRecomputedAt > contender.createdAt
+  const oldScore = hadMeasuredScore ? contender.ballonDorScore : null
+  const delta = oldScore === null ? null : newScore - oldScore
+  const trend = delta === null ? 'stable' : delta >= TREND_THRESHOLD ? 'rising' : delta <= -TREND_THRESHOLD ? 'falling' : 'stable'
 
   // Build the reason from the most recent stats source's keyFacts
   let reason = contender.reason
@@ -108,7 +109,7 @@ export async function recomputePlayer(
   await db.ballonDorContender.update({
     where: { name: playerName },
     data: {
-      previousScore: oldScore,
+      previousScore: oldScore ?? newScore,
       ballonDorScore: newScore,
       trend,
       reason,
