@@ -17,6 +17,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { searchXPostsGeneric } from '@/lib/grok-x-search'
 import { scoreSentiment } from '@/lib/ai/sentiment'
+import { findEPLClub } from '@/lib/epl-clubs'
 
 const MAX_POSTS_PER_PLAYER = 10
 const MIN_POSTS_FOR_VALID_SENTIMENT = 3
@@ -51,8 +52,11 @@ export async function scanPlayerSentiment(
   const startedAt = Date.now()
 
   // Build the X.com search query — include player name + team + EPL context
+  const club = findEPLClub(teamCode.trim())
+  // Never silently search the wrong club or use an unresolved code as its name.
+  if (!club) throw new Error(`Unknown EPL club code: ${teamCode}`)
   const mwContext = matchweek ? ` matchweek ${matchweek}` : ''
-  const query = `${playerName} Chelsea EPL${mwContext} fan reaction`
+  const query = `${playerName} ${club.name} EPL${mwContext} fan reaction`
 
   // 1. Search X.com for posts about this player
   const searchResult = await searchXPostsGeneric({
