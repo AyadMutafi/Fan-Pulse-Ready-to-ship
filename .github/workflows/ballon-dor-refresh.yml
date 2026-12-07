@@ -1,0 +1,22 @@
+name: Ballon d'Or evidence refresh
+on:
+  schedule:
+    - cron: '15 5 * * 5'
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recompute from curated evidence
+        env:
+          RACE_ADMIN_PASSWORD: ${{ secrets.RACE_ADMIN_PASSWORD }}
+          RACE_BASE_URL: ${{ vars.RACE_BASE_URL }}
+        run: |
+          test -n "$RACE_ADMIN_PASSWORD"
+          test -n "$RACE_BASE_URL"
+          curl --fail-with-body --show-error --max-time 75 --retry 2 \
+            -X POST "$RACE_BASE_URL/api/admin/ballon-dor/recompute" \
+            -H "x-admin-password: $RACE_ADMIN_PASSWORD" \
+            -H 'Content-Type: application/json' -d '{}' \
+            -o /tmp/race-refresh.json
+          node -e 'const r=require("/tmp/race-refresh.json"); if(!r.count) process.exit(1); console.log(`Recomputed ${r.count} sourced contenders`)'

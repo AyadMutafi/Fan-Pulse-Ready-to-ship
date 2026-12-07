@@ -42,12 +42,6 @@ export async function POST(request: NextRequest) {
       await seedFromHardcoded(db, !!seedForce)
     }
 
-    // Check if DB has any contenders — if not, auto-seed
-    const contenderCount = await db.ballonDorContender.count()
-    if (contenderCount === 0) {
-      await seedFromHardcoded(db, false)
-    }
-
     let results
     if (playerName && typeof playerName === 'string') {
       const result = await recomputePlayer(db, playerName)

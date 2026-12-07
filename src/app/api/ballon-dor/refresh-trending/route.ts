@@ -280,15 +280,18 @@ export async function POST(request: NextRequest) {
     const totalMentions = snippets.length
     const volumeBonus = Math.min(20, totalMentions * 2)
     const sentimentBonus = Math.min(15, positiveMentions * 3) - Math.min(20, negativeMentions * 4)
-    const liveBuzzScore = Math.max(5, Math.min(99, Math.round(50 + volumeBonus + sentimentBonus)))
+    if (totalMentions === 0) {
+      results.push({ name: contender.name, status: 'awaiting-evidence', mentionCount: 0 })
+      continue
+    }
+    const liveBuzzScore = Math.max(0, Math.min(100, Math.round(50 + volumeBonus + sentimentBonus)))
 
     let trend: 'rising' | 'stable' | 'falling' = 'stable'
     if (positiveMentions > negativeMentions + 2) trend = 'rising'
     else if (negativeMentions > positiveMentions + 2) trend = 'falling'
 
-    const hasManualOverride = typeof contender.manualBuzzScore === 'number'
-    const finalBuzzScore = hasManualOverride ? contender.manualBuzzScore : liveBuzzScore
-    const scoreSource = hasManualOverride ? 'admin-override' : 'live'
+    const finalBuzzScore = liveBuzzScore
+    const scoreSource = 'live'
 
     try {
       await db.ballonDorWeeklySnapshot.upsert({

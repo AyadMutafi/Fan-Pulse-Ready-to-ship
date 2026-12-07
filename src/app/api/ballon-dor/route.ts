@@ -15,9 +15,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { setCorsHeaders, handleOptions } from '@/lib/cors'
 import {
-  getBallonDorContenders,
-  getBallonDorMovers,
-  auditContenderOrigins,
   getBallonDorFraming,
   type BallonDorContender,
 } from '@/lib/ballon-dor'
@@ -39,9 +36,11 @@ interface CacheEntry {
       biggestFaller: BallonDorContender | null
     }
     framing: ReturnType<typeof getBallonDorFraming>
+    lastSuccessfulAt: string | null
+    editorialAdjustments: Record<string, { score: number; reason: string }>
   }
 }
-const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour
+const CACHE_TTL_MS = 60 * 1000 // 1 minute
 let cache: CacheEntry | null = null
 
 /**
@@ -55,11 +54,13 @@ async function buildPayload() {
     const dbContenders = await db.ballonDorContender.findMany({
       where: { isActive: true },
       orderBy: { ballonDorScore: 'desc' },
+      include: { sources: { where: { isActive: true, analysisError: null }, select: { content: true, extractedData: true } } },
     })
 
     if (dbContenders.length > 0) {
+      const eligible = dbContenders.filter(c => c.sources.some(source => source.content.trim() && source.extractedData !== "{}") && c.lastRecomputedAt > c.createdAt)
       // Map DB rows to the public API shape
-      const contenders: BallonDorContender[] = dbContenders.map((c) => ({
+      const contenders: BallonDorContender[] = eligible.map((c) => ({
         name: c.name,
         nationCode: c.nationCode,
         position: c.position,
@@ -72,38 +73,30 @@ async function buildPayload() {
         verifiedMatchFact: c.verifiedMatchFact,
       }))
 
-      // Compute movers from DB data
-      const risers = contenders.filter((c) => c.trend === 'rising')
-      const fallers = contenders.filter((c) => c.trend === 'falling')
-      const biggestRiser = risers.length > 0
-        ? risers.sort((a, b) => b.ballonDorScore - a.ballonDorScore)[0]
-        : null
-      const biggestFaller = fallers.length > 0
-        ? fallers.sort((a, b) => b.ballonDorScore - a.ballonDorScore)[0]
-        : null
+      // Movement needs two successful ranking snapshots. Until then, no mover label.
+      const biggestRiser = null
+      const biggestFaller = null
 
+      const editorialAdjustments = Object.fromEntries(eligible.filter(c => c.manualBuzzScore !== null && !!c.adminNotes?.trim()).map(c =>
+        [c.name, { score: c.manualBuzzScore!, reason: c.adminNotes! }]))
+      contenders.sort((a, b) => (editorialAdjustments[b.name]?.score ?? b.ballonDorScore) - (editorialAdjustments[a.name]?.score ?? a.ballonDorScore))
+      const lastSuccessfulAt = eligible.length ? new Date(Math.max(...eligible.map(c => c.lastRecomputedAt.getTime()))).toISOString() : null
       return {
         contenders,
         movers: { biggestRiser, biggestFaller },
         framing: getBallonDorFraming(),
+        lastSuccessfulAt,
+        editorialAdjustments,
       }
     }
   } catch (dbErr) {
-    console.warn('[api/ballon-dor] DB read failed, falling back to hardcoded:', dbErr)
+    console.warn('[api/ballon-dor] DB read failed:', dbErr)
   }
 
-  // ── Fallback: hardcoded data + audit ────────────────────────────────────
-  const offenders = auditContenderOrigins()
-  if (offenders.length > 0) {
-    throw new Error(
-      `auditContenderOrigins failed — unverified contenders: ${offenders.join(', ')}`,
-    )
-  }
-  return {
-    contenders: getBallonDorContenders(),
-    movers: getBallonDorMovers(),
-    framing: getBallonDorFraming(),
-  }
+  // A missing or failed DB read is unavailable, never a static ranking.
+  return { contenders: [], movers: { biggestRiser: null, biggestFaller: null },
+    framing: getBallonDorFraming(), lastSuccessfulAt: null, editorialAdjustments: {} }
+
 }
 
 export async function OPTIONS(request: Request) {

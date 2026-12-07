@@ -918,9 +918,9 @@ function BallonDorTab({ password }: { password: string }) {
                           <Input placeholder="Club Code" value={editForm.clubCode || ''} onChange={(e) => setEditForm({ ...editForm, clubCode: e.target.value })} />
                           <Input placeholder="Nation" value={editForm.nationCode || ''} onChange={(e) => setEditForm({ ...editForm, nationCode: e.target.value })} />
                           <Input placeholder="Position" value={editForm.position || ''} onChange={(e) => setEditForm({ ...editForm, position: e.target.value })} />
-                          <Input placeholder="Manual Buzz (0-99)" type="number" value={editForm.manualBuzzScore ?? ''} onChange={(e) => setEditForm({ ...editForm, manualBuzzScore: e.target.value })} />
+                          <Input placeholder="Editorial priority (0-100) — requires reason" type="number" value={editForm.manualBuzzScore ?? ''} onChange={(e) => setEditForm({ ...editForm, manualBuzzScore: e.target.value })} />
                         </div>
-                        <Textarea placeholder="Admin notes (e.g. 'Bad season at Liverpool')" value={editForm.adminNotes || ''} onChange={(e) => setEditForm({ ...editForm, adminNotes: e.target.value })} rows={2} />
+                        <Textarea placeholder="Public reason for editorial adjustment" value={editForm.adminNotes || ''} onChange={(e) => setEditForm({ ...editForm, adminNotes: e.target.value })} rows={2} />
                         <Textarea placeholder="Verified match fact" value={editForm.verifiedMatchFact || ''} onChange={(e) => setEditForm({ ...editForm, verifiedMatchFact: e.target.value })} rows={2} />
                         <div className="flex gap-2">
                           <Button size="sm" onClick={saveEdit} disabled={loading}>Save</Button>
@@ -935,7 +935,7 @@ function BallonDorTab({ password }: { password: string }) {
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
                             Score: {Math.round(c.ballonDorScore)} · Trend: {c.trend}
-                            {c.manualBuzzScore !== null && c.manualBuzzScore !== undefined && <span className="ml-2 text-orange-500">manual: {c.manualBuzzScore}</span>}
+                            {c.manualBuzzScore !== null && c.manualBuzzScore !== undefined && <span className="ml-2 text-orange-500">editorial priority: {c.manualBuzzScore}</span>}
                           </div>
                           {c.adminNotes && <div className="text-xs mt-1 text-orange-600 dark:text-orange-400">📝 {c.adminNotes}</div>}
                         </div>
