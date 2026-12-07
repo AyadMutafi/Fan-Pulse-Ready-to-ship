@@ -19,6 +19,7 @@ import { type PulseStory } from '@/lib/story-generator'
 import { useLanguage } from '@/context/LanguageContext'
 import { findNationalTeam } from '@/lib/national-teams'
 import { EPL_CLUBS, findEPLClub } from '@/lib/epl-clubs'
+import { BALLON_DOR_FRAMING } from '@/lib/ballon-dor'
 import FlagImage from '@/components/common/FlagImage'
 import ClubLogo from '@/components/common/ClubLogo'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
@@ -174,6 +175,9 @@ interface BallonDorData {
     disclaimer: string
     lastUpdated: string
     ceremonyDate: string
+    /** Additive PR #9 fields; optional while the previous API is cached. */
+    status?: 'concluded'
+    nextRace?: string
   }
 }
 interface TransferTweet {
@@ -263,6 +267,11 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
   onOpenTournamentRetro: () => void
   onOpenCardCollection: () => void
 }) {
+  // Static edition copy is authoritative even while the API is unavailable or
+  // serving an older cached payload. PR #9 supplies the concluded framing.
+  const framing: BallonDorData['framing'] = BALLON_DOR_FRAMING
+  const isBallonDorConcluded = framing.status === 'concluded'
+
   // ── Card data converters (verified data → PlayerCardData) ──────────────────
   // These map the API responses to the unified PlayerCardData shape using the
   // verified tier logic from player-card-tiers.ts. NO scores are invented.
@@ -275,7 +284,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
       nationCode: c.nationCode,
       position: c.position,
       pulseScore: c.ballonDorScore,
-      scoreLabel: "Ballon d'Or",
+      scoreLabel: "App composite",
       trend: c.trend,
       clubName: c.clubName,
       clubCode: c.clubCode,
@@ -284,7 +293,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
       isYoungBreakout,
       tier: getCardTier(c.ballonDorScore, c.trend, isAwardWinner, isYoungBreakout),
       verifiedNote: c.verifiedMatchFact,
-      source: "Ballon d'Or Race",
+      source: isBallonDorConcluded ? "Ballon d'Or archive" : framing.title,
     }
   }
 
@@ -432,11 +441,11 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
     async function loadBallonDor() {
       setBallonDorLoading(true)
       try {
-        const res = await fetch('/api/ballon-dor')
+        const res = await fetch('/api/ballon-dor', { signal: AbortSignal.timeout(15_000) })
         if (!res.ok) return
         const data = await res.json()
         if (cancelled) return
-        if (data && Array.isArray(data.contenders)) {
+        if (data && Array.isArray(data.contenders) && data.movers) {
           setBallonDor(data as BallonDorData)
         }
       } catch (err) {
@@ -1437,19 +1446,24 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           Moved to the bottom + made full-width (was previously side-by-side
           with the transfer tweets in a lg:grid-cols-2).
           ════════════════════════════════════════════════════════════════════ */}
-      <section>
+      <section aria-labelledby="ballon-dor-heading" data-testid="ballon-dor-section">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <div className="flex size-7 items-center justify-center rounded-lg bg-[#F59E0B]/15">
             <Trophy className="size-4 text-[#F59E0B]" />
           </div>
           <div>
-            <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white">
-              {ballonDor?.framing.title ?? "Ballon d'Or Race"}
+            <h2 id="ballon-dor-heading" className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white">
+              {framing.title}
             </h2>
             <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-              {ballonDor?.framing.subtitle ?? 'Who fans think should win — not a forecast of the actual award'}
+              {framing.subtitle}
             </p>
           </div>
+          {isBallonDorConcluded && (
+            <Badge variant="outline" className="border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 text-[10px] tracking-wider">
+              ARCHIVAL
+            </Badge>
+          )}
           <Button
             onClick={onOpenTournamentRetro}
             variant="outline"
@@ -1471,19 +1485,25 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           </Button>
         </div>
 
-        <Card className="glass-card glass-hover border-[#E0E0E0]/50 dark:border-white/5">
+        <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
           <CardContent className="p-4">
-            {/* Movement highlights */}
+            <p className="mb-3 text-[11px] text-[#666] dark:text-[#CCCCCC]">
+              Scores are app-internal composites, not official statistics or predictions.
+            </p>
+            {/* Historical movement is labelled explicitly; no live/pulse animation. */}
             {ballonDor && (ballonDor.movers.biggestRiser || ballonDor.movers.biggestFaller) && (
-              <div className="mb-3 flex flex-wrap gap-2 text-[10px] font-semibold">
+              <div aria-label={isBallonDorConcluded ? 'Archival trend data' : 'Trend data'} className="mb-3 flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+                <span className="text-slate-500 dark:text-slate-400">
+                  {isBallonDorConcluded ? 'Archival trend data' : 'Trend data'}
+                </span>
                 {ballonDor.movers.biggestRiser && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/10 px-2 py-1 text-[#10B981]">
-                    📈 Biggest riser: {ballonDor.movers.biggestRiser.name} ↑
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    Riser: {ballonDor.movers.biggestRiser.name} ↑
                   </span>
                 )}
                 {ballonDor.movers.biggestFaller && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444]/10 px-2 py-1 text-[#EF4444]">
-                    📉 Biggest faller: {ballonDor.movers.biggestFaller.name} ↓
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    Faller: {ballonDor.movers.biggestFaller.name} ↓
                   </span>
                 )}
               </div>
@@ -1491,25 +1511,23 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
 
             {/* Ranked cards — #1 hero + compact cards grid */}
             {ballonDorLoading ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="h-10 rounded-lg bg-[#F8F9FA] dark:bg-[#2D2D2D] skeleton-shimmer" />
-                ))}
-              </div>
+              <p role="status" className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
+                Loading archived records…
+              </p>
             ) : ballonDorVisible.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
-                Ballon d'Or Race loading — 12 contenders with verified Pulse Scores.
+              <p role="status" className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
+                Awaiting archived records — no ranking is available.
               </p>
             ) : (
               <div className="space-y-3">
                 {/* #1 hero card — displayed prominently */}
                 {ballonDorVisible[0] && (
                   <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-4">
-                    <PlayerCard data={ballonDorToCardData(ballonDorVisible[0])} size="full" onView={markCardSeen} />
+                    <PlayerCard data={ballonDorToCardData(ballonDorVisible[0])} archival={isBallonDorConcluded} size="full" onView={markCardSeen} />
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2">
                         <span className="brutalist-number text-2xl font-black text-[#F59E0B]">#{1}</span>
-                        <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">contender</span>
+                        <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">{isBallonDorConcluded ? 'archival rank' : 'contender'}</span>
                       </div>
                       <p className="text-xs text-[#666] dark:text-[#CCCCCC] leading-relaxed line-clamp-3">
                         {ballonDorVisible[0].reason}
@@ -1525,16 +1543,13 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
                 {ballonDorVisible.length > 1 && (
                   <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 place-items-center pt-2 border-t border-[#E0E0E0]/50 dark:border-white/5">
                     {ballonDorVisible.slice(1).map((c, i) => (
-                      <motion.div
+                      <div
                         key={c.name}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.25, delay: i * 0.04 }}
                         className="flex flex-col items-center gap-1"
                       >
                         <span className="text-[10px] font-black text-[#F59E0B]">#{i + 2}</span>
-                        <PlayerCard data={ballonDorToCardData(c)} size="compact" onView={markCardSeen} />
-                      </motion.div>
+                        <PlayerCard data={ballonDorToCardData(c)} archival={isBallonDorConcluded} size="compact" onView={markCardSeen} />
+                      </div>
                     ))}
                   </div>
                 )}
@@ -1551,17 +1566,18 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
               </div>
             )}
 
-            {/* Tagline footer */}
-            {ballonDor && (
-              <div className="mt-3 border-t border-[#E0E0E0]/50 dark:border-white/5 pt-3">
-                <p className="text-[11px] italic text-[#666] dark:text-[#CCCCCC]">
-                  {ballonDor.framing.tagline}
-                </p>
-                <p className="mt-1 text-[11px] text-[#6B7280] dark:text-gray-400">
-                  Updated {ballonDor.framing.lastUpdated} · Ceremony in {ballonDor.framing.ceremonyDate}
-                </p>
-              </div>
-            )}
+            {/* Edition copy remains available independently of the API request. */}
+            <div className="mt-3 border-t border-[#E0E0E0]/50 dark:border-white/5 pt-3">
+              <p className="text-[11px] italic text-[#666] dark:text-[#CCCCCC]">
+                {framing.tagline}
+              </p>
+              <p className="mt-1 text-[11px] text-[#6B7280] dark:text-gray-400">
+                Archive reference date: {framing.lastUpdated} · {framing.ceremonyDate}
+              </p>
+              {framing.nextRace && (
+                <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{framing.nextRace}</p>
+              )}
+            </div>
           </CardContent>
         </Card>
       </section>

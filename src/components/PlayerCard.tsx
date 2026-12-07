@@ -22,6 +22,8 @@ interface PlayerCardProps {
   /** Override the share handler (defaults to /api/card-image + Web Share API). */
   onShare?: (data: PlayerCardData) => void
   className?: string
+  /** Historical composite: do not claim a current Pulse formula or verification. */
+  archival?: boolean
 }
 
 // Dimensions: full = 240×336 (5:7), compact = 160×224 (5:7)
@@ -30,7 +32,7 @@ const SIZE_DIMS: Record<PlayerCardSize, { w: number; h: number }> = {
   compact: { w: 160, h: 224 },
 }
 
-export default function PlayerCard({ data, size = 'full', onView, onShare, className }: PlayerCardProps) {
+export default function PlayerCard({ data, size = 'full', onView, onShare, className, archival = false }: PlayerCardProps) {
   const [flipped, setFlipped] = useState(false)
   const [photoLoaded, setPhotoLoaded] = useState(false)
   const tier = CARD_TIERS[data.tier]
@@ -338,7 +340,11 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Formula breakdown — 4 bars */}
           <div className="relative flex-1 flex flex-col gap-1.5 justify-center">
-            {PULSE_FORMULA.map((comp) => (
+            {archival ? (
+              <p className="text-[10px] leading-relaxed text-[#666] dark:text-[#CCCCCC]">
+                Archived app-internal composite. Not an official statistic, prediction, or current fan assessment.
+              </p>
+            ) : PULSE_FORMULA.map((comp) => (
               <div key={comp.key}>
                 <div className="flex items-center justify-between mb-0.5">
                   <span className={`${size === 'full' ? 'text-[9px]' : 'text-[7px]'} font-bold text-[#1A1A1A] dark:text-white`}>
@@ -363,9 +369,9 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Verified data badge */}
           <div className="relative flex items-center gap-1 mt-2 pt-1.5 border-t border-black/10 dark:border-white/10">
-            <BadgeCheck className={size === 'full' ? 'size-3.5' : 'size-2.5'} style={{ color: tier.accent }} />
+            {!archival && <BadgeCheck className={size === 'full' ? 'size-3.5' : 'size-2.5'} style={{ color: tier.accent }} />}
             <span className={`${size === 'full' ? 'text-[8px]' : 'text-[6px]'} font-bold text-[#666] dark:text-[#CCCCCC]`}>
-              Verified · {data.source}
+              {archival ? 'Archive' : 'Verified'} · {data.source}
             </span>
           </div>
 
