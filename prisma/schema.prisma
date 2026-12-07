@@ -460,6 +460,10 @@ model BallonDorContender {
   adminNotes      String?
   // Manual override — if set, takes precedence over live web-search buzz
   manualBuzzScore Int?
+  // Editorial ordering expires automatically; it never changes measured scores.
+  manualBuzzExpiresAt DateTime?
+  // Explicit award edition. Legacy rows remain unassigned until reviewed.
+  editionYear     Int?
   // Last time a weekly snapshot was saved for this contender
   lastBuzzRefreshAt DateTime?
   weeklySnapshots BallonDorWeeklySnapshot[]
@@ -469,6 +473,21 @@ model BallonDorContender {
   @@index([ballonDorScore])
   @@index([trend])
   @@index([nationCode])
+  @@index([editionYear, isActive])
+}
+
+/// Append-only record of admin edits. The shared admin password identifies a
+/// role, not a person, so actor is deliberately recorded as "admin".
+model BallonDorEditorialAudit {
+  id          String   @id @default(cuid())
+  contenderId String
+  actor       String
+  action      String
+  beforeJson  String?
+  afterJson   String?
+  createdAt   DateTime @default(now())
+
+  @@index([contenderId, createdAt])
 }
 
 // ── Pulse Score Engine Models ────────────────────────────────────────────────

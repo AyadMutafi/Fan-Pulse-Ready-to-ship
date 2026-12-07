@@ -9,10 +9,12 @@ public surface while A2 reconciles the underlying transfer evidence.
 The public Ballon d'Or API excludes contenders with no usable active source or
 successful recomputation. It exposes `lastSuccessfulAt` from the persisted
 computation, never from request time. No sourced candidates means Awaiting.
-One minute cache bounds admin adjustment latency. Existing `manualBuzzScore`
-acts only as a labelled editorial sorting priority with a required public
-reason; it cannot rewrite the measured score. Clearing it restores computed
-order. A weekly GitHub Actions job recomputes curated source scores and fails
+One minute cache bounds admin adjustment latency. Editorial priority requires a
+public reason and future expiry. Expiry immediately invalidates the cached
+ordering; measured scores never change. Clearing the priority restores computed
+order. Admin edits are written to an append-only audit table. A weekly GitHub
+Actions job recomputes curated source scores, reports updated and skipped rows,
+and fails
 if it cannot produce any sourced ranking. Set repository variable
 `RACE_BASE_URL` to the verified deployment base URL and secret
 `RACE_ADMIN_PASSWORD` to the deployed admin password to enable the schedule.
@@ -20,9 +22,12 @@ These values must not be committed. Run the workflow once manually before
 trusting its Friday cadence. Source ingestion remains administered through the
 existing `/admin/ballon-dor` dashboard; this workflow does not invent sources.
 
-The edition rollover, temporary overrides with expiry, full audit history, and
-independent verified source ingestion remain follow-up work. The current
-legacy seeded contender scores, source default values, and World Cup-era
-text require a data migration before publishing a new award cycle. Keep the
-public race in Awaiting if that migration has not run. The live deployment is
-not updated by this branch.
+Publication requires an explicit `BALLON_DOR_ACTIVE_EDITION` year on the server
+and a reviewed `editionYear` on each contender. Legacy rows are unassigned and
+therefore remain unpublished. The Docker entrypoint applies the additive
+SQLite schema migration on persistent volumes before starting Next.js; run it
+against a copied database in staging before deploying. The shared admin
+password records the role `admin`, not a person's identity. Independent verified
+source ingestion, source expiry rules, and identified admin accounts remain
+follow-up work. Until source ingestion and edition review are complete, show
+Awaiting. The live deployment is not updated by this branch.

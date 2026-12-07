@@ -19,4 +19,4 @@ jobs:
             -H "x-admin-password: $RACE_ADMIN_PASSWORD" \
             -H 'Content-Type: application/json' -d '{}' \
             -o /tmp/race-refresh.json
-          node -e 'const r=require("/tmp/race-refresh.json"); if(!r.count) process.exit(1); console.log(`Recomputed ${r.count} sourced contenders`)'
+          node -e 'const r=require("/tmp/race-refresh.json"); console.log(`Recomputed ${r.count ?? 0} sourced contenders; skipped ${r.skipped ?? "unknown"}; completed ${r.completedAt ?? "unknown"}`); if(!r.count) process.exit(1)'

@@ -64,5 +64,9 @@ if [ "$INIT_NEEDED" = "1" ]; then
   echo "[entrypoint] ✓ Schema DB copied. instrumentation.ts will auto-seed data on startup."
 fi
 
+# Apply additive changes to existing persistent databases before Next.js reads
+# the new Prisma fields. Failure stops startup instead of serving stale scores.
+node /app/scripts/migrate-ballon-dor.mjs
+
 # Hand off to CMD (the Next.js standalone server)
 exec "$@"

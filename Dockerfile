@@ -94,6 +94,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 
 # ── Copy Prisma schema (needed by instrumentation.ts auto-seed check) ───────
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-ballon-dor.mjs ./scripts/migrate-ballon-dor.mjs
 
 # ── Copy the pre-built empty-schema DB for first-run init ───────────────────
 COPY --from=builder --chown=nextjs:nodejs /tmp/seed.db /data-init/fanpulse.db

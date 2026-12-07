@@ -176,7 +176,8 @@ interface BallonDorData {
     ceremonyDate: string
   }
   lastSuccessfulAt: string | null
-  editorialAdjustments: Record<string, { score: number; reason: string }>
+  editorialAdjustments: Record<string, { score: number; reason: string; expiresAt: string }>
+  editionYear?: number | null
 }
 interface TransferTweet {
   author: string
@@ -1125,7 +1126,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white">
-              {ballonDor?.framing.title ?? "Ballon d'Or Race"}
+              {ballonDor?.editionYear ? `Ballon d’Or ${ballonDor.editionYear} Race` : (ballonDor?.framing.title ?? "Ballon d'Or Race")}
             </h2>
             <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
               {ballonDor?.framing.subtitle ?? 'Who fans think should win — not a forecast of the actual award'}

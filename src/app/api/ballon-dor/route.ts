@@ -19,6 +19,7 @@ import {
   type BallonDorContender,
 } from '@/lib/ballon-dor'
 import { db } from '@/lib/db'
+import { activeEditionYear, activeEditorialPriority } from '@/lib/ballon-dor-publication'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,8 @@ interface CacheEntry {
     }
     framing: ReturnType<typeof getBallonDorFraming>
     lastSuccessfulAt: string | null
-    editorialAdjustments: Record<string, { score: number; reason: string }>
+    editorialAdjustments: Record<string, { score: number; reason: string; expiresAt: string }>
+    editionYear: number | null
   }
 }
 const CACHE_TTL_MS = 60 * 1000 // 1 minute
@@ -49,10 +51,15 @@ let cache: CacheEntry | null = null
  * array and runs the anti-hallucination audit.
  */
 async function buildPayload() {
+  const editionYear = activeEditionYear()
+  const unavailable = { contenders: [], movers: { biggestRiser: null, biggestFaller: null },
+    framing: getBallonDorFraming(), lastSuccessfulAt: null, editorialAdjustments: {}, editionYear }
+  // An edition must be explicitly activated; never roll stale rows into a new award.
+  if (editionYear === null) return unavailable
   // ── Try DB first ────────────────────────────────────────────────────────
   try {
     const dbContenders = await db.ballonDorContender.findMany({
-      where: { isActive: true },
+      where: { isActive: true, editionYear },
       orderBy: { ballonDorScore: 'desc' },
       include: { sources: { where: { isActive: true, analysisError: null }, select: { content: true, extractedData: true } } },
     })
@@ -77,8 +84,11 @@ async function buildPayload() {
       const biggestRiser = null
       const biggestFaller = null
 
-      const editorialAdjustments = Object.fromEntries(eligible.filter(c => c.manualBuzzScore !== null && !!c.adminNotes?.trim()).map(c =>
-        [c.name, { score: c.manualBuzzScore!, reason: c.adminNotes! }]))
+      const now = new Date()
+      const editorialAdjustments = Object.fromEntries(eligible.flatMap(c => {
+        const priority = activeEditorialPriority(c.manualBuzzScore, c.adminNotes, c.manualBuzzExpiresAt, now)
+        return priority ? [[c.name, priority]] : []
+      }))
       contenders.sort((a, b) => (editorialAdjustments[b.name]?.score ?? b.ballonDorScore) - (editorialAdjustments[a.name]?.score ?? a.ballonDorScore))
       const lastSuccessfulAt = eligible.length ? new Date(Math.max(...eligible.map(c => c.lastRecomputedAt.getTime()))).toISOString() : null
       return {
@@ -87,6 +97,7 @@ async function buildPayload() {
         framing: getBallonDorFraming(),
         lastSuccessfulAt,
         editorialAdjustments,
+        editionYear,
       }
     }
   } catch (dbErr) {
@@ -94,8 +105,7 @@ async function buildPayload() {
   }
 
   // A missing or failed DB read is unavailable, never a static ranking.
-  return { contenders: [], movers: { biggestRiser: null, biggestFaller: null },
-    framing: getBallonDorFraming(), lastSuccessfulAt: null, editorialAdjustments: {} }
+  return unavailable
 
 }
 
@@ -118,7 +128,8 @@ export async function GET(request: NextRequest) {
 
   // Serve from cache if fresh
   const now = Date.now()
-  if (cache && now - cache.at < CACHE_TTL_MS) {
+  if (cache && now - cache.at < CACHE_TTL_MS &&
+      Object.values(cache.payload.editorialAdjustments).every(a => Date.parse(a.expiresAt) > now)) {
     const res = NextResponse.json({
       ...cache.payload,
       cachedAt: cache.at,

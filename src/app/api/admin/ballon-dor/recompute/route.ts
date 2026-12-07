@@ -53,6 +53,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       results,
       count: results.length,
+      skipped: playerName ? Number(results.length === 0) : await db.ballonDorContender.count({ where: { isActive: true } }) - results.length,
+      completedAt: new Date().toISOString(),
     })
   } catch (err) {
     console.error('[api/admin/ballon-dor/recompute] POST error:', err)
