@@ -1,59 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isAdminAuthorized } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
-
-const INITIAL_CONTENDERS = [
-  { name: 'Harry Kane',            clubName: 'Bayern Munich',      clubCode: 'BMC', nationCode: 'ENG', position: 'ST',  verifiedMatchFact: 'England WC 3rd place + Bayern domestic double. 70+ goals calendar year.', reason: 'Statistical favorite' },
-  { name: 'Lamine Yamal',          clubName: 'Barcelona',          clubCode: 'BAR', nationCode: 'ESP', position: 'RW',  verifiedMatchFact: 'Spain World Cup winner. La Liga champion.', reason: 'Trophies + eye test' },
-  { name: 'Kylian Mbappé',         clubName: 'Real Madrid',         clubCode: 'RMA', nationCode: 'FRA', position: 'ST',  verifiedMatchFact: 'France WC Golden Boot. Individual brilliance.', reason: 'Individual brilliance' },
-  { name: 'Vinícius Júnior',      clubName: 'Real Madrid',         clubCode: 'RMA', nationCode: 'BRA', position: 'LW',  verifiedMatchFact: 'Champions League decisive displays.', reason: 'CL heroics' },
-  { name: 'Jude Bellingham',      clubName: 'Real Madrid',         clubCode: 'RMA', nationCode: 'ENG', position: 'CM',  verifiedMatchFact: 'Late-game heroic moments.', reason: 'Clutch moments' },
-  { name: 'Erling Haaland',       clubName: 'Manchester City',     clubCode: 'MCI', nationCode: 'NOR', position: 'ST',  verifiedMatchFact: 'Record-breaking goal ratios.', reason: 'Goal machine' },
-  { name: 'Florian Wirtz',        clubName: 'Liverpool',           clubCode: 'LIV', nationCode: 'GER', position: 'CAM', verifiedMatchFact: 'Transferred to Liverpool summer 2025. Disappointing 2025/26 season.', reason: 'Bad season', manualBuzzScore: 25, adminNotes: 'Bad season at Liverpool — underperforming expectations' },
-  { name: 'Rodri',                clubName: 'Manchester City',     clubCode: 'MCI', nationCode: 'ESP', position: 'CM',  verifiedMatchFact: 'WC Golden Ball. 2024 winner.', reason: 'Tactical respect' },
-  { name: 'Raphinha',             clubName: 'Barcelona',           clubCode: 'BAR', nationCode: 'BRA', position: 'RW',  verifiedMatchFact: 'Snubbed from 30-man shortlist. Multiple hat-tricks.', reason: 'Snub controversy' },
-  { name: 'Ousmane Dembélé',      clubName: 'PSG',                 clubCode: 'PSG', nationCode: 'FRA', position: 'RW',  verifiedMatchFact: 'Defending champion (2025 winner).', reason: 'Defending champion' },
-  { name: 'Khvicha Kvaratskhelia',clubName: 'PSG',                 clubCode: 'PSG', nationCode: 'GEO', position: 'LW',  verifiedMatchFact: 'PSG key player.', reason: 'PSG impact' },
-  { name: 'Michael Olise',        clubName: 'Bayern Munich',       clubCode: 'BMC', nationCode: 'FRA', position: 'RW',  verifiedMatchFact: 'Strong start at Bayern.', reason: 'Bayern form' },
-  { name: 'Lionel Messi',         clubName: 'Inter Miami',          clubCode: 'MIA', nationCode: 'ARG', position: 'RW',  verifiedMatchFact: 'Controversial 9th candidacy.', reason: 'Loyal support' },
-]
+import { activeEditionYear } from '@/lib/ballon-dor-publication'
 
 export async function GET(request: NextRequest) {
   if (!isAdminAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
   try {
-    let contenders = await db.ballonDorContender.findMany({
+    const contenders = await db.ballonDorContender.findMany({
       where: { isActive: true },
       orderBy: { ballonDorScore: 'desc' },
-      include: { _count: { select: { weeklySnapshots: true } } },
+      include: {
+        _count: { select: { weeklySnapshots: true } },
+        sources: { where: { isActive: true, analysisError: null }, select: { content: true, extractedData: true } },
+      },
     })
-
-    if (contenders.length === 0) {
-      await db.ballonDorContender.deleteMany({})
-      await db.ballonDorContender.createMany({
-        data: INITIAL_CONTENDERS.map((c) => ({
-          name: c.name,
-          clubName: c.clubName,
-          clubCode: c.clubCode,
-          nationCode: c.nationCode,
-          position: c.position,
-          verifiedMatchFact: c.verifiedMatchFact,
-          reason: c.reason,
-          ballonDorScore: c.manualBuzzScore ?? 50,
-          adminNotes: c.adminNotes ?? null,
-          manualBuzzScore: c.manualBuzzScore ?? null,
-          isActive: true,
-        })),
-      })
-      contenders = await db.ballonDorContender.findMany({
-        where: { isActive: true },
-        orderBy: { ballonDorScore: 'desc' },
-        include: { _count: { select: { weeklySnapshots: true } } },
-      })
-    }
-
-    return NextResponse.json({ contenders })
+    const audit = await db.ballonDorEditorialAudit.findMany({
+      orderBy: { createdAt: 'desc' }, take: 30,
+      select: { contenderId: true, actor: true, action: true, createdAt: true },
+    })
+    return NextResponse.json({
+      contenders: contenders.map(({ sources, ...c }) => ({
+        ...c,
+        measuredScore: sources.some(s => s.content.trim() && s.extractedData !== '{}') && c.lastRecomputedAt > c.createdAt
+          ? c.ballonDorScore : null,
+      })),
+      audit, activeEditionYear: activeEditionYear(),
+    })
   } catch (err) {
     console.error('[ballon-dor/contenders] GET failed:', err)
     return NextResponse.json({ error: 'Failed to load contenders' }, { status: 500 })
@@ -66,50 +40,40 @@ export async function POST(request: NextRequest) {
   }
   try {
     const body = await request.json()
-    const { id, name, clubName, clubCode, nationCode, position, adminNotes, manualBuzzScore, verifiedMatchFact, reason, isActive } = body
+    const { id, name, clubName, clubCode, nationCode, position, adminNotes, manualBuzzScore, manualBuzzExpiresAt, editionYear, verifiedMatchFact, reason, isActive } = body
 
     if (!name || !clubName || !nationCode) {
       return NextResponse.json({ error: 'name, clubName, nationCode are required' }, { status: 400 })
     }
 
-    // FIX: If manualBuzzScore is provided, apply it to ballonDorScore too
-    const scoreToApply = manualBuzzScore !== null && manualBuzzScore !== undefined ? Number(manualBuzzScore) : undefined
-
-    let contender
-    if (id) {
-      contender = await db.ballonDorContender.update({
-        where: { id },
-        data: {
-          name,
-          clubName,
-          clubCode: clubCode || '',
-          nationCode,
-          position: position || 'ST',
-          adminNotes: adminNotes ?? null,
-          manualBuzzScore: manualBuzzScore ?? null,
-          ballonDorScore: scoreToApply, // <-- apply manual score to main score
-          verifiedMatchFact: verifiedMatchFact ?? '',
-          reason: reason ?? '',
-          isActive: isActive ?? true,
-        },
-      })
-    } else {
-      contender = await db.ballonDorContender.create({
-        data: {
-          name,
-          clubName,
-          clubCode: clubCode || '',
-          nationCode,
-          position: position || 'ST',
-          adminNotes: adminNotes ?? null,
-          manualBuzzScore: manualBuzzScore ?? null,
-          ballonDorScore: scoreToApply ?? 50,
-          verifiedMatchFact: verifiedMatchFact ?? '',
-          reason: reason ?? '',
-          isActive: isActive ?? true,
-        },
-      })
+    const score = manualBuzzScore === null || manualBuzzScore === undefined || manualBuzzScore === '' ? null : Number(manualBuzzScore)
+    const expiresAt = score === null ? null : new Date(manualBuzzExpiresAt)
+    const year = editionYear === null || editionYear === undefined || editionYear === '' ? null : Number(editionYear)
+    if (year !== null && (!Number.isInteger(year) || year < 2000 || year > 2199)) {
+      return NextResponse.json({ error: 'Edition year must be between 2000 and 2199' }, { status: 400 })
     }
+    if (score !== null && (!Number.isInteger(score) || score < 0 || score > 100 ||
+        !String(adminNotes ?? '').trim() || !Number.isFinite(expiresAt!.getTime()) || expiresAt! <= new Date())) {
+      return NextResponse.json({ error: 'Editorial priority requires a 0–100 integer, public reason, and future expiry' }, { status: 400 })
+    }
+    const data = {
+      name: String(name).trim(), clubName: String(clubName).trim(), clubCode: clubCode || '',
+      nationCode: String(nationCode).trim(), position: position || 'ST',
+      adminNotes: score === null ? null : String(adminNotes).trim(),
+      manualBuzzScore: score, manualBuzzExpiresAt: expiresAt, editionYear: year,
+      verifiedMatchFact: verifiedMatchFact ?? '', reason: reason ?? '', isActive: isActive ?? true,
+    }
+    const contender = await db.$transaction(async tx => {
+      const before = id ? await tx.ballonDorContender.findUniqueOrThrow({ where: { id } }) : null
+      const saved = id
+        ? await tx.ballonDorContender.update({ where: { id }, data })
+        : await tx.ballonDorContender.create({ data })
+      await tx.ballonDorEditorialAudit.create({ data: {
+        contenderId: saved.id, actor: 'admin', action: before ? 'update' : 'create',
+        beforeJson: before ? JSON.stringify(before) : null, afterJson: JSON.stringify(saved),
+      } })
+      return saved
+    })
 
     return NextResponse.json({ contender })
   } catch (err) {
@@ -126,7 +90,14 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'id query param is required' }, { status: 400 })
-    await db.ballonDorContender.update({ where: { id }, data: { isActive: false } })
+    await db.$transaction(async tx => {
+      const before = await tx.ballonDorContender.findUniqueOrThrow({ where: { id } })
+      const after = await tx.ballonDorContender.update({ where: { id }, data: { isActive: false } })
+      await tx.ballonDorEditorialAudit.create({ data: {
+        contenderId: id, actor: 'admin', action: 'deactivate',
+        beforeJson: JSON.stringify(before), afterJson: JSON.stringify(after),
+      } })
+    })
     return NextResponse.json({ ok: true })
   } catch (err) {
     console.error('[ballon-dor/contenders] DELETE failed:', err)

@@ -25,14 +25,14 @@ const TREND_THRESHOLD = 2 // points delta to trigger rising/falling
 
 export interface RecomputeResult {
   playerName: string
-  oldScore: number
+  oldScore: number | null
   newScore: number
-  delta: number
+  delta: number | null
   trend: string
   componentScores: {
-    stats: number
-    article: number
-    social: number
+    stats: number | null
+    article: number | null
+    social: number | null
   }
   sourceCounts: {
     stats: number
@@ -64,49 +64,31 @@ export async function recomputePlayer(
   })
 
   // Group by sourceType and compute averages
-  const statsSources = sources.filter((s) => s.sourceType === 'stats')
-  const articleSources = sources.filter((s) => s.sourceType === 'article')
-  const socialSources = sources.filter((s) => s.sourceType === 'social')
+  // Missing evidence remains unavailable. Average only components with
+  // successful, finite scores; do not add a neutral 50 to empty categories.
+  const usable = sources.filter(s => !s.analysisError && Number.isFinite(s.componentScore) && s.content.trim() && s.extractedData !== "{}")
+  if (usable.length === 0) return null
+  const statsSources = usable.filter(s => s.sourceType === 'stats')
+  const articleSources = usable.filter(s => s.sourceType === 'article')
+  const socialSources = usable.filter(s => s.sourceType === 'social')
+  const weighted = [
+    { rows: statsSources, weight: WEIGHTS.stats },
+    { rows: articleSources, weight: WEIGHTS.article },
+    { rows: socialSources, weight: WEIGHTS.social },
+  ].filter(group => group.rows.length > 0)
+  const availableWeight = weighted.reduce((sum, group) => sum + group.weight, 0)
+  const newScore = Math.round(weighted.reduce((sum, group) =>
+    sum + group.weight * group.rows.reduce((n, row) => n + row.componentScore, 0) / group.rows.length, 0
+  ) / availableWeight)
+  const statsScore = statsSources.length ? statsSources.reduce((n, row) => n + row.componentScore, 0) / statsSources.length : NaN
+  const articleScore = articleSources.length ? articleSources.reduce((n, row) => n + row.componentScore, 0) / articleSources.length : NaN
+  const socialScore = socialSources.length ? socialSources.reduce((n, row) => n + row.componentScore, 0) / socialSources.length : NaN
 
-  // ── No sources: preserve existing score (don't reset to 50) ───────────
-  // When a player has zero sources, their ballonDorScore stays at whatever
-  // was seeded from the hardcoded data. Only when sources exist do we
-  // recompute from the weighted average.
-  if (sources.length === 0) {
-    return {
-      playerName,
-      oldScore: contender.ballonDorScore,
-      newScore: contender.ballonDorScore,
-      delta: 0,
-      trend: contender.trend,
-      componentScores: {
-        stats: 50,
-        article: 50,
-        social: 50,
-      },
-      sourceCounts: {
-        stats: 0,
-        article: 0,
-        social: 0,
-      },
-    }
-  }
-
-  const statsScore = avg(statsSources.map((s) => s.componentScore), 50)
-  const articleScore = avg(articleSources.map((s) => s.componentScore), 50)
-  const socialScore = avg(socialSources.map((s) => s.componentScore), 50)
-
-  // Composite score (weighted)
-  const newScore = Math.round(
-    statsScore * WEIGHTS.stats +
-      articleScore * WEIGHTS.article +
-      socialScore * WEIGHTS.social,
-  )
-
-  // Trend calculation (compare to previous ballonDorScore)
-  const oldScore = contender.ballonDorScore
-  const delta = newScore - oldScore
-  const trend = delta >= TREND_THRESHOLD ? 'rising' : delta <= -TREND_THRESHOLD ? 'falling' : 'stable'
+  // The first stored score is a schema default, not a measured prior reading.
+  const hadMeasuredScore = contender.statsSourceCount + contender.articleSourceCount + contender.socialSourceCount > 0 && contender.lastRecomputedAt > contender.createdAt
+  const oldScore = hadMeasuredScore ? contender.ballonDorScore : null
+  const delta = oldScore === null ? null : newScore - oldScore
+  const trend = delta === null ? 'stable' : delta >= TREND_THRESHOLD ? 'rising' : delta <= -TREND_THRESHOLD ? 'falling' : 'stable'
 
   // Build the reason from the most recent stats source's keyFacts
   let reason = contender.reason
@@ -127,14 +109,14 @@ export async function recomputePlayer(
   await db.ballonDorContender.update({
     where: { name: playerName },
     data: {
-      previousScore: oldScore,
+      previousScore: oldScore ?? newScore,
       ballonDorScore: newScore,
       trend,
       reason,
       verifiedMatchFact,
-      statsScore,
-      articleScore,
-      socialScore,
+      statsScore: Number.isFinite(statsScore) ? statsScore : undefined,
+      articleScore: Number.isFinite(articleScore) ? articleScore : undefined,
+      socialScore: Number.isFinite(socialScore) ? socialScore : undefined,
       statsSourceCount: statsSources.length,
       articleSourceCount: articleSources.length,
       socialSourceCount: socialSources.length,
@@ -149,9 +131,9 @@ export async function recomputePlayer(
     delta,
     trend,
     componentScores: {
-      stats: statsScore,
-      article: articleScore,
-      social: socialScore,
+      stats: Number.isFinite(statsScore) ? statsScore : null,
+      article: Number.isFinite(articleScore) ? articleScore : null,
+      social: Number.isFinite(socialScore) ? socialScore : null,
     },
     sourceCounts: {
       stats: statsSources.length,
@@ -223,9 +205,9 @@ export async function seedFromHardcoded(
         verifiedMatchFact: c.verifiedMatchFact,
         // Component scores default to 50 (neutral) — will be updated
         // when admin starts pasting sources
-        statsScore: 50,
-        articleScore: 50,
-        socialScore: 50,
+        statsScore: 50, // legacy schema default; never published without a source.
+        articleScore: 50, // legacy schema default; never published without a source.
+        socialScore: 50, // legacy schema default; never published without a source.
       },
       update: force
         ? {
@@ -248,9 +230,3 @@ export async function seedFromHardcoded(
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function avg(values: number[], defaultVal: number): number {
-  if (values.length === 0) return defaultVal
-  const sum = values.reduce((a, b) => a + b, 0)
-  return Math.round(sum / values.length)
-}

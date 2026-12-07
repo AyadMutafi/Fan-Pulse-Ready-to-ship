@@ -75,11 +75,11 @@ export const BALLON_DOR_FRAMING = {
   title: "Ballon d'Or Race",
   subtitle: 'Who fans think should win — not a forecast of the actual award',
   tagline:
-    "The Ballon d'Or is decided by 100 journalists. This is what the other 8 billion fans think.",
+    'Fan Pulse community ranking based on sourced evidence; editorial adjustments are labelled.',
   disclaimer:
     "Fan-sentiment ranking. The actual Ballon d'Or is voted by journalists and national team captains/coaches. This reflects fan opinion, not the official vote.",
-  lastUpdated: '2026-07-22', // overridden by getBallonDorFraming() at runtime
-  ceremonyDate: 'October 2026',
+  lastUpdated: '', // API compatibility; public UI uses lastSuccessfulAt from the DB
+  ceremonyDate: '',
 } as const
 
 /**
@@ -91,21 +91,7 @@ export const BALLON_DOR_FRAMING = {
  * aggregation cycle, not the actual moment a fan voted.)
  */
 export function getBallonDorFraming(): typeof BALLON_DOR_FRAMING {
-  const now = new Date()
-  // Get the most recent Friday: days since Friday = (day + 2) % 7
-  // (Sunday=0, Monday=1, ..., Friday=5, Saturday=6)
-  const dayOfWeek = now.getUTCDay() // 0=Sun, 5=Fri
-  const daysSinceFriday = (dayOfWeek + 2) % 7
-  const lastFriday = new Date(now)
-  lastFriday.setUTCDate(now.getUTCDate() - daysSinceFriday)
-  lastFriday.setUTCHours(0, 0, 0, 0)
-  const yyyy = lastFriday.getUTCFullYear()
-  const mm = String(lastFriday.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(lastFriday.getUTCDate()).padStart(2, '0')
-  return {
-    ...BALLON_DOR_FRAMING,
-    lastUpdated: `${yyyy}-${mm}-${dd}`,
-  }
+  return BALLON_DOR_FRAMING
 }
 
 // ── Verified contender pool ──────────────────────────────────────────────────

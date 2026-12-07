@@ -47,6 +47,7 @@ interface Contender {
   clubName: string
   clubCode: string
   ballonDorScore: number
+  measuredScore: number | null
   previousScore: number
   trend: string // 'rising' | 'stable' | 'falling'
   reason: string
@@ -76,8 +77,8 @@ interface Source {
   content: string
   postedAt: string
   extractedData: string
-  componentScore: number
-  componentLabel: string
+  componentScore: number | null
+  componentLabel: string | null
   topQuote: string | null
   analysisError: string | null
   curatedAt: string
@@ -88,9 +89,9 @@ interface Source {
 interface RecomputeResult {
   playerName: string
   ok: boolean
-  oldScore?: number
+  oldScore?: number | null
   newScore?: number
-  delta?: number
+  delta?: number | null
   error?: string
 }
 
@@ -408,7 +409,7 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
         if (data.warning) {
           setSubmitResult({
             ok: true,
-            message: `Source stored for ${trimmedName} — score ${data.source?.componentScore ?? '?'}/100`,
+            message: `Source attempt stored for ${trimmedName} — awaiting successful extraction`,
             warning: data.warning,
           })
           showToast('Stored with warning \u2014 see details', 'error')
@@ -717,7 +718,6 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
                 <tbody>
                   {contenders.map((c, idx) => {
                     const rank = idx + 1
-                    const delta = Math.round(c.ballonDorScore - c.previousScore)
                     const trend = TREND_BADGE[c.trend] ?? TREND_BADGE.stable
                     const TrendIcon = trend.icon
                     const medalColor =
@@ -739,7 +739,7 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
                       >
                         <td className="py-2.5 px-2">
                           <span className={`font-black ${medalColor}`}>
-                            {rank}
+                            {c.measuredScore === null ? '—' : rank}
                           </span>
                         </td>
                         <td className="py-2.5 px-2">
@@ -753,26 +753,16 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
                         </td>
                         <td className="py-2.5 px-2 text-right">
                           <div className="font-black text-white tabular-nums">
-                            {Math.round(c.ballonDorScore)}
+                            {c.measuredScore === null ? 'Awaiting' : Math.round(c.measuredScore)}
                           </div>
-                          {delta !== 0 && (
-                            <div
-                              className={`text-[10px] font-bold tabular-nums ${
-                                delta > 0 ? 'text-emerald-400' : 'text-red-400'
-                              }`}
-                            >
-                              {delta > 0 ? '\u2191' : '\u2193'} {delta > 0 ? '+' : ''}
-                              {delta}
-                            </div>
-                          )}
                         </td>
                         <td className="py-2.5 px-2">
-                          <span
+                          {c.measuredScore === null ? <span className="text-white/40">Unavailable</span> : <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${trend.color}`}
                           >
                             <TrendIcon className="size-3" />
                             {trend.label}
-                          </span>
+                          </span>}
                         </td>
                         <td className="py-2.5 px-2 text-center">
                           <span className="inline-flex items-center gap-0.5 text-xs">
@@ -897,15 +887,15 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
                           <SourceIcon className="size-2.5" />
                           {src.sourceType}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/5 text-white/60">
+                        {src.componentScore === null ? <span className="text-[10px] text-white/40">Awaiting extraction</span> : <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/5 text-white/60">
                           {Math.round(src.componentScore)}/100
-                        </span>
+                        </span>}
                         {src.analysisError && (
                           <span
                             className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-400/10 text-yellow-300"
                             title={src.analysisError}
                           >
-                            ⚠ partial
+                            ⚠ failed
                           </span>
                         )}
                       </div>
@@ -919,7 +909,7 @@ function BallonDorDashboard({ onLogout }: { onLogout: () => void }) {
                       <div className="flex items-center gap-2 flex-wrap text-[10px] text-white/40">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-2.5" />
-                          {formatRelative(src.postedAt)}
+                          Captured {formatRelative(src.postedAt)}
                         </span>
                         {src.author && (
                           <span className="inline-flex items-center gap-1">

@@ -698,14 +698,14 @@ function HealthTab() {
 }
 
 function BallonDorTab({ password }: { password: string }) {
-  const [tab, setTab] = useState<'weekly' | 'overall' | 'manage'>('weekly')
+  const [tab, setTab] = useState<'overall' | 'manage'>('overall')
   const [contenders, setContenders] = useState<any[]>([])
-  const [weekly, setWeekly] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editForm, setEditForm] = useState<any>({})
+  const [activeEdition, setActiveEdition] = useState<number | null>(null)
+  const [audit, setAudit] = useState<Array<{ contenderId: string; actor: string; action: string; createdAt: string }>>([])
 
   const loadContenders = async () => {
     setLoading(true)
@@ -719,34 +719,13 @@ function BallonDorTab({ password }: { password: string }) {
         setError(data.error || `HTTP ${res.status}`)
       } else {
         setContenders(data.contenders || [])
+        setActiveEdition(data.activeEditionYear ?? null)
+        setAudit(data.audit || [])
       }
     } catch (err) {
       setError(String(err))
     } finally {
       setLoading(false)
-    }
-  }
-
-  const refreshTrending = async () => {
-    setRefreshing(true)
-    setError('')
-    setWeekly([])
-    try {
-      const res = await fetch('/api/ballon-dor/refresh-trending', {
-        method: 'POST',
-        headers: { 'x-admin-password': password },
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error || `HTTP ${res.status}`)
-      } else {
-        setWeekly(data.trending || [])
-        await loadContenders()
-      }
-    } catch (err) {
-      setError(String(err))
-    } finally {
-      setRefreshing(false)
     }
   }
 
@@ -774,7 +753,9 @@ function BallonDorTab({ password }: { password: string }) {
           nationCode: editForm.nationCode,
           position: editForm.position,
           adminNotes: editForm.adminNotes,
-          manualBuzzScore: editForm.manualBuzzScore ? Number(editForm.manualBuzzScore) : null,
+          manualBuzzScore: editForm.manualBuzzScore === '' ? null : editForm.manualBuzzScore,
+          manualBuzzExpiresAt: editForm.manualBuzzExpiresAt ? new Date(editForm.manualBuzzExpiresAt).toISOString() : null,
+          editionYear: editForm.editionYear || null,
           verifiedMatchFact: editForm.verifiedMatchFact,
           reason: editForm.reason,
         }),
@@ -796,10 +777,11 @@ function BallonDorTab({ password }: { password: string }) {
   const overall = contenders
     .map((c) => ({
       name: c.name, club: c.clubName, nation: c.nationCode, position: c.position,
-      score: c.ballonDorScore, trend: c.trend, manualBuzz: c.manualBuzzScore,
+      score: c.measuredScore, trend: c.trend,
+      manualBuzz: c.manualBuzzExpiresAt && new Date(c.manualBuzzExpiresAt).getTime() > Date.now() ? c.manualBuzzScore : null,
       adminNotes: c.adminNotes, snapshotCount: c._count?.weeklySnapshots || 0,
     }))
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
 
   return (
     <Card>
@@ -808,62 +790,19 @@ function BallonDorTab({ password }: { password: string }) {
           <Trophy className="h-5 w-5" />
           Ballon d&rsquo;Or Management
         </CardTitle>
-        <CardDescription>Weekly buzz + overall ranking + contender management</CardDescription>
+        <CardDescription>Sourced ranking and time-limited editorial priority</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Active edition: {activeEdition ?? 'unconfigured'} · Set BALLON_DOR_ACTIVE_EDITION in deployment and assign reviewed contenders to that year. Unassigned contenders stay unpublished.
+        </p>
         <div className="flex gap-2 border-b pb-2">
-          <Button size="sm" variant={tab === 'weekly' ? 'default' : 'ghost'} onClick={() => setTab('weekly')}>Weekly Buzz</Button>
           <Button size="sm" variant={tab === 'overall' ? 'default' : 'ghost'} onClick={() => setTab('overall')}>Overall Buzz</Button>
           <Button size="sm" variant={tab === 'manage' ? 'default' : 'ghost'} onClick={() => setTab('manage')}>Manage Contenders</Button>
         </div>
 
         {error && (
           <div className="p-3 rounded bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-sm">{error}</div>
-        )}
-
-        {tab === 'weekly' && (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Searches the web for each contender&rsquo;s current buzz, saves a weekly snapshot, and ranks them. Takes 2-3 minutes.
-            </p>
-            <Button onClick={refreshTrending} disabled={refreshing} className="w-full">
-              {refreshing ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Searching web for all contenders...</>
-              ) : (
-                <><Zap className="h-4 w-4 mr-2" />Refresh Weekly Buzz</>
-              )}
-            </Button>
-            {weekly.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="font-semibold text-sm">This Week&rsquo;s Ranking (live):</h4>
-                <div className="space-y-2 max-h-96 overflow-y-auto">
-                  {weekly.map((p: any, i: number) => (
-                    <div key={i} className="p-3 rounded border bg-white dark:bg-gray-900">
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="font-medium text-sm">#{i + 1} {p.name}</div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={p.finalBuzzScore >= 70 ? 'default' : p.finalBuzzScore >= 50 ? 'secondary' : 'destructive'}>{p.finalBuzzScore}</Badge>
-                          <Badge variant="outline">{p.trend}</Badge>
-                          {p.scoreSource === 'admin-override' && <Badge variant="secondary">admin</Badge>}
-                        </div>
-                      </div>
-                      <div className="text-xs text-muted-foreground">{p.club} · {p.nation} · {p.position}</div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Mentions: {p.mentionCount} · 👍 {p.positiveMentions} · 👎 {p.negativeMentions}
-                        {p.scoreSource === 'admin-override' && <span className="ml-2 text-orange-500">(live was {p.liveBuzzScore})</span>}
-                      </div>
-                      {p.adminNotes && (
-                        <div className="text-xs mt-1 p-2 rounded bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400">📝 {p.adminNotes}</div>
-                      )}
-                      {p.topSnippet && (
-                        <div className="text-xs mt-2 p-2 rounded bg-gray-50 dark:bg-gray-800 italic">&ldquo;{p.topSnippet}&rdquo;</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
         )}
 
         {tab === 'overall' && (
@@ -885,7 +824,7 @@ function BallonDorTab({ password }: { password: string }) {
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <div className="font-medium text-sm">#{i + 1} {p.name}</div>
                       <div className="flex items-center gap-2">
-                        <Badge variant={p.score >= 70 ? 'default' : p.score >= 50 ? 'secondary' : 'destructive'}>{Math.round(p.score)}</Badge>
+                        {p.score === null ? <Badge variant="outline">Awaiting sourced evidence</Badge> : <Badge variant={p.score >= 70 ? 'default' : p.score >= 50 ? 'secondary' : 'destructive'}>{Math.round(p.score)}</Badge>}
                         <Badge variant="outline">{p.trend}</Badge>
                         {p.manualBuzz !== null && p.manualBuzz !== undefined && <Badge variant="secondary">admin: {p.manualBuzz}</Badge>}
                       </div>
@@ -903,7 +842,7 @@ function BallonDorTab({ password }: { password: string }) {
 
         {tab === 'manage' && (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Edit contender info (fix clubs, add notes, set manual buzz overrides).</p>
+            <p className="text-sm text-muted-foreground">Set award edition and a temporary editorial ordering with a public reason. Evidence scores are read-only.</p>
             {loading ? (
               <div className="flex items-center justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
             ) : (
@@ -918,9 +857,11 @@ function BallonDorTab({ password }: { password: string }) {
                           <Input placeholder="Club Code" value={editForm.clubCode || ''} onChange={(e) => setEditForm({ ...editForm, clubCode: e.target.value })} />
                           <Input placeholder="Nation" value={editForm.nationCode || ''} onChange={(e) => setEditForm({ ...editForm, nationCode: e.target.value })} />
                           <Input placeholder="Position" value={editForm.position || ''} onChange={(e) => setEditForm({ ...editForm, position: e.target.value })} />
-                          <Input placeholder="Manual Buzz (0-99)" type="number" value={editForm.manualBuzzScore ?? ''} onChange={(e) => setEditForm({ ...editForm, manualBuzzScore: e.target.value })} />
+                          <Input placeholder="Edition year (e.g. 2027)" type="number" value={editForm.editionYear ?? ''} onChange={(e) => setEditForm({ ...editForm, editionYear: e.target.value })} />
+                          <Input placeholder="Editorial priority (0-100)" type="number" value={editForm.manualBuzzScore ?? ''} onChange={(e) => setEditForm({ ...editForm, manualBuzzScore: e.target.value })} />
+                          <Input aria-label="Editorial priority expires at (local time)" type="datetime-local" value={editForm.manualBuzzExpiresAt ? new Date(new Date(editForm.manualBuzzExpiresAt).getTime() - new Date(editForm.manualBuzzExpiresAt).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : ''} onChange={(e) => setEditForm({ ...editForm, manualBuzzExpiresAt: e.target.value })} />
                         </div>
-                        <Textarea placeholder="Admin notes (e.g. 'Bad season at Liverpool')" value={editForm.adminNotes || ''} onChange={(e) => setEditForm({ ...editForm, adminNotes: e.target.value })} rows={2} />
+                        <Textarea placeholder="Public reason for editorial adjustment" value={editForm.adminNotes || ''} onChange={(e) => setEditForm({ ...editForm, adminNotes: e.target.value })} rows={2} />
                         <Textarea placeholder="Verified match fact" value={editForm.verifiedMatchFact || ''} onChange={(e) => setEditForm({ ...editForm, verifiedMatchFact: e.target.value })} rows={2} />
                         <div className="flex gap-2">
                           <Button size="sm" onClick={saveEdit} disabled={loading}>Save</Button>
@@ -934,8 +875,8 @@ function BallonDorTab({ password }: { password: string }) {
                             {c.name} <span className="text-muted-foreground">· {c.clubName} · {c.nationCode}</span>
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
-                            Score: {Math.round(c.ballonDorScore)} · Trend: {c.trend}
-                            {c.manualBuzzScore !== null && c.manualBuzzScore !== undefined && <span className="ml-2 text-orange-500">manual: {c.manualBuzzScore}</span>}
+                            Score: {c.measuredScore === null ? 'Awaiting sourced evidence' : Math.round(c.measuredScore)} · Edition: {c.editionYear ?? 'unassigned'}
+                            {c.manualBuzzScore !== null && c.manualBuzzExpiresAt && new Date(c.manualBuzzExpiresAt).getTime() > Date.now() && <span className="ml-2 text-orange-500">editorial priority: {c.manualBuzzScore} until {new Date(c.manualBuzzExpiresAt).toLocaleString()}</span>}
                           </div>
                           {c.adminNotes && <div className="text-xs mt-1 text-orange-600 dark:text-orange-400">📝 {c.adminNotes}</div>}
                         </div>
@@ -946,6 +887,10 @@ function BallonDorTab({ password }: { password: string }) {
                 ))}
               </div>
             )}
+            <div className="text-xs text-muted-foreground space-y-1">
+              <p className="font-medium">Recent editorial audit</p>
+              {audit.length ? audit.map((a, i) => <p key={`${a.contenderId}-${a.createdAt}-${i}`}>{new Date(a.createdAt).toLocaleString()} · {a.actor} {a.action} · {contenders.find(c => c.id === a.contenderId)?.name ?? a.contenderId}</p>) : <p>No editorial changes recorded.</p>}
+            </div>
           </div>
         )}
       </CardContent>

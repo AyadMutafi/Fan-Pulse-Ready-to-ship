@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
         },
       })
       return NextResponse.json({
-        source,
+        source: { ...source, componentScore: null, componentLabel: null },
         warning: `Page reader failed: ${pageResult.error}`,
         recompute: null,
       })
@@ -210,7 +210,7 @@ export async function POST(request: NextRequest) {
     const recompute = await recomputePlayer(db, playerName)
 
     return NextResponse.json({
-      source,
+      source: extraction.analysisError ? { ...source, componentScore: null, componentLabel: null } : source,
       recompute,
     })
   } catch (err) {
@@ -256,5 +256,10 @@ export async function GET(request: NextRequest) {
     take: limit,
   })
 
-  return NextResponse.json({ sources, count: sources.length })
+  return NextResponse.json({
+    sources: sources.map(source => source.analysisError
+      ? { ...source, componentScore: null, componentLabel: null }
+      : source),
+    count: sources.length,
+  })
 }

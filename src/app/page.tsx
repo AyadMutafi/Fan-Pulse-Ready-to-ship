@@ -175,6 +175,9 @@ interface BallonDorData {
     lastUpdated: string
     ceremonyDate: string
   }
+  lastSuccessfulAt: string | null
+  editorialAdjustments: Record<string, { score: number; reason: string; expiresAt: string }>
+  editionYear?: number | null
 }
 interface TransferTweet {
   author: string
@@ -185,41 +188,6 @@ interface TransferTweet {
   postedAt: string | null
   sentimentScore: number
   sentimentLabel: 'positive' | 'neutral' | 'negative'
-}
-
-// ── Transfer Saga summary (from /api/transfers) ──────────────────────────────
-// Used for the "Latest Transfer Tweets" section which now shows top transfer
-// sagas (with fan breakdown: excitedPct / skepticalPct / dreadingPct) instead
-// of raw tweets. Sagas are richer — they aggregate Tier 1 journalist posts +
-// fan sentiment into a single "buzz" card with a curiosity-gap reveal.
-interface TransferSagaSummary {
-  id: string
-  playerName: string
-  playerNationCode: string
-  fromClubCode: string
-  fromClubName: string
-  toClubCode: string
-  toClubName: string
-  status: string
-  feeReported: string
-  tier1Count: number
-  fanReadLikelihood: number
-  buzzVolume: number
-  buzzTrend: string
-  excitedPct: number
-  skepticalPct: number
-  dreadingPct: number
-  avgSentiment: number
-  firstReportedAt: string
-  lastUpdatedAt: string
-  topSources: {
-    journalistName: string
-    journalistHandle: string
-    outlet: string
-    url: string | null
-    headline: string
-    reportedAt: string
-  }[]
 }
 
 // ── EPL Fixtures (upcoming EPL games, FotMob-style) ──────────────────────────
@@ -326,6 +294,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
   const [ballonDor, setBallonDor] = useState<BallonDorData | null>(null)
   const [ballonDorLoading, setBallonDorLoading] = useState(true)
   const [showAllBallonDor, setShowAllBallonDor] = useState(false)
+  const [showMoreHome, setShowMoreHome] = useState(false)
   const [transferTweets, setTransferTweets] = useState<TransferTweet[]>([])
   const [tweetsLoading, setTweetsLoading] = useState(true)
 
@@ -618,10 +587,10 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
   const ballonDorVisible = ballonDor
     ? showAllBallonDor
       ? ballonDor.contenders
-      : ballonDor.contenders.slice(0, 8)
+      : ballonDor.contenders.slice(0, 3)
     : []
   const ballonDorHiddenCount = ballonDor
-    ? Math.max(0, ballonDor.contenders.length - 8)
+    ? Math.max(0, ballonDor.contenders.length - 3)
     : 0
 
   // ── Curiosity gap: toggle fan-breakdown reveal on a saga card ──
@@ -713,6 +682,14 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
 
   return (
     <div className="space-y-8">
+      <section className="rounded-3xl bg-[#073e2d] px-6 py-8 text-white sm:px-10 sm:py-10">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Fan Pulse · Feel the Game</p>
+        <h1 className="mt-3 max-w-xl text-3xl font-black leading-tight sm:text-5xl">Football is better when fans have a say.</h1>
+        <p className="mt-3 max-w-lg text-sm text-emerald-50/80">Vote for your club, explore this week’s matches, and see what the evidence says.</p>
+        <button type="button" onClick={() => document.getElementById('home-fan-mood')?.scrollIntoView({ behavior: 'smooth' })}
+          className="mt-6 min-h-11 rounded-xl bg-white px-5 font-bold text-[#073e2d] focus-visible:ring-2 focus-visible:ring-emerald-300">Vote for your club →</button>
+      </section>
+
       {/* ════════════════════════════════════════════════════════════════════
           POSITION 0 — PULSE STORIES (Story Mode)
           Horizontal row of circular story thumbnails. Tap to open the
@@ -720,7 +697,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           This is the retention feature — the first thing Gen Z users see.
           Positioned ABOVE the hero narrative and Match Sentiments.
           ════════════════════════════════════════════════════════════════════ */}
-      {stories.length > 0 && (
+      {showMoreHome && stories.length > 0 && (
         <StoryCircle
           stories={stories}
           viewedIds={viewedIds}
@@ -735,7 +712,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           credibility labels. Each card has voting buttons (👍/😐/👎).
           Uses the new design: pitch green accents, emojis as primary visual.
           ════════════════════════════════════════════════════════════════════ */}
-      {transferSagas.length > 0 && (
+      {transferSagas.some(saga => (saga.voteCounts?.total ?? 0) > 0) && (
         <section>
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -762,7 +739,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
 
           {/* Transfer cards — horizontal scroll on mobile, grid on desktop */}
           <div className="flex gap-3 overflow-x-auto scrollbar-thin pb-2 md:grid md:grid-cols-2 md:overflow-visible md:snap-none snap-x snap-mandatory">
-            {transferSagas.slice(0, 4).map((saga) => (
+            {transferSagas.filter(saga => (saga.voteCounts?.total ?? 0) > 0).slice(0, 2).map((saga) => (
               <div key={saga.id} className="snap-start shrink-0 w-[280px] md:w-auto">
                 <TransferPulseCard
                   saga={saga}
@@ -1024,7 +1001,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
           existing Fan Vote API with EPL club codes (ARS, CHE, LIV, etc.).
           Honest empty state when no EPL votes exist yet.
           ════════════════════════════════════════════════════════════════════ */}
-      <section>
+      <section id="home-fan-mood">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#666] dark:text-[#CCCCCC]">
@@ -1137,6 +1114,146 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
         </Card>
       </section>
 
+      {/* ════════════════════════════════════════════════════════════════════
+          POSITION 5 — BALLON D'OR RACE (full width)
+          Moved to the bottom + made full-width (was previously side-by-side
+          with the transfer tweets in a lg:grid-cols-2).
+          ════════════════════════════════════════════════════════════════════ */}
+      <section>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-[#F59E0B]/15">
+            <Trophy className="size-4 text-[#F59E0B]" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white">
+              {ballonDor?.editionYear ? `Ballon d’Or ${ballonDor.editionYear} Race` : (ballonDor?.framing.title ?? "Ballon d'Or Race")}
+            </h2>
+            <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
+              {ballonDor?.framing.subtitle ?? 'Who fans think should win — not a forecast of the actual award'}
+            </p>
+          </div>
+          <Button
+            onClick={onOpenTournamentRetro}
+            variant="outline"
+            size="sm"
+            className="ml-auto gap-1.5 text-[11px] h-auto min-h-7 whitespace-normal"
+          >
+            <Trophy className="size-3.5 shrink-0" />
+            Team of the Tournament
+          </Button>
+          {/* Card Collection button — opens the gamification modal */}
+          <Button
+            onClick={onOpenCardCollection}
+            variant="outline"
+            size="sm"
+            className="gap-1.5 border-[#6C2BD9]/20 text-[#6C2BD9] dark:text-[#8B5CF6] dark:border-[#8B5CF6]/20 hover:bg-[#6C2BD9]/5 dark:hover:bg-[#8B5CF6]/10 text-[11px] h-7"
+          >
+            <Sparkles className="size-3.5" />
+            Cards
+          </Button>
+        </div>
+
+        <Card className="glass-card glass-hover border-[#E0E0E0]/50 dark:border-white/5">
+          <CardContent className="p-4">
+            {/* Movement highlights */}
+            {ballonDor && (ballonDor.movers.biggestRiser || ballonDor.movers.biggestFaller) && (
+              <div className="mb-3 flex flex-wrap gap-2 text-[10px] font-semibold">
+                {ballonDor.movers.biggestRiser && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/10 px-2 py-1 text-[#10B981]">
+                    📈 Biggest riser: {ballonDor.movers.biggestRiser.name} ↑
+                  </span>
+                )}
+                {ballonDor.movers.biggestFaller && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444]/10 px-2 py-1 text-[#EF4444]">
+                    📉 Biggest faller: {ballonDor.movers.biggestFaller.name} ↓
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Ranked cards — #1 hero + compact cards grid */}
+            {ballonDorLoading ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="h-10 rounded-lg bg-[#F8F9FA] dark:bg-[#2D2D2D] skeleton-shimmer" />
+                ))}
+              </div>
+            ) : ballonDorVisible.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
+                Awaiting sourced evidence for this race.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {/* #1 hero card — displayed prominently */}
+                {ballonDorVisible[0] && (
+                  <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <PlayerCard data={ballonDorToCardData(ballonDorVisible[0])} size="full" onView={markCardSeen} />
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="brutalist-number text-2xl font-black text-[#F59E0B]">#{1}</span>
+                        <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">contender</span>
+                      </div>
+                      <p className="text-xs text-[#666] dark:text-[#CCCCCC] leading-relaxed line-clamp-3">
+                        {ballonDor?.editorialAdjustments[ballonDorVisible[0].name] ? `Editor-adjusted: ${ballonDor?.editorialAdjustments[ballonDorVisible[0].name]?.reason}` : ballonDorVisible[0].reason}
+                      </p>
+                      <p className="text-[10px] italic text-[#6B7280] dark:text-gray-400 line-clamp-2">
+                        {ballonDorVisible[0].verifiedMatchFact}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* #2-N compact cards grid */}
+                {ballonDorVisible.length > 1 && (
+                  <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 place-items-center pt-2 border-t border-[#E0E0E0]/50 dark:border-white/5">
+                    {ballonDorVisible.slice(1).map((c, i) => (
+                      <motion.div
+                        key={c.name}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: i * 0.04 }}
+                        className="flex flex-col items-center gap-1"
+                      >
+                        <span className="text-[10px] font-black text-[#F59E0B]">#{i + 2}</span>
+                        <PlayerCard data={ballonDorToCardData(c)} size="compact" onView={markCardSeen} />
+                        {ballonDor?.editorialAdjustments[c.name] && <span className="text-[10px] text-amber-700">Editor-adjusted: {ballonDor.editorialAdjustments[c.name].reason}</span>}
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+
+                {/* See full rankings toggle */}
+                {ballonDorHiddenCount > 0 && (
+                  <button
+                    onClick={() => setShowAllBallonDor(!showAllBallonDor)}
+                    className="w-full rounded-lg border border-[#E0E0E0]/50 dark:border-white/10 py-1.5 text-[10px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6] hover:bg-[#6C2BD9]/5 dark:hover:bg-[#8B5CF6]/10 transition-colors focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
+                  >
+                    {showAllBallonDor ? '▲ Show top 3' : `▼ See full rankings (+${ballonDorHiddenCount} more)`}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Tagline footer */}
+            {ballonDor && (
+              <div className="mt-3 border-t border-[#E0E0E0]/50 dark:border-white/5 pt-3">
+                <p className="text-[11px] italic text-[#666] dark:text-[#CCCCCC]">
+                  {ballonDor.framing.tagline}
+                </p>
+                <p className="mt-1 text-[11px] text-[#6B7280] dark:text-gray-400">
+                  {ballonDor.lastSuccessfulAt ? `Latest sourced computation ${new Date(ballonDor.lastSuccessfulAt).toLocaleDateString()}` : 'Awaiting a successful evidence refresh'}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <button type="button" onClick={() => setShowMoreHome(value => !value)}
+        className="w-full min-h-11 rounded-xl border border-[#00A862]/30 px-4 font-semibold text-[#00A862]">
+        {showMoreHome ? 'Show less' : 'Explore match reactions and transfer details'}
+      </button>
+      {showMoreHome && <div className="space-y-8">
       {/* ════════════════════════════════════════════════════════════════════
           POSITION 3 — RECENT MATCH SENTIMENTS
           Horizontal scrollable row of match cards (mobile) / grid (desktop).
@@ -1432,139 +1549,7 @@ function HomeTab({ stories, viewedIds, onOpenStories, onOpenCardCollection, onOp
         </Card>
       </section>
 
-      {/* ════════════════════════════════════════════════════════════════════
-          POSITION 5 — BALLON D'OR RACE (full width)
-          Moved to the bottom + made full-width (was previously side-by-side
-          with the transfer tweets in a lg:grid-cols-2).
-          ════════════════════════════════════════════════════════════════════ */}
-      <section>
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-[#F59E0B]/15">
-            <Trophy className="size-4 text-[#F59E0B]" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold tracking-tight text-[#1A1A1A] dark:text-white">
-              {ballonDor?.framing.title ?? "Ballon d'Or Race"}
-            </h2>
-            <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-              {ballonDor?.framing.subtitle ?? 'Who fans think should win — not a forecast of the actual award'}
-            </p>
-          </div>
-          <Button
-            onClick={onOpenTournamentRetro}
-            variant="outline"
-            size="sm"
-            className="ml-auto gap-1.5 text-[11px] h-auto min-h-7 whitespace-normal"
-          >
-            <Trophy className="size-3.5 shrink-0" />
-            Team of the Tournament
-          </Button>
-          {/* Card Collection button — opens the gamification modal */}
-          <Button
-            onClick={onOpenCardCollection}
-            variant="outline"
-            size="sm"
-            className="gap-1.5 border-[#6C2BD9]/20 text-[#6C2BD9] dark:text-[#8B5CF6] dark:border-[#8B5CF6]/20 hover:bg-[#6C2BD9]/5 dark:hover:bg-[#8B5CF6]/10 text-[11px] h-7"
-          >
-            <Sparkles className="size-3.5" />
-            Cards
-          </Button>
-        </div>
-
-        <Card className="glass-card glass-hover border-[#E0E0E0]/50 dark:border-white/5">
-          <CardContent className="p-4">
-            {/* Movement highlights */}
-            {ballonDor && (ballonDor.movers.biggestRiser || ballonDor.movers.biggestFaller) && (
-              <div className="mb-3 flex flex-wrap gap-2 text-[10px] font-semibold">
-                {ballonDor.movers.biggestRiser && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#10B981]/10 px-2 py-1 text-[#10B981]">
-                    📈 Biggest riser: {ballonDor.movers.biggestRiser.name} ↑
-                  </span>
-                )}
-                {ballonDor.movers.biggestFaller && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EF4444]/10 px-2 py-1 text-[#EF4444]">
-                    📉 Biggest faller: {ballonDor.movers.biggestFaller.name} ↓
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Ranked cards — #1 hero + compact cards grid */}
-            {ballonDorLoading ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="h-10 rounded-lg bg-[#F8F9FA] dark:bg-[#2D2D2D] skeleton-shimmer" />
-                ))}
-              </div>
-            ) : ballonDorVisible.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#666] dark:text-[#CCCCCC]">
-                Ballon d'Or Race loading — 12 contenders with verified Pulse Scores.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {/* #1 hero card — displayed prominently */}
-                {ballonDorVisible[0] && (
-                  <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-4">
-                    <PlayerCard data={ballonDorToCardData(ballonDorVisible[0])} size="full" onView={markCardSeen} />
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <span className="brutalist-number text-2xl font-black text-[#F59E0B]">#{1}</span>
-                        <span className="text-xs font-bold text-[#666] dark:text-[#CCCCCC]">contender</span>
-                      </div>
-                      <p className="text-xs text-[#666] dark:text-[#CCCCCC] leading-relaxed line-clamp-3">
-                        {ballonDorVisible[0].reason}
-                      </p>
-                      <p className="text-[10px] italic text-[#6B7280] dark:text-gray-400 line-clamp-2">
-                        {ballonDorVisible[0].verifiedMatchFact}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* #2-N compact cards grid */}
-                {ballonDorVisible.length > 1 && (
-                  <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 place-items-center pt-2 border-t border-[#E0E0E0]/50 dark:border-white/5">
-                    {ballonDorVisible.slice(1).map((c, i) => (
-                      <motion.div
-                        key={c.name}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.25, delay: i * 0.04 }}
-                        className="flex flex-col items-center gap-1"
-                      >
-                        <span className="text-[10px] font-black text-[#F59E0B]">#{i + 2}</span>
-                        <PlayerCard data={ballonDorToCardData(c)} size="compact" onView={markCardSeen} />
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-
-                {/* See full rankings toggle */}
-                {ballonDorHiddenCount > 0 && (
-                  <button
-                    onClick={() => setShowAllBallonDor(!showAllBallonDor)}
-                    className="w-full rounded-lg border border-[#E0E0E0]/50 dark:border-white/10 py-1.5 text-[10px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6] hover:bg-[#6C2BD9]/5 dark:hover:bg-[#8B5CF6]/10 transition-colors focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
-                  >
-                    {showAllBallonDor ? '▲ Show top 8' : `▼ See full rankings (+${ballonDorHiddenCount} more)`}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Tagline footer */}
-            {ballonDor && (
-              <div className="mt-3 border-t border-[#E0E0E0]/50 dark:border-white/5 pt-3">
-                <p className="text-[11px] italic text-[#666] dark:text-[#CCCCCC]">
-                  {ballonDor.framing.tagline}
-                </p>
-                <p className="mt-1 text-[11px] text-[#6B7280] dark:text-gray-400">
-                  Updated {ballonDor.framing.lastUpdated} · Ceremony in {ballonDor.framing.ceremonyDate}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+      </div>}
 
       {/* Vote popup */}
       <AnimatePresence>

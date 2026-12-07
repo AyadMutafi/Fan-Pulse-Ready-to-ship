@@ -26,15 +26,16 @@ export async function GET(request: NextRequest) {
     where: includeInactive ? {} : { isActive: true },
     orderBy: { ballonDorScore: 'desc' },
     include: {
-      _count: {
-        select: { sources: true },
-      },
+      _count: { select: { sources: true } },
+      sources: { where: { isActive: true, analysisError: null }, select: { content: true, extractedData: true } },
     },
   })
 
   return NextResponse.json({
-    contenders: contenders.map((c) => ({
+    contenders: contenders.map(({ sources, ...c }) => ({
       ...c,
+      measuredScore: sources.some(s => s.content.trim() && s.extractedData !== '{}') && c.lastRecomputedAt > c.createdAt
+        ? c.ballonDorScore : null,
       totalSources: c._count.sources,
       _count: undefined,
     })),
