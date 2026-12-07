@@ -9,6 +9,7 @@ export type RaceSignal = 'PERFORMANCE_OPINION' | 'AWARD_CAMPAIGN' | 'OFF_TOPIC' 
 export interface RacePost {
   source: string
   postId: string
+  authorPlatform: string // Identity namespace; independent of embedding storage source.
   authorId: string | null // Verified platform-native ID, not a display name.
   playerId: string
   weekStart: string // UTC Monday of the verified fixture kickoff, not post time.
@@ -74,7 +75,7 @@ function parseVector(value: string, dimensions: number): number[] | null {
 }
 function validPost(post: RacePost): boolean {
   const week = Date.parse(post.weekStart)
-  return [post.source, post.postId, post.authorId, post.playerId, post.fixtureId].every(present) &&
+  return [post.source, post.postId, post.authorPlatform, post.authorId, post.playerId, post.fixtureId].every(present) &&
     Number.isFinite(Date.parse(post.postedAt)) && Number.isFinite(week) &&
     new Date(week).toISOString() === post.weekStart && new Date(week).getUTCDay() === 1 &&
     week % (24 * HOUR) === 0
@@ -108,7 +109,7 @@ export function filterRacePosts(
   const conflicts = new Set<string>()
   for (const post of posts) {
     const id = key(post.source, post.postId, post.playerId)
-    const fingerprint = key(post.authorId ?? '', post.weekStart, post.fixtureId, post.postedAt, post.signal ?? '')
+    const fingerprint = key(post.authorPlatform, post.authorId ?? '', post.weekStart, post.fixtureId, post.postedAt, post.signal ?? '')
     if (identities.has(id) && identities.get(id) !== fingerprint) conflicts.add(id)
     identities.set(id, fingerprint)
   }
@@ -150,7 +151,7 @@ export function filterRacePosts(
       continue
     }
     candidates.push({ post, vector }); representatives.set(scope, candidates)
-    const author = key(post.source, post.authorId!, post.playerId, post.weekStart)
+    const author = key(post.authorPlatform, post.authorId!, post.playerId, post.weekStart)
     const count = authorCounts.get(author) ?? 0
     if (count >= cap) { excluded.push({ post, reason: 'AUTHOR_CAP' }); continue }
     authorCounts.set(author, count + 1)

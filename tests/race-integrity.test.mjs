@@ -16,7 +16,7 @@ execFileSync(process.execPath, [loadCompiled.resolve('typescript/bin/tsc'), '--s
 const { cosineSimilarity, filterRacePosts, assessRaceVelocity } = loadCompiled(join(output, 'race-integrity.js'))
 after(() => rmSync(output, { recursive: true, force: true }))
 const options = { embeddingModel: 'fixture-model-v1', embeddingDimensions: 8 }
-const post = (id, patch = {}) => ({ source: 'x', postId: String(id), authorId: `author-${id}`, playerId: 'player-a',
+const post = (id, patch = {}) => ({ source: 'x', postId: String(id), authorPlatform: 'x', authorId: `author-${id}`, playerId: 'player-a',
   fixtureId: 'fixture-a', weekStart: '2026-12-07T00:00:00.000Z', postedAt: `2026-12-07T01:00:0${id % 10}.000Z`,
   signal: 'PERFORMANCE_OPINION', ...patch })
 const embedding = (p, dimension = Number(p.postId) % 8, patch = {}) => ({ source: p.source, postId: p.postId,
@@ -70,8 +70,14 @@ test('same source post can carry separate target decisions', () => {
   assert.equal(run([p, other], [embedding(p)]).retained.length, 2)
 })
 test('platform-scoped author IDs do not merge people across platforms', () => {
-  const posts = [1, 2, 3, 4].map(i => post(i, { source: i === 4 ? 'reddit' : 'x', authorId: 'same-id' }))
+  const posts = [1, 2, 3, 4].map(i => post(i, { source: i === 4 ? 'reddit' : 'x', authorPlatform: i === 4 ? 'reddit' : 'x', authorId: 'same-id' }))
   assert.equal(run(posts).retained.length, 4)
+})
+test('one platform author cannot evade cap across embedding storage sources', () => {
+  const posts = [1, 2, 3, 4].map(i => post(i, { source: i === 4 ? 'curated' : 'feed', authorId: 'same-author' }))
+  const result = run(posts)
+  assert.equal(result.retained.length, 3)
+  assert.equal(result.excluded[0].reason, 'AUTHOR_CAP')
 })
 test('campaign, off-topic and noise cannot consume cap or become performance evidence', () => {
   const posts = [post(1, { signal: 'AWARD_CAMPAIGN' }), post(2, { signal: 'OFF_TOPIC' }), post(3, { signal: 'NOISE' }), post(4)]
