@@ -1,17 +1,45 @@
 /**
  * Verify xAI authentication, sentiment scoring and Responses API X Search.
- * Exit 0: all pass; 1: genuine failure; 2: billing blocked (HTTP 403).
+ * Exit 0: all pass; 1: genuine failure; 2: confirmed billing block; other 403 causes exit 1.
  * Run with XAI_API_KEY in the environment; no key is written to disk.
  */
 import 'dotenv/config'
 
-const BILLING_MESSAGE = 'BLOCKED: zero credits — team billing action required at console.x.ai (team 4b7b2471-485a-4280-b740-eb8c747d3931)'
+const BILLING_MESSAGE = 'BLOCKED: billing (HTTP 403) — insufficient credits or spending limit reached; team billing action required at console.x.ai (team 4b7b2471-485a-4280-b740-eb8c747d3931)'
 const QUERY = 'Find real X (Twitter) posts about Bukayo Saka Arsenal EPL fan reactions. Look for reactions from Arsenal supporters. Return up to 3 real posts.'
 const POST_URL = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+/i
 
 type JsonObject = Record<string, unknown>
 function object(value: unknown): JsonObject {
   return value !== null && typeof value === 'object' ? value as JsonObject : {}
+}
+
+type ForbiddenReason = 'billing' | 'regional' | 'access'
+
+/** A status alone cannot establish billing. Unknown/empty bodies fail closed. */
+export function classifyForbidden(body: string): ForbiddenReason {
+  const plain = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
+  if (/not available in your (?:region|country)|(?:region|country) (?:is )?not supported|unsupported (?:region|country)|geo(?:graphical)?[_ -]?(?:blocked|restricted)/i.test(plain)) {
+    return 'regional'
+  }
+  // HTML gateways are not evidence of a provider billing decision.
+  if (/<!doctype html|<html[\s>]/i.test(body)) return 'access'
+  let evidence = plain
+  try {
+    const json = object(JSON.parse(body))
+    const error = object(json.error)
+    evidence = [json.code, json.message, typeof json.error === 'string' ? json.error : '', error.code, error.message]
+      .filter(value => typeof value === 'string').join(' ')
+  } catch { /* Some providers return plain-text errors. */ }
+  if (/insufficient[_ ]credits|zero credits|no (?:remaining |available )?credits|used all (?:available )?credits|credits? (?:have been |are )?exhausted|credit_balance_exhausted|spending_limit_exceeded|billing_hard_limit_reached|(?:reached|exceeded) (?:its |your |the )?(?:monthly )?spending limit/i.test(evidence)) {
+    return 'billing'
+  }
+  return 'access'
+}
+
+async function forbiddenError(response: Response): Promise<Error> {
+  const body = await response.text().catch(() => '')
+  return Object.assign(new Error('HTTP 403'), { status: 403, reason: classifyForbidden(body) })
 }
 
 /** Injectable boundaries keep the diagnostic testable without credentials/network. */
@@ -39,6 +67,7 @@ export async function runDiagnostics(options: {
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(45_000),
     })
+    if (response.status === 403) throw await forbiddenError(response)
     if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status })
     return object(await response.json())
   }
@@ -48,8 +77,16 @@ export async function runDiagnostics(options: {
   function recordError(err: unknown) {
     if (object(err).status === 403) {
       report('HTTP 403')
-      report(BILLING_MESSAGE)
-      blocked++
+      const reason = object(err).reason
+      if (reason === 'billing') {
+        report(BILLING_MESSAGE)
+        blocked++
+      } else {
+        report(reason === 'regional'
+          ? 'BLOCKED: regional access (HTTP 403) — service unavailable from this region; authentication and billing are unverified.'
+          : 'BLOCKED: access denied (HTTP 403) — permission or unknown restriction; billing is unverified.')
+        failed++
+      }
     } else {
       report(`FAIL: ${String(err)}`)
       failed++
@@ -137,9 +174,7 @@ export async function runDiagnostics(options: {
         })
         report(`HTTP ${response.status}; latency: ${Date.now() - startedAt}ms`)
         if (response.status === 403) {
-          report(BILLING_MESSAGE)
-          blocked++
-          return
+          throw await forbiddenError(response)
         }
         if (!response.ok) {
           const body = await response.text().catch(() => '')
