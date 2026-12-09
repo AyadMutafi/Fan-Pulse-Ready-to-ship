@@ -33,6 +33,7 @@ export const EPL_CLUBS: EPLClubInfo[] = [
   { code: 'WHU', name: 'West Ham United', badge: '🟤' },
   { code: 'EVE', name: 'Everton', badge: '🔵' },
   { code: 'FUL', name: 'Fulham', badge: '⚪' },
+  { code: 'NFO', name: 'Nottingham Forest', badge: '🔴' },
 ]
 
 /** Lookup a club by its 3-letter code. Returns undefined for unknown codes. */
