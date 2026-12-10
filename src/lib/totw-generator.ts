@@ -17,12 +17,11 @@
  * season, or matchweek not yet played), it returns null — the caller MUST
  * render an honest empty state. We NEVER fabricate a TOTW XI.
  *
- * The matchInfo field is built from real match data: "2 goals vs CHE",
- * "Clean sheet vs LIV", "Assist in 3-1 win vs ARS". When no match-specific
- * data is available, it falls back to a generic "Matchweek N performance".
+ * matchInfo contains confirmed club results for the selected week.
  */
 
 import type { PrismaClient, FPLPlayer } from '@prisma/client'
+import { formatClubResults, getClubResults, type ClubResult } from './totw-fixture-results'
 
 export interface TOTWSelection {
   playerName: string
@@ -95,6 +94,7 @@ export async function generateTOTW(
       matchweek,
       status: 'completed',
     },
+    orderBy: [{ kickoffAt: 'asc' }, { id: 'asc' }],
   })
 
   if (matches.length === 0) {
@@ -132,31 +132,10 @@ export async function generateTOTW(
   const fplIds = rawPlayers.map((p) => p.fplId).filter((id): id is number => id !== null)
   const fplPlayers = await db.fPLPlayer.findMany({
     where: { fplId: { in: fplIds } },
-  }).catch(() => [])
-  const fplPlayerMap = new Map(fplPlayers.map((fp) => [fp.fplId, fp]))
+  }).catch((): FPLPlayer[] => [])
+  const fplPlayerMap = new Map(fplPlayers.map(fp => [fp.fplId, fp] as const))
 
-  // 3. Build match-result context for each team
-  const teamMatchResults = new Map<
-    string,
-    { goalsFor: number; goalsAgainst: number; opponent: string; result: 'W' | 'D' | 'L' }
-  >()
-  for (const m of matches) {
-    if (m.homeScore === null || m.awayScore === null) continue
-    const homeResult = m.homeScore > m.awayScore ? 'W' : m.homeScore < m.awayScore ? 'L' : 'D'
-    const awayResult = homeResult === 'W' ? 'L' : homeResult === 'L' ? 'W' : 'D'
-    teamMatchResults.set(m.homeTeamCode, {
-      goalsFor: m.homeScore,
-      goalsAgainst: m.awayScore,
-      opponent: m.awayTeamCode,
-      result: homeResult,
-    })
-    teamMatchResults.set(m.awayTeamCode, {
-      goalsFor: m.awayScore,
-      goalsAgainst: m.homeScore,
-      opponent: m.homeTeamCode,
-      result: awayResult,
-    })
-  }
+  const clubResults = getClubResults(matches)
 
   // 3b. Compute derived pulseScore for ALL players and sort in-memory.
   // This is the critical fix: when LeaguePlayer.pulseScore = 0 for everyone
@@ -165,7 +144,9 @@ export async function generateTOTW(
   // By computing derived scores from FPL form/goals/assists + match result,
   // we ensure TOTW picks big WINNERS and FLOPS picks big LOSERS.
   const playersWithDerived = rawPlayers.map((p) => {
-    const matchResult = teamMatchResults.get(p.teamCode)
+    const results = clubResults.get(p.teamCode)
+    // The ranking can use a single fixture result. A double gameweek has no single result.
+    const matchResult = results?.length === 1 ? results[0] : undefined
     const fplData = p.fplId ? fplPlayerMap.get(p.fplId) : undefined
 
     const hasRealSentiment = p.sentiment !== 50
@@ -184,7 +165,6 @@ export async function generateTOTW(
       _derivedPulseScore: derivedPulseScore,
       _derivedSentiment: derivedSentiment,
       _matchResult: matchResult,
-      _fplData: fplData,
     }
   })
 
@@ -237,7 +217,7 @@ export async function generateTOTW(
       usedPlayerIds.add(pick.id)
       teamPickCount.set(pick.teamCode, (teamPickCount.get(pick.teamCode) ?? 0) + 1)
 
-      const matchInfo = buildMatchInfo(pick._fplData ?? pick, pick._matchResult, matchweek)
+      const matchInfo = formatClubResults(clubResults.get(pick.teamCode))
       const trend: 'rising' | 'stable' | 'falling' =
         pick._matchResult?.result === 'W' ? 'rising' :
         pick._matchResult?.result === 'L' ? 'falling' : 'stable'
@@ -260,7 +240,7 @@ export async function generateTOTW(
     usedPlayerIds.add(pick.id)
     teamPickCount.set(pick.teamCode, (teamPickCount.get(pick.teamCode) ?? 0) + 1)
 
-    const matchInfo = buildMatchInfo(pick._fplData ?? pick, pick._matchResult, matchweek)
+    const matchInfo = formatClubResults(clubResults.get(pick.teamCode))
     const trend: 'rising' | 'stable' | 'falling' =
       pick._matchResult?.result === 'W' ? 'rising' :
       pick._matchResult?.result === 'L' ? 'falling' : 'stable'
@@ -285,40 +265,6 @@ export async function generateTOTW(
     type,
     hasMatchData: true,
   }
-}
-
-/**
- * Build a 1-line match info string for a TOTW selection.
- * Uses real match result data when available.
- */
-function buildMatchInfo(
-  player: { goals?: number; assists?: number; cleanSheets?: number; position: string },
-  matchResult:
-    | { goalsFor: number; goalsAgainst: number; opponent: string; result: 'W' | 'D' | 'L' }
-    | undefined,
-  matchweek: number,
-): string {
-  if (!matchResult) {
-    return `Matchweek ${matchweek} performance`
-  }
-
-  const { goalsFor, goalsAgainst, opponent, result } = matchResult
-  const scoreStr = `${goalsFor}-${goalsAgainst} ${result} vs ${opponent}`
-
-  // Add player-specific stats if available
-  if (player.position === 'GK' && goalsAgainst === 0) {
-    return `Clean sheet (${scoreStr})`
-  }
-  if ((player as { goals?: number }).goals && (player as { goals?: number }).goals! >= 2) {
-    return `${(player as { goals?: number }).goals} goals (${scoreStr})`
-  }
-  if ((player as { goals?: number }).goals && (player as { goals?: number }).goals! >= 1) {
-    return `Goal (${scoreStr})`
-  }
-  if ((player as { assists?: number }).assists && (player as { assists?: number }).assists! >= 1) {
-    return `Assist (${scoreStr})`
-  }
-  return scoreStr
 }
 
 /**
@@ -447,9 +393,7 @@ function computeDerivedSentiment(
  */
 function computeDerivedPulseScore(
   fplData: FPLPlayer | undefined,
-  matchResult:
-    | { goalsFor: number; goalsAgainst: number; opponent: string; result: 'W' | 'D' | 'L' }
-    | undefined,
+  matchResult: ClubResult | undefined,
   position: string,
 ): number {
   if (!fplData) return 40

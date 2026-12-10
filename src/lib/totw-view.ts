@@ -52,3 +52,5 @@ export async function fetchTOTW(week: number | null, type: 'totw' | 'flops', sig
   }
   return payload
 }
+
+export const TOTW_AWAITING_REACTIONS = 'Awaiting enough fan reactions'

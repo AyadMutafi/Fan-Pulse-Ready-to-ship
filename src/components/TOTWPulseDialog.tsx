@@ -1,37 +1,53 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useRef } from 'react'
+import { Share2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import type { TOTWPlayerData } from '@/lib/totw-view'
+import { TOTW_AWAITING_REACTIONS, type TOTWPlayerData } from '@/lib/totw-view'
 
-const COMPONENTS = ['Match Performance', 'Fan Sentiment', 'AI Narrative', 'Momentum']
+interface Props {
+  player: TOTWPlayerData
+  matchweek: number
+  onClose: () => void
+  onReturnFocus: () => void
+  onShare: () => void
+}
 
-export function TOTWPulseDialog({ player, onClose, onReturnFocus }: { player: TOTWPlayerData; onClose: () => void; onReturnFocus: () => void }) {
-  const [finished, setFinished] = useState(false)
-  useEffect(() => {
-    const controller = new AbortController()
-    // TOTW exposes no pulse player ID. This namespaced lookup cannot collide
-    // with a WC selection ID; never map an EPL player to WC data by name.
-    const lookup = `epl:${player.teamCode}:${player.playerName}`
-    fetch(`/api/pulse-score?playerId=${encodeURIComponent(lookup)}`, { signal: controller.signal })
-      .then(response => {
-        if (!controller.signal.aborted) {
-          console.info('[TOTW pulse gap] EPL identity mapping unavailable', { lookup, status: response.status })
-          setFinished(true)
-        }
-      }).catch(error => {
-        if (!controller.signal.aborted) {
-          console.info('[TOTW pulse gap] Breakdown request unavailable', { lookup, reason: String(error) })
-          setFinished(true)
-        }
-      })
-    return () => controller.abort()
-  }, [player.teamCode, player.playerName])
-  return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className="max-h-[85dvh] overflow-y-auto [&_[data-slot=dialog-close]]:min-h-11 [&_[data-slot=dialog-close]]:min-w-11" onCloseAutoFocus={event => { event.preventDefault(); onReturnFocus() }}>
-      <DialogHeader><DialogTitle className="pr-8">{player.playerName} · Pulse breakdown</DialogTitle><DialogDescription>{player.teamCode} · {player.position}</DialogDescription></DialogHeader>
-      <p role="status" className="text-sm text-muted-foreground">{finished ? 'Pulse breakdown unavailable for this EPL player. Awaiting EPL data integration.' : 'Checking pulse breakdown…'}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{COMPONENTS.map(label => <div key={label} className="rounded-xl border p-3"><h3 className="text-sm font-semibold">{label}</h3><p className="mt-2 text-sm text-muted-foreground">Unavailable</p></div>)}</div>
-    </DialogContent>
-  </Dialog>
+export function TOTWPulseDialog({ player, matchweek, onClose, onReturnFocus, onShare }: Props) {
+  const sharing = useRef(false)
+  const results = player.matchInfo ? player.matchInfo.split(' · ') : []
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent mobileSheet onCloseAutoFocus={event => {
+        event.preventDefault()
+        if (!sharing.current) onReturnFocus()
+      }}>
+        <DialogHeader className="pr-12 text-left">
+          <DialogTitle className="break-words text-xl leading-tight">{player.playerName}</DialogTitle>
+          <DialogDescription>{player.teamCode} · {player.position} · Matchweek {matchweek}</DialogDescription>
+        </DialogHeader>
+        <section className="rounded-xl border bg-muted/40 p-4" aria-label="Fan sentiment">
+          <h3 className="text-xs font-semibold">Fan sentiment</h3>
+          <p className="mt-1 text-base font-semibold">{TOTW_AWAITING_REACTIONS}</p>
+          <p className="mt-1 text-sm text-muted-foreground">A fan rating needs a verified sample for this player and matchweek.</p>
+        </section>
+        <section className="space-y-2" aria-label="Club results">
+          <h3 className="text-sm font-semibold">Club {results.length === 1 ? 'result' : 'results'}</h3>
+          {results.length > 0 ? (
+            <ul className="flex flex-wrap gap-2">
+              {results.map((result, index) => <li key={index} className="rounded-lg border px-2.5 py-1.5 text-sm tabular-nums">{result}</li>)}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">Club result unavailable for this matchweek.</p>}
+        </section>
+        <Button variant="outline" className="min-h-11 w-full sm:w-fit" onClick={() => {
+          sharing.current = true
+          onShare()
+        }}>
+          <Share2 aria-hidden="true" className="size-4" /> Share this XI
+        </Button>
+      </DialogContent>
+    </Dialog>
+  )
 }

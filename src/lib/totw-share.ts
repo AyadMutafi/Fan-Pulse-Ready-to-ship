@@ -1,5 +1,5 @@
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, getInitials, scoreToMoodEmoji, type TOTWData } from '@/lib/totw-view'
+import { FORMATION_ROWS, getInitials, TOTW_AWAITING_REACTIONS, type TOTWData } from '@/lib/totw-view'
 
 function loadCrest(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
@@ -13,8 +13,26 @@ function loadCrest(url: string | null): Promise<HTMLImageElement | null> {
   })
 }
 
+function getShareSlots(data: TOTWData) {
+  const slots = new Map<number, TOTWData['players'][number]>()
+  for (const player of data.players) {
+    if (!slots.has(player.order)) slots.set(player.order, player)
+  }
+  return slots
+}
+
 export function totwShareText(data: TOTWData): string {
-  return `${data.type === 'flops' ? 'Worst' : 'Best'} XI — Matchweek ${data.matchweek}\n${data.formation}\n${data.players.map(p => `${p.playerName} (${p.teamCode})`).join(', ')}\nFan Pulse · Feel the Game`
+  const slots = getShareSlots(data)
+  const players = FORMATION_ROWS.flat()
+    .map(slot => slots.get(slot))
+    .filter(player => player !== undefined)
+    .map(player => `${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`)
+  return [
+    `${data.type === 'flops' ? 'Worst' : 'Best'} XI — Matchweek ${data.matchweek} · ${data.formation}`,
+    TOTW_AWAITING_REACTIONS,
+    ...players,
+    'Fan Pulse · Feel the Game',
+  ].join('\n')
 }
 
 /** Canvas export, like FanCardButton: only endpoint evidence, never mock metrics. */
@@ -40,13 +58,13 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
   ctx.fillStyle = '#b1c8bf'
   ctx.fillText(`Matchweek ${data.matchweek} · ${data.formation}`, 64, 210)
   ctx.fillStyle = '#0a3b2c'
-  ctx.fillRect(40, 260, 1000, 940)
+  ctx.fillRect(40, 260, 1000, 960)
   ctx.strokeStyle = '#ffffff30'
   ctx.lineWidth = 3
-  ctx.strokeRect(64, 284, 952, 892)
+  ctx.strokeRect(64, 284, 952, 912)
   ctx.beginPath(); ctx.moveTo(64, 730); ctx.lineTo(1016, 730); ctx.stroke()
   ctx.beginPath(); ctx.arc(540, 730, 110, 0, Math.PI * 2); ctx.stroke()
-  const slots = new Map(data.players.map(p => [p.order, p]))
+  const slots = getShareSlots(data)
   for (let rowIndex = 0; rowIndex < FORMATION_ROWS.length; rowIndex++) {
     const row = FORMATION_ROWS[rowIndex]
     for (let col = 0; col < row.length; col++) {
@@ -60,8 +78,6 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       const crest = crests.get(p.teamCode)
       if (crest) ctx.drawImage(crest, x - 32, y - 32, 64, 64)
       else { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(getInitials(p.playerName), x, y + 8) }
-      const mood = scoreToMoodEmoji(p.sentiment)
-      if (mood) { ctx.font = '34px sans-serif'; ctx.fillText(mood, x + 42, y - 30) }
       ctx.fillStyle = '#ffffff'
       ctx.font = 'bold 24px sans-serif'
       // Draw full names on two lines, reducing font only for unusually long words.
@@ -75,12 +91,22 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       }
       lines.forEach((line, index) => ctx.fillText(line, x, y + 78 + index * 29, 218))
       ctx.fillStyle = '#b1c8bf'; ctx.font = '20px sans-serif'
-      ctx.fillText(`${p.teamCode} · ${p.position}`, x, y + 143)
+      ctx.fillText(`${p.teamCode} · ${p.position}`, x, y + 134)
+      const matchLines = p.matchInfo ? p.matchInfo.split(' · ') : []
+      ctx.font = '18px sans-serif'
+      if (matchLines[0]) ctx.fillText(matchLines[0], x, y + 157, 220)
+      if (matchLines[1]) {
+        const rest = matchLines.length - 2
+        ctx.fillText(rest ? `${matchLines[1]} (+${rest})` : matchLines[1], x, y + 179, 220)
+      }
     }
   }
-  ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif'
-  ctx.fillText('Fan Pulse', 64, 1270)
-  ctx.textAlign = 'right'; ctx.fillStyle = '#b1c8bf'; ctx.font = '24px sans-serif'
-  ctx.fillText('Feel the Game', 1016, 1270)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#ffffff'
+  ctx.font = 'bold 27px sans-serif'
+  ctx.fillText(TOTW_AWAITING_REACTIONS, 64, 1253)
+  ctx.fillStyle = '#b1c8bf'
+  ctx.font = '23px sans-serif'
+  ctx.fillText('Fan Pulse · Scorelines are club results', 64, 1296)
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png'))
 }
