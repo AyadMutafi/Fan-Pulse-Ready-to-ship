@@ -441,7 +441,26 @@ export default function Matchday() {
   return (
     <>
       <h1 className="sr-only">Matchday</h1>
-      <Fixtures />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
+        <Fixtures />
+        <aside aria-labelledby="weekly-five-heading" className="rounded-2xl border bg-card p-5">
+          <h2 id="weekly-five-heading" className="text-xl font-extrabold tracking-tight">Fans’ Choice — EPL Top 5</h2>
+          <p className="mt-3 font-semibold">Awaiting first edition</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The weekly shortlist will appear here once fan reactions and match ratings are verified.
+          </p>
+          <details className="mt-3 border-t text-sm">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-emerald-800 dark:text-emerald-300">
+              How the ranking works
+            </summary>
+            <p className="text-muted-foreground">
+              Fan reactions to a player’s performance count for 70%. Independent match ratings,
+              weighted by minutes played, count for 30%. After launch, editions are planned for
+              Saturdays at 09:00 UK time.
+            </p>
+          </details>
+        </aside>
+      </div>
       <ClubBallot />
       <nav
         aria-label="Explore"
