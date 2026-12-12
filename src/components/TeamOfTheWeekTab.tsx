@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, fetchTOTW, getInitials, scoreToMoodEmoji, validScore, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
+import { FORMATION_ROWS, fetchTOTW, getInitials, TOTW_AWAITING_REACTIONS, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
 import { TOTWPulseDialog } from '@/components/TOTWPulseDialog'
 import { TOTWShareDialog } from '@/components/TOTWShareDialog'
 
@@ -49,20 +49,22 @@ export default function TeamOfTheWeekTab() {
   // First record wins: duplicate slots must never duplicate a player on the pitch.
   const slots = new Map<number, TOTWPlayerData>()
   for (const player of players) if (!slots.has(player.order)) slots.set(player.order, player)
-  const ranked = [...slots.values()].sort((a, b) => {
-    if (!validScore(a.sentiment)) return validScore(b.sentiment) ? 1 : a.order - b.order
-    if (!validScore(b.sentiment)) return -1
-    return (isFlops ? a.sentiment - b.sentiment : b.sentiment - a.sentiment) || a.order - b.order
-  })
+  const lineup = [...slots.values()].sort((a, b) => a.order - b.order)
+  const returnFocus = () => trigger.current?.focus()
+  function shareXI() {
+    setSelected(null)
+    setSharing(true)
+  }
+
 
   return (
     <section className="min-w-0 space-y-6" aria-label="Team of the Week">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h2>
-          <p className="text-sm text-muted-foreground">The weekly XI. Explore each player’s pulse.</p>
+          <p className="text-sm text-muted-foreground">Explore the weekly XI and its matchweek context.</p>
         </div>
-        <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={() => setSharing(true)}>
+        <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
           <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
         </Button>
       </header>
@@ -73,7 +75,8 @@ export default function TeamOfTheWeekTab() {
           size="sm"
           disabled={loading}
           onClick={() => select(matchweek, 'totw')}
-          className={`flex items-center gap-1.5 ${type === 'totw' ? 'text-white' : 'border-[#E0E0E0] dark:border-white/10'}`}
+          aria-pressed={type === 'totw'}
+          className={`flex min-h-11 items-center gap-1.5 ${type === 'totw' ? 'text-white' : 'border-[#E0E0E0] dark:border-white/10'}`}
           style={type === 'totw' ? { backgroundColor: '#00A862' } : undefined}
         >
           <Trophy className="size-3.5" />
@@ -84,13 +87,14 @@ export default function TeamOfTheWeekTab() {
           size="sm"
           disabled={loading}
           onClick={() => select(matchweek, 'flops')}
-          className={`flex items-center gap-1.5 ${
+          aria-pressed={type === 'flops'}
+          className={`flex min-h-11 items-center gap-1.5 ${
             type === 'flops'
               ? 'bg-[#EF4444] text-white hover:bg-[#DC2626]'
               : 'border-[#E0E0E0] dark:border-white/10'
           }`}
         >
-          <span className="text-sm">💀</span>
+          <Trophy aria-hidden="true" className="size-3.5" />
           Flops of the Week
         </Button>
       </div>
@@ -102,7 +106,7 @@ export default function TeamOfTheWeekTab() {
           size="sm"
           onClick={() => select(Math.max(1, matchweek - 1), type)}
           disabled={loading || matchweek <= 1}
-          className="flex items-center gap-1"
+          className="flex min-h-11 items-center gap-1"
         >
           <ChevronLeft className="size-4" />
           Prev
@@ -116,7 +120,7 @@ export default function TeamOfTheWeekTab() {
           size="sm"
           onClick={() => select(Math.min(38, matchweek + 1), type)}
           disabled={loading || matchweek >= 38}
-          className="flex items-center gap-1"
+          className="flex min-h-11 items-center gap-1"
         >
           Next
           <ChevronRight className="size-4" />
@@ -150,13 +154,11 @@ export default function TeamOfTheWeekTab() {
                       {row.map(order => {
                         const player = slots.get(order)
                         if (!player) return <div key={order} className="flex w-[72px] items-center justify-center text-xs text-white/60">Awaiting</div>
-                        const mood = scoreToMoodEmoji(player.sentiment)
                         return (
-                          <button key={order} type="button" aria-label={`View pulse breakdown for ${player.playerName}`} className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
-                            <span className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-[#102e26] text-sm font-bold sm:size-14 ${isFlops ? 'border-red-400' : 'border-emerald-400'} group-hover:scale-105`}>
+                          <button key={order} type="button" aria-label={`View pulse breakdown for ${player.playerName}`} aria-haspopup="dialog" className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
+                            <span className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-[#102e26] text-sm font-bold sm:size-14 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
                               <span className="absolute" aria-hidden="true">{getInitials(player.playerName)}</span>
                               {player.photoUrl ? <img src={player.photoUrl} alt="" className="relative size-full rounded-full object-cover" onError={event => { event.currentTarget.hidden = true }} /> : null}
-                              {mood && <span className="absolute -right-1 -top-1 text-lg" aria-label="Fan mood">{mood}</span>}
                             </span>
                             <span className="w-[72px] truncate text-center text-[11px] font-semibold" title={player.playerName}>{player.playerName}</span>
                             <span className="flex items-center gap-1 text-[10px] text-white/80"><ClubLogo key={player.teamCode} code={player.teamCode} size={16} />{player.position}</span>
@@ -167,27 +169,36 @@ export default function TeamOfTheWeekTab() {
                   ))}
                 </div>
               </div>
-              <p className="mt-3 text-center text-xs text-muted-foreground">Tap a player to explore their pulse</p>
+              <div className="mt-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-center">
+                <p className="text-sm font-semibold">{TOTW_AWAITING_REACTIONS}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Tap a player for club results and share options.</p>
+              </div>
             </CardContent>
           </Card>
           <Card data-testid="totw-ranking">
             <CardContent className="p-3 sm:p-5">
               <h3 className="text-lg font-bold">{isFlops ? 'Worst' : 'Best'} XI — Matchweek {matchweek}</h3>
-              <p className="mb-3 text-xs text-muted-foreground">ranked by fan sentiment</p>
-              <ol className="divide-y divide-border">
-                {ranked.map((player, index) => <li key={player.order} className="flex min-w-0 items-center gap-2 py-3">
-                  <span className="w-5 shrink-0 text-xs text-muted-foreground">{index + 1}</span>
-                  <ClubLogo key={player.teamCode} code={player.teamCode} size={24} />
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{player.playerName}</p><p className="truncate text-xs text-muted-foreground">{player.teamCode} · {player.position}{player.matchInfo ? ` · ${player.matchInfo}` : ''}</p></div>
-                  <span className="shrink-0 text-sm" aria-label={scoreToMoodEmoji(player.sentiment) ? 'Fan mood' : 'Fan sentiment unavailable'}>{scoreToMoodEmoji(player.sentiment) ?? 'Unavailable'}</span>
-                </li>)}
-              </ol>
+              <p className="mb-2 text-xs text-muted-foreground">Lineup in formation order</p>
+              <ul className="divide-y divide-border">
+                {lineup.map(player => (
+                  <li key={player.order}>
+                    <button type="button" aria-haspopup="dialog" aria-label={`View ${player.playerName} details`} onClick={event => { trigger.current = event.currentTarget; setSelected(player) }} className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
+                      <ClubLogo key={player.teamCode} code={player.teamCode} size={24} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-sm font-semibold">{player.playerName}</span>
+                        <span className="block text-xs leading-relaxed text-muted-foreground">{player.teamCode} · {player.position}{player.matchInfo ? ` · ${player.matchInfo}` : ''}</span>
+                      </span>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         </>
       )}
-      {selected && <TOTWPulseDialog player={selected} onClose={() => setSelected(null)} onReturnFocus={() => trigger.current?.focus()} />}
-      {sharing && data && <TOTWShareDialog data={data} onClose={() => setSharing(false)} />}
+      {selected && <TOTWPulseDialog player={selected} matchweek={matchweek} onClose={() => setSelected(null)} onReturnFocus={returnFocus} onShare={shareXI} />}
+      {sharing && data && <TOTWShareDialog data={data} onClose={() => setSharing(false)} onReturnFocus={returnFocus} />}
     </section>
   )
 }

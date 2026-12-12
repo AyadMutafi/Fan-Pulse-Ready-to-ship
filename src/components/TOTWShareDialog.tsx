@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { createTOTWCard, totwShareText } from '@/lib/totw-share'
-import type { TOTWData } from '@/lib/totw-view'
+import { TOTW_AWAITING_REACTIONS, type TOTWData } from '@/lib/totw-view'
 
-export function TOTWShareDialog({ data, onClose }: { data: TOTWData; onClose: () => void }) {
+export function TOTWShareDialog({ data, onClose, onReturnFocus }: { data: TOTWData; onClose: () => void; onReturnFocus: () => void }) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
   const [status, setStatus] = useState('Generating card…')
   const filename = `fan-pulse-${data.type}-matchweek-${data.matchweek}.png`
@@ -56,11 +56,23 @@ export function TOTWShareDialog({ data, onClose }: { data: TOTWData; onClose: ()
     } catch { setStatus('Clipboard unavailable. Download the card instead.') }
   }
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto [&_[data-slot=dialog-close]]:min-h-11 [&_[data-slot=dialog-close]]:min-w-11">
-      <DialogHeader><DialogTitle className="pr-8">Share {data.type === 'flops' ? 'Flops' : 'Team'} of the Week</DialogTitle><DialogDescription>Matchweek {data.matchweek} · {data.formation} · Fan Pulse</DialogDescription></DialogHeader>
-      {image && <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}`} className="mx-auto max-h-[50dvh] w-auto max-w-full rounded-lg" />}
-      <p role="status" className="text-sm text-muted-foreground">{status}</p>
-      <div className="flex flex-wrap gap-2"><Button className="min-h-11" disabled={!image} onClick={share}>Share card</Button><Button className="min-h-11" variant="outline" disabled={!image} onClick={download}>Download PNG</Button><Button className="min-h-11" variant="outline" onClick={copy}>Copy text</Button></div>
+    <DialogContent mobileSheet onCloseAutoFocus={event => { event.preventDefault(); onReturnFocus() }}>
+      <DialogHeader className="pr-12 text-left">
+        <DialogTitle className="text-xl leading-tight">Share {data.type === 'flops' ? 'Worst' : 'Best'} XI</DialogTitle>
+        <DialogDescription>Matchweek {data.matchweek} · {data.formation} · Fan Pulse</DialogDescription>
+      </DialogHeader>
+      {image && (
+        <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}. ${TOTW_AWAITING_REACTIONS}.`} className="mx-auto max-h-[42dvh] w-auto max-w-full rounded-lg sm:max-h-[50dvh]" />
+      )}
+      <div className="space-y-1">
+        <p className="text-sm font-semibold">{TOTW_AWAITING_REACTIONS}</p>
+        <p role="status" className="text-sm text-muted-foreground">{status}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Button className="col-span-2 min-h-11" disabled={!image} onClick={share}>Share card</Button>
+        <Button className="min-h-11" variant="outline" disabled={!image} onClick={download}>Download PNG</Button>
+        <Button className="min-h-11" variant="outline" onClick={copy}>Copy text</Button>
+      </div>
     </DialogContent>
   </Dialog>
 }
