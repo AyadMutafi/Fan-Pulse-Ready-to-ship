@@ -8,10 +8,7 @@
  *
  * Rate-limit: 20 req/min/IP.
  *
- * ANTI-HALLUCINATION: captainPulseScore is computed from REAL FPL data (form,
- * ownership, total_points) + REAL FanVote aggregations. When no FPL data
- * exists (pre-sync), returns an empty array. When no FanVote data exists,
- * sentiment defaults to 50 (neutral) — the score still works.
+ * Only clubs with recorded votes are eligible for the composite.
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
@@ -72,9 +69,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Build candidates
-    const candidates: CaptainCandidate[] = fplPlayers.map((p) => {
+    const candidates: CaptainCandidate[] = fplPlayers.filter(p => teamSentiments.has(p.teamCode)).map((p) => {
       const sentimentAgg = teamSentiments.get(p.teamCode)
-      const fanSentiment = sentimentAgg ? sentimentAgg.avg : 50
+      const fanSentiment = sentimentAgg!.avg
 
       const captainPulseScore = computeCaptainPulseScore(
         p.form,
@@ -102,6 +99,7 @@ export async function GET(request: NextRequest) {
         totalPoints: p.totalPoints,
         pointsPerGame: p.pointsPerGame,
         fanSentiment,
+        voteCount: sentimentAgg!.count,
         captainPulseScore,
         recommendation,
         reason,

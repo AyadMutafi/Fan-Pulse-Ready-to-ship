@@ -128,27 +128,15 @@ export async function GET(request: NextRequest) {
     await purgeFakeAuthorPosts(database)
 
     // ── 2. Find matching monitors for these team codes ─────────────────────
-    // When matchId is provided, we scope to monitors with that EXACT matchId
-    // first — this is the per-match filter that prevents posts from a
-    // different match (sharing a team code) from bleeding in. If no
-    // matchId-scoped monitor exists yet, we fall back to the team-code
-    // overlap query (legacy behavior) so the live fetch below can create a
-    // matchId-scoped monitor.
+    // Never attach unscoped club chatter to a specific fixture.
     const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000) // last 48h
     const candidateMonitors = await database.feedMonitor.findMany({
-      where: { createdAt: { gte: cutoff } },
+      where: { createdAt: { gte: cutoff }, ...(matchId ? { matchId } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 30,
     })
 
     const matchingMonitors = candidateMonitors.filter((m) => {
-      // ── matchId scoping (preferred when provided) ──────────────────────
-      // If matchId is set, ONLY match monitors that have the SAME matchId
-      // (or null matchId on legacy monitors — those still match by team code
-      // so the live fetch can later create a properly-scoped monitor).
-      if (matchId) {
-        if (m.matchId && m.matchId !== matchId) return false
-      }
       try {
         const codes: string[] = JSON.parse(m.teamCodes)
         return codes.some((c) => teamCodes.includes(c.toUpperCase()))
@@ -157,19 +145,7 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    // ── matchId-scoped filter (strongest guarantee) ───────────────────────
-    // When matchId is provided, prefer monitors that have the EXACT matchId
-    // set. If any exist, use ONLY those (drop legacy null-matchId monitors
-    // so we don't mix in posts from a different match that shares a team code).
-    let monitorIds: string[]
-    if (matchId) {
-      const scoped = matchingMonitors.filter((m) => m.matchId === matchId)
-      monitorIds = scoped.length > 0
-        ? scoped.map((m) => m.id)
-        : matchingMonitors.map((m) => m.id)
-    } else {
-      monitorIds = matchingMonitors.map((m) => m.id)
-    }
+    const monitorIds = matchingMonitors.map(m => m.id)
 
     const realPostCount =
       monitorIds.length > 0
@@ -193,7 +169,7 @@ export async function GET(request: NextRequest) {
         // a team code.
         const result = await fetchLiveFanTalk(database, teamCodes, { matchId: matchId ?? undefined })
         if (result.error) {
-          liveFetchError = result.error
+          liveFetchError = 'Reactions temporarily unavailable'
         }
         // The fetch may have created a new monitor — re-query monitors.
         // If matchId was provided, prefer the matchId-scoped monitor.
@@ -201,15 +177,8 @@ export async function GET(request: NextRequest) {
           const refreshed = await database.feedMonitor.findUnique({
             where: { id: result.monitorId },
           })
-          if (refreshed && !monitorIds.includes(refreshed.id)) {
-            // If we have a matchId and the refreshed monitor is scoped to
-            // it, REPLACE the monitor list with just this one — the per-match
-            // filter is now in effect.
-            if (matchId && refreshed.matchId === matchId) {
-              monitorIds = [refreshed.id]
-            } else {
-              monitorIds.push(refreshed.id)
-            }
+          if (refreshed && (!matchId || refreshed.matchId === matchId) && !monitorIds.includes(refreshed.id)) {
+            monitorIds.push(refreshed.id)
           }
         }
         console.log(
@@ -218,9 +187,8 @@ export async function GET(request: NextRequest) {
       } catch (err) {
         console.error(`[fan-talk] fetchLiveFanTalk threw:`, err)
         // H3: don't leak SDK/internal error details to the client.
-        liveFetchError = process.env.NODE_ENV === 'production'
-          ? 'Live fetch failed'
-          : `Live fetch failed: ${String(err)}`
+        liveFetchError = 'Reactions temporarily unavailable'
+
       }
     }
 

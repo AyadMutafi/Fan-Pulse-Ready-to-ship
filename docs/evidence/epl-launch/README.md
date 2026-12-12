@@ -1,0 +1,44 @@
+# Fan Pulse launch review · 12 December 2026
+
+**Ready for CTO review. Hold public launch.** This work targets the Premier League matchday experience on main at `f2f4a30`. No production configuration, billing, migrations or deployment changed.
+
+## Local evidence
+
+The screenshots use a disposable SQLite copy, simulated match rows and an example vote. These fixtures are browser tests only. Neither the schedule nor the player data in these screenshots should be used for publicity.
+
+| Mobile home | Fantasy position filter |
+| --- | --- |
+| ![Matchday with a test fixture](launch-mobile.png) | ![FPL with goalkeeper filter](launch-fantasy.png) |
+
+![Desktop with no confirmed kickoff and a saved vote](launch-desktop.png)
+
+![Personal Arsenal vote card rendered by the local API](ars.png)
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Passed on Node 24 and Next 16.4.6 with the existing dependencies. Next skips type validation. Edge runtime and file tracing warnings remain in the build output. |
+| `node --test tests/matchday.test.mjs tests/launch-api.test.mjs` | 10 passed. Includes strict compilation of the matchday helper, vote confirmation, missing scores, club-level FPL evidence, health failure and actual scorer payload shape. |
+| ESLint on changed TypeScript and both new tests, plus `git diff --check` | Passed. |
+| `tsc --noEmit --incremental false` | Failed. Main produced 166 errors, this branch 157. No new diagnostic locations. Existing examples, scripts and unrelated application code still need attention. |
+| Standalone production server | Health, stages, recent matches, fan votes and all three tested Fantasy endpoints returned 200. No club votes gave empty recommendation lists. A valid Arsenal vote generated a PNG. A missing score returned 400. The local environment had no admin credential for startup sync, so the FPL rows came from the disposable database. |
+| Local Chromium at 390 × 844 and 1280 × 900 | Passed the walkthrough below. No uncaught page errors. External image requests blocked to exercise the crest fallback. |
+| Separate integration copy | Built with #9, #10, #15 and #16 source changes plus the adapted #13 archive UI. All 25 tests in the two launch suites and the archive, scanner and club coverage suites passed. The browser walkthrough also passed, including archive visibility and the fixed 2026-07-22 date. No branches were merged. |
+
+### Reproduce the walkthrough
+
+1. Use a disposable database with saved FPL players and no fan votes. Run the standalone build on localhost. Keep provider credentials out of the test environment.
+2. In a browser test, return a future fixture from `/api/epl/upcoming`, a completed goalless match from `/api/recent-matches` and no posts plus an internal error string from `/api/fan-talk`. Check local kick-off time, the actual 0–0 and no inferred mood.
+3. Return 429 on the first vote. The dialog must stay open and no confirmation or card should appear. Let the next two votes reach the disposable database. Change 75 to 25 and confirm the count stays at one.
+4. Expand reactions. Check the exact fixture ID travels with the request and that the error details stay private. Switch to Fantasy, filter goalkeepers and refresh. Check Back returns to Home.
+5. Return no fixtures, switch to dark mode and check the desktop view. Visit weekly XI, Archive and Transfers, then an unknown hash. Confirm Home returns. Inspect narrow and wide layouts for horizontal page overflow.
+
+## Release decisions for the CTO and CEO
+
+- [ ] Reconcile #9 and #13 first. The launch page carries forward the archive presentation and only offers the award section when the static framing is concluded. A local comparison found overlapping page edits with #13. Rebase after that work lands, preserve the matchday shell and rerun the archive tests.
+- [ ] Integrate #10 and #15 before enabling EPL scans. The unmerged main query still hard-codes Chelsea. The local tests use controlled responses and do not verify live posts. Keep #16 for the weekly XI evidence fixes.
+- [ ] Reconcile A2 (#5) separately. It overlaps the home page, transfers, scorer, Fantasy and vote APIs. Its evidence rules take priority over legacy scores and seed data. Do not release legacy transfer metrics or use a club vote as an individual rating. Draft #8 is an independent home design and needs a separate product decision.
+- [ ] Verify durable storage across a restart with a disposable vote and snapshot. Confirm recovery from backup and the production FPL sync timestamp. No schema push was performed. Keep the race closed.
+- [ ] Confirm server-side `XAI_API_KEY` access to xAI Responses with `x_search`. Run #14 and the #10 live Bukayo Saka / Arsenal check after access is funded. Inspect source URLs and club relevance. Missing posts must stay unscored.
+- [ ] Rebuild on the final combined commit, review the TypeScript baseline, repeat the mobile walkthrough and obtain CTO sign-off. CEO controls merge. Monitor Render health, fixture freshness and a repeat vote after deployment.

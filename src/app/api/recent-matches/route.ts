@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
       },
       orderBy: { kickoffAt: 'desc' },
       take: limit,
-    }).catch(() => [])
+    })
 
     const eplUpcoming = await db.leagueMatch.findMany({
       where: {
@@ -76,16 +76,16 @@ export async function GET(request: NextRequest) {
           code: m.homeTeamCode,
           name: homeTeam?.name ?? m.homeTeamCode,
           flag: homeTeam?.badge ?? '⚽',
-          sentiment: 50, // Default — updated by FanVote aggregation
+          sentiment: null, // No fixture-specific sentiment exists on LeagueMatch.
         },
         awayTeam: {
           code: m.awayTeamCode,
           name: awayTeam?.name ?? m.awayTeamCode,
           flag: awayTeam?.badge ?? '⚽',
-          sentiment: 50,
+          sentiment: null,
         },
-        homeScore: m.homeScore ?? 0,
-        awayScore: m.awayScore ?? 0,
+        homeScore: m.homeScore,
+        awayScore: m.awayScore,
         score: m.homeScore !== null && m.awayScore !== null
           ? `${m.homeScore} - ${m.awayScore}`
           : 'vs',
@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
     console.error('[api/recent-matches] Error:', error)
     return NextResponse.json(
       { matches: [], error: 'Failed to fetch matches' },
-      { status: 200 }, // Return 200 with empty array so UI doesn't crash
+      { status: 503 },
     )
   }
 }

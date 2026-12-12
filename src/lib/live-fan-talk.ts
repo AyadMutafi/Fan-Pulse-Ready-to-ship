@@ -76,7 +76,7 @@ export function isFakeAuthor(author: string | null | undefined): boolean {
 
 interface ScrapedPost {
   url: string
-  platform: 'twitter' | 'reddit' | 'web'
+  platform: ReturnType<typeof detectPlatform>
   author: string
   content: string
   postedAt: Date
@@ -131,10 +131,11 @@ const MAX_PAGE_READER_CALLS = 3
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-/** Parse an ISO date string defensively; returns `now` on failure. */
-function safeParseDate(s: string): Date {
-  const d = new Date(s)
-  return isNaN(d.getTime()) ? new Date() : d
+// Collection time cannot establish when a source was published.
+function sourceDate(value: string | undefined): Date | null {
+  if (!value) return null
+  const time = Date.parse(value)
+  return Number.isFinite(time) && time <= Date.now() ? new Date(time) : null
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
@@ -366,7 +367,8 @@ export async function fetchLiveFanTalk(
         rejected++
         continue
       }
-      const postedAt = p.postedAt ? safeParseDate(p.postedAt) : new Date()
+      const postedAt = sourceDate(p.postedAt ?? undefined)
+      if (!postedAt) { rejected++; continue }
       scraped.push({
         url: p.url,
         platform: 'twitter',
@@ -504,12 +506,8 @@ export async function fetchLiveFanTalk(
           continue
         }
 
-        // ── Parse posted date (best-effort) ─────────────────────────────
-        let postedAt = new Date()
-        if (result.datePublished || result.date) {
-          const d = new Date(result.datePublished || result.date)
-          if (!isNaN(d.getTime())) postedAt = d
-        }
+        const postedAt = sourceDate(result.datePublished || result.date)
+        if (!postedAt) { rejected++; continue }
 
         scraped.push({
           url,
@@ -563,6 +561,7 @@ export async function fetchLiveFanTalk(
     for (let i = 0; i < newPosts.length; i++) {
       const post = newPosts[i]
       const analysis = analyses[i]
+      if (!analysis) { rejected++; continue }
       try {
         await database.feedPost.create({
           data: {
@@ -572,8 +571,8 @@ export async function fetchLiveFanTalk(
             author: post.author,
             content: post.content,
             language: analysis?.language || 'en',
-            sentimentScore: analysis?.sentiment ?? 50,
-            positiveRatio: analysis?.positiveRatio ?? 0.5,
+            sentimentScore: analysis.sentiment,
+            positiveRatio: analysis.positiveRatio,
             mentionedPlayers: JSON.stringify([]),
             topQuote: analysis?.topQuote ?? null,
             postedAt: post.postedAt,

@@ -14,8 +14,7 @@
  *
  * ANTI-HALLUCINATION: the score is computed ONLY from real FPL data (form,
  * ownership, total_points) + real FanVote aggregations. No invented sentiment.
- * When FanVote data is absent (pre-season), the sentiment component defaults
- * to 50 (neutral) — the score still works, just with less fan-signal.
+ * The route skips players whose clubs have no recorded votes.
  */
 
 export interface CaptainCandidate {
@@ -29,7 +28,7 @@ export interface CaptainCandidate {
   form: number
   totalPoints: number
   pointsPerGame: number
-  /** Fan sentiment 0-100 from FanVote aggregation. 50 = neutral (no votes). */
+  /** Fan sentiment 0-100 from FanVote aggregation. 50 is a measured midpoint. */
   fanSentiment: number
   /** Computed captain pulse score 0-100. */
   captainPulseScore: number

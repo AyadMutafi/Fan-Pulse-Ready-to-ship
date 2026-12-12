@@ -32,18 +32,10 @@ export interface ClubLogoProps {
  *
  * Drop-in replacement for emoji badges (`⚽🔴🔵`) and plain-text club names.
  */
-export default function ClubLogo({
-  code,
-  name,
-  size = 24,
-  title,
-  className,
-}: ClubLogoProps) {
+export default function ClubLogo({ code, name, size = 24, title, className }: ClubLogoProps) {
   const logoUrl = getClubLogoUrl(code, name)
-  // Track which URL failed. When logoUrl changes, `imageFailed` auto-resets
-  // to false (since failedUrl no longer matches). Avoids useEffect.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const imageFailed = failedUrl === logoUrl
+  // The image may fail before hydration. Keep the shield visible until a load is confirmed.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
 
   const crest = getClubCrest(code, name)
   const darkText = shouldUseDarkText(crest.primary)
@@ -65,15 +57,9 @@ export default function ClubLogo({
     >
       <title>{label}</title>
       {/* Shield outline (secondary/accent) */}
-      <path
-        d="M50 4 L92 16 L92 50 Q92 82 50 96 Q8 82 8 50 L8 16 Z"
-        fill={crest.secondary}
-      />
+      <path d="M50 4 L92 16 L92 50 Q92 82 50 96 Q8 82 8 50 L8 16 Z" fill={crest.secondary} />
       {/* Shield fill (primary) — inset by 2px to show a thin accent ring */}
-      <path
-        d="M50 8 L88 19 L88 50 Q88 78 50 92 Q12 78 12 50 L12 19 Z"
-        fill={crest.primary}
-      />
+      <path d="M50 8 L88 19 L88 50 Q88 78 50 92 Q12 78 12 50 L12 19 Z" fill={crest.primary} />
       {/* Monogram */}
       <text
         x="50"
@@ -109,25 +95,28 @@ export default function ClubLogo({
         position: 'relative',
       }}
     >
-      {imageFailed ? (
-        SvgCrest
-      ) : (
-        <img
-          src={logoUrl}
-          alt={label}
-          width={size}
-          height={size}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedUrl(logoUrl)}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            display: 'inline-block',
-          }}
-        />
-      )}
+      {loadedUrl !== logoUrl && SvgCrest}
+      <img
+        src={logoUrl}
+        alt={label}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth) setLoadedUrl(logoUrl)
+        }}
+        onLoad={() => setLoadedUrl(logoUrl)}
+        onError={() => setLoadedUrl(null)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          position: 'absolute',
+          inset: 0,
+          visibility: loadedUrl === logoUrl ? 'visible' : 'hidden',
+        }}
+      />
     </span>
   )
 }

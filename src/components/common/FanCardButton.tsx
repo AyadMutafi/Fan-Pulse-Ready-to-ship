@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Download, Share2, Loader2, Image as ImageIcon } from 'lucide-react'
+import { Loader2, Image as ImageIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface FanCardButtonProps {
@@ -37,7 +37,7 @@ export function FanCardButton({ teamCode, score, className = '' }: FanCardButton
         try {
           await navigator.share({
             title: `My Fan Pulse — ${teamCode}`,
-            text: `I voted for ${teamCode} on Fan Pulse. See live fan mood for World Cup 2026!`,
+            text: `I voted for ${teamCode} on Fan Pulse. How are you feeling about your team?`,
             files: [new File([blob], fileName, { type: 'image/png' })],
           })
           toast.success('Shared!', { description: 'Your Fan Card has been shared.' })

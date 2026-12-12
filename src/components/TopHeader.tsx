@@ -10,28 +10,21 @@ interface TopHeaderProps {
 }
 
 const tabTitles: Record<TabId, string> = {
-  home: '🏠 Home',
-  sentiments: '💓 Sentiments Hub',
-  worldcup: '🌍 World Cup',
-  totw: '🏆 Team of the Week',
-  fpl: '📊 Fantasy',
-  transfers: '⚽ Transfer Pulse',
+  home: 'Matchday',
+  sentiments: 'Player archive',
+  totw: 'Team of the Week',
+  fpl: 'Fantasy',
+  transfers: 'Transfer Pulse',
 }
 
 export default function TopHeader({ activeTab }: TopHeaderProps) {
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme: theme, setTheme } = useTheme()
 
   return (
-    <header
-      className="sticky top-0 z-30 w-full border-b backdrop-blur-xl"
-      style={{
-        background: 'rgba(250,250,247,0.85)',
-        borderColor: 'rgba(0,168,98,0.1)',
-      }}
-    >
+    <header className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur-xl md:top-[58px]">
       <div className="flex h-11 items-center justify-between px-4 md:px-6">
-        {/* Section title — with emoji (primary visual) */}
         <h2 className="text-sm font-semibold text-[#1A1B1E] dark:text-[#F3F4F6]">
+          <span className="md:hidden font-black mr-2">Fan Pulse</span>
           {tabTitles[activeTab]}
         </h2>
 
@@ -43,13 +36,10 @@ export default function TopHeader({ activeTab }: TopHeaderProps) {
             size="icon"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             aria-label="Toggle dark mode"
-            className="size-8 text-[#6B7280] hover:text-[#00A862] dark:text-gray-400 dark:hover:text-[#00C773]"
+            className="size-10 text-[#6B7280] hover:text-[#00A862] dark:text-gray-400 dark:hover:text-[#00C773]"
           >
-            {theme === 'dark' ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
+            <Sun className="hidden dark:block size-4" />
+            <Moon className="dark:hidden size-4" />
           </Button>
         </div>
       </div>

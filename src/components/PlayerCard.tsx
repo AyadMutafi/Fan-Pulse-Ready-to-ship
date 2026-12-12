@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { TrendingUp, TrendingDown, Minus, Share2, RotateCcw, BadgeCheck } from 'lucide-react'
@@ -22,6 +22,8 @@ interface PlayerCardProps {
   /** Override the share handler (defaults to /api/card-image + Web Share API). */
   onShare?: (data: PlayerCardData) => void
   className?: string
+  /** Historical composite: do not claim a current Pulse formula or verification. */
+  archival?: boolean
 }
 
 // Dimensions: full = 240×336 (5:7), compact = 160×224 (5:7)
@@ -30,9 +32,9 @@ const SIZE_DIMS: Record<PlayerCardSize, { w: number; h: number }> = {
   compact: { w: 160, h: 224 },
 }
 
-export default function PlayerCard({ data, size = 'full', onView, onShare, className }: PlayerCardProps) {
+export default function PlayerCard({ data, size = 'full', onView, onShare, className, archival = false }: PlayerCardProps) {
   const [flipped, setFlipped] = useState(false)
-  const [photoLoaded, setPhotoLoaded] = useState(false)
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const tier = CARD_TIERS[data.tier]
   const team = findNationalTeam(data.nationCode)
   const flagEmoji = team?.flag ?? '🏳️'
@@ -47,16 +49,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
   const onDemandPhotoUrl = usePlayerPhoto(data.name, data.photoUrl)
   const onDemandLoading = usePlayerPhotoLoading(data.name, data.photoUrl)
 
-  // When the on-demand fetch resolves a NEW photo URL, we need to reset
-  // photoLoaded so the skeleton shows again until the new image's onLoad
-  // fires (otherwise the old fallback stays visible during the swap).
-  useEffect(() => {
-    if (!onDemandLoading) {
-      // The hook resolved. If the resolved URL differs from what the <Image>
-      // currently shows, reset photoLoaded so the shimmer returns briefly.
-      setPhotoLoaded(false)
-    }
-  }, [onDemandLoading, onDemandPhotoUrl])
+  const photoLoaded = loadedUrl === onDemandPhotoUrl
 
   // Photo + tier emoji sizes scale with card size.
   // Photo: 80px circular on full, 48px on compact (per spec).
@@ -97,7 +90,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
         club: data.clubName ?? '',
       })
       const url = `/api/card-image?${params.toString()}`
-      const shareText = `${data.name} ${tier.emoji} ${data.scoreLabel} ${data.pulseScore} — see more at fp.io`
+      const shareText = `${data.name} ${tier.emoji} ${data.scoreLabel} ${data.pulseScore} · ${archival ? "Archive · " : ""}${window.location.origin}${window.location.hash}`
       try {
         const res = await fetch(url)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -115,16 +108,17 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
           a.download = file.name
           a.click()
           URL.revokeObjectURL(dlUrl)
-          await navigator.clipboard?.writeText(shareText).catch(() => {})
-          toast.success('Card image downloaded · share text copied')
+          const copied = await navigator.clipboard?.writeText(shareText).then(() => true, () => false)
+          toast.success(copied ? 'Card downloaded · Link copied' : 'Card downloaded')
         }
       } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return
         // If image generation fails, fall back to text-only share
         try {
           if (navigator.share) {
             await navigator.share({ text: shareText })
           } else {
-            await navigator.clipboard?.writeText(shareText).catch(() => {})
+            await navigator.clipboard.writeText(shareText)
             toast.success('Share text copied')
           }
         } catch {
@@ -132,7 +126,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
         }
       }
     },
-    [data, tier, onShare],
+    [data, tier, onShare, archival],
   )
 
   return (
@@ -243,8 +237,8 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                   opacity: photoLoaded ? 1 : 0,
                   transition: 'opacity 200ms ease-in-out',
                 }}
-                onLoad={() => setPhotoLoaded(true)}
-                onError={() => setPhotoLoaded(true)}
+                onLoad={() => setLoadedUrl(photoSrc)}
+                onError={() => setLoadedUrl(photoSrc)}
               />
             </div>
           </div>
@@ -338,7 +332,11 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Formula breakdown — 4 bars */}
           <div className="relative flex-1 flex flex-col gap-1.5 justify-center">
-            {PULSE_FORMULA.map((comp) => (
+            {archival ? (
+              <p className="text-[10px] leading-relaxed text-[#666] dark:text-[#CCCCCC]">
+                Archived app-internal composite. Not an official statistic, prediction, or current fan assessment.
+              </p>
+            ) : PULSE_FORMULA.map((comp) => (
               <div key={comp.key}>
                 <div className="flex items-center justify-between mb-0.5">
                   <span className={`${size === 'full' ? 'text-[9px]' : 'text-[7px]'} font-bold text-[#1A1A1A] dark:text-white`}>
@@ -363,9 +361,9 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Verified data badge */}
           <div className="relative flex items-center gap-1 mt-2 pt-1.5 border-t border-black/10 dark:border-white/10">
-            <BadgeCheck className={size === 'full' ? 'size-3.5' : 'size-2.5'} style={{ color: tier.accent }} />
+            {!archival && <BadgeCheck className={size === 'full' ? 'size-3.5' : 'size-2.5'} style={{ color: tier.accent }} />}
             <span className={`${size === 'full' ? 'text-[8px]' : 'text-[6px]'} font-bold text-[#666] dark:text-[#CCCCCC]`}>
-              Verified · {data.source}
+              {archival ? 'Archive' : 'Verified'} · {data.source}
             </span>
           </div>
 
