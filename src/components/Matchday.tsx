@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
+import Link from 'next/link'
+import watchlist from '@/lib/epl-watchlist-mw14.json'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
@@ -443,22 +445,31 @@ export default function Matchday() {
       <h1 className="sr-only">Matchday</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
         <Fixtures />
-        <aside aria-labelledby="weekly-five-heading" className="rounded-2xl border bg-card p-5">
-          <h2 id="weekly-five-heading" className="text-xl font-extrabold tracking-tight">Fans’ Choice — EPL Top 5</h2>
-          <p className="mt-3 font-semibold">Awaiting first edition</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            The weekly shortlist will appear here once fan reactions and match ratings are verified.
-          </p>
-          <details className="mt-3 border-t text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-emerald-800 dark:text-emerald-300">
-              How the ranking works
-            </summary>
-            <p className="text-muted-foreground">
-              Fan reactions to a player’s performance count for 70%. Independent match ratings,
-              weighted by minutes played, count for 30%. After launch, editions are planned for
-              Saturdays at 09:00 UK time.
-            </p>
-          </details>
+        <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
+          <p className="text-xs font-semibold text-muted-foreground">Matchweeks 1–14 · 7 Dec 2026</p>
+          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">EPL pilot watchlist</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Five players by average FotMob rating.</p>
+          <ul className="my-3 space-y-1">
+            {watchlist.map(player => (
+              <li key={player.slug}>
+                <Link
+                  href={`/epl/watchlist/mw14#${player.slug}`}
+                  className="flex min-h-12 items-center gap-3 rounded-lg p-2 hover:bg-muted focus-visible:outline-2"
+                >
+                  <span aria-hidden="true"><ClubLogo code={player.clubCode} name={player.club} size={24} /></span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block text-sm">{player.name}</strong>
+                    <span className="block text-xs text-muted-foreground">{player.club} · {player.appearances}/14 matches</span>
+                  </span>
+                  <span className="font-bold tabular-nums">{player.rating.toFixed(2)}<span className="text-xs font-normal">/10</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="border-t pt-3 text-sm"><strong>Fans’ Choice</strong> · Awaiting enough fan reactions</p>
+          <Link href="/epl/watchlist/mw14" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
+            Explore the ratings and fan reactions <ArrowUpRight aria-hidden="true" className="size-4" />
+          </Link>
         </aside>
       </div>
       <ClubBallot />

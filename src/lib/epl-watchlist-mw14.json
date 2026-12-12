@@ -1,0 +1,506 @@
+[
+  {
+    "name": "Bukayo Saka",
+    "slug": "bukayo-saka",
+    "club": "Arsenal",
+    "clubCode": "ARS",
+    "rating": 7.72,
+    "appearances": 7,
+    "ratingUrl": "https://www.fotmob.com/players/961995/bukayo-saka",
+    "summary": "Two supporters celebrated the winner at Villa Park. Both posts describe the same moment.",
+    "fixtures": [
+      {
+        "opponent": "Aston Villa",
+        "date": "2026-08-31",
+        "reactions": [
+          {
+            "url": "https://x.com/xrongest/status/2094520613117313535",
+            "date": "2026-08-31",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/jarwokuat/status/2094530678360879220",
+            "date": "2026-08-31",
+            "label": "positive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Florian Wirtz",
+    "slug": "florian-wirtz",
+    "club": "Liverpool",
+    "clubCode": "LIV",
+    "rating": 7.69,
+    "appearances": 14,
+    "ratingUrl": "https://www.fotmob.com/en-GB/players/1152455/florian-wirtz",
+    "summary": "A supporter praised his work against Fulham. After Manchester United, supporters debated how much the visitors playing with ten men explained his performance.",
+    "fixtures": [
+      {
+        "opponent": "Fulham",
+        "date": "2026-09-12",
+        "reactions": [
+          {
+            "url": "https://x.com/Danny7Gallagher/status/2098781906624004488",
+            "date": "2026-09-12",
+            "label": "positive"
+          }
+        ]
+      },
+      {
+        "opponent": "Manchester United",
+        "date": "2026-11-22",
+        "reactions": [
+          {
+            "url": "https://x.com/john_jo14969/status/2124941150297477159",
+            "date": "2026-11-23",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/JeanPaulScibLFC/status/2124854738584051833",
+            "date": "2026-11-23",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Robmu__/status/2124802496610853102",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/BarryB27095/status/2124801709880791271",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/JIM_CAMPBELL_/status/2124846615525487001",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/ChrisMacca_81_/status/2124843522159247749",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/qaznawaz/status/2124827016054845799",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/arsenalpigeon/status/2124837980368220569",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Gdogg070/status/2124879651361505712",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/MarkPizuti/status/2124872648446689619",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/cunhar5fp/status/2124953550648156523",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/McH93537/status/2124832446390943790",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Johnny9707/status/2124874544196321484",
+            "date": "2026-11-23",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/StrettyEndView/status/2124819233192480906",
+            "date": "2026-11-23",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/tickets2arsenal/status/2124818824595652874",
+            "date": "2026-11-23",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/Thedanilou12191/status/2124882741108031987",
+            "date": "2026-11-23",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/ypaullow/status/2124874421731000674",
+            "date": "2026-11-23",
+            "label": "positive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bruno Fernandes",
+    "slug": "bruno-fernandes",
+    "club": "Manchester United",
+    "clubCode": "MUN",
+    "rating": 7.68,
+    "appearances": 13,
+    "ratingUrl": "https://www.fotmob.com/en-GB/players/422685/bruno-fernandes",
+    "summary": "Against Newcastle, supporters criticised his control and passing. Against Coventry, others praised his chance creation and finish.",
+    "fixtures": [
+      {
+        "opponent": "Newcastle United",
+        "date": "2026-12-02",
+        "reactions": [
+          {
+            "url": "https://x.com/EdwinMartinjr2/status/2128254906989527094",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Qnayshun/status/2128262728112373775",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/1162/status/2128255363241906557",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/iamusab/status/2128258894740783557",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Begz_001/status/2128261596241641510",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/sullyprivv/status/2128261432089387219",
+            "date": "2026-12-02",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/o6l88/status/2128255505390776584",
+            "date": "2026-12-02",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/Zskar13/status/2128259857497325835",
+            "date": "2026-12-02",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/ibugodfrey31/status/2128279198271771093",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Saluq87/status/2128281472536883420",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Tinaminho0/status/2128283306617643074",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/lukakku909/status/2128283700446024013",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/fe89663/status/2128292805814759516",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/UTDLuka/status/2128281190259970074",
+            "date": "2026-12-03",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/sonofgrace_0/status/2128284478963650749",
+            "date": "2026-12-03",
+            "label": "critical"
+          }
+        ]
+      },
+      {
+        "opponent": "Coventry City",
+        "date": "2026-12-05",
+        "reactions": [
+          {
+            "url": "https://x.com/DimmaEra/status/2129356939196813554",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/BryantMaryadit/status/2129361731822481703",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/byron_Fianoz12/status/2129343592711799129",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Manu18781/status/2129343434347450724",
+            "date": "2026-12-05",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/Chapo256/status/2129343482691014697",
+            "date": "2026-12-05",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/ntichrist/status/2129342537349415003",
+            "date": "2026-12-05",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/Markafc87/status/2129340902338654632",
+            "date": "2026-12-05",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/FundingPredicts/status/2129355535396823495",
+            "date": "2026-12-05",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/Nivek47861861/status/2129391101391892591",
+            "date": "2026-12-06",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/blac_iish/status/2129509683635372448",
+            "date": "2026-12-06",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Unitedbruno18/status/2129382291067539476",
+            "date": "2026-12-06",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/FullyTrUnited/status/2129391809268707443",
+            "date": "2026-12-06",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/quincyquinn11/status/2129422052595814739",
+            "date": "2026-12-06",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/GamerCyberpunk/status/2129590929489113199",
+            "date": "2026-12-06",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/malamsmaila89/status/2129525070535995644",
+            "date": "2026-12-06",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/skyhigh20002/status/2129543083427594446",
+            "date": "2026-12-06",
+            "label": "critical"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Erling Haaland",
+    "slug": "erling-haaland",
+    "club": "Manchester City",
+    "clubCode": "MCI",
+    "rating": 7.65,
+    "appearances": 14,
+    "ratingUrl": "https://www.fotmob.com/en-GB/players/737066/erling-haaland",
+    "summary": "The October milestone and his goal against Brentford drew praise for his finishing. The linked sample is concentrated in celebratory threads.",
+    "fixtures": [
+      {
+        "opponent": "Ipswich Town · league milestone discussion",
+        "date": "2026-10-17",
+        "reactions": [
+          {
+            "url": "https://x.com/cloudyraven4/status/2111511588469354664",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/LoraVarel/status/2111516566718194088",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/maliba_harith/status/2111525650376908987",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/fajay_deyforyou/status/2111526232177172482",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/BrightO2025/status/2111514387374850181",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/RashidUnas/status/2111599781311344853",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/kingdiamond_MCI/status/2111512360401666391",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/younweb3/status/2111568737396727898",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Yunus_Leo1/status/2111541456112644539",
+            "date": "2026-10-17",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/MistressBrown77/status/2111511754815484260",
+            "date": "2026-10-17",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/AdamSalkie/status/2111712370364231969",
+            "date": "2026-10-18",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/thomasbinfield5/status/2111753282234298533",
+            "date": "2026-10-18",
+            "label": "positive"
+          }
+        ]
+      },
+      {
+        "opponent": "Brentford",
+        "date": "2026-12-05",
+        "reactions": [
+          {
+            "url": "https://x.com/aidden18871/status/2129316512909623596",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/JakePritchardFC/status/2129316521583562788",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/edu_onyia/status/2129316579431358552",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Wisdomwinner9/status/2129317500559208775",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/TotalMancity9/status/2129316572753998036",
+            "date": "2026-12-05",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/kirakirapinko28/status/2129317093288145249",
+            "date": "2026-12-05",
+            "label": "positive"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Declan Rice",
+    "slug": "declan-rice",
+    "club": "Arsenal",
+    "clubCode": "ARS",
+    "rating": 7.61,
+    "appearances": 13,
+    "ratingUrl": "https://www.fotmob.com/players/654096/declan-rice",
+    "summary": "Supporters praised his influence at Anfield. After Tottenham, some questioned how much his assist tally reflected his contribution from open play.",
+    "fixtures": [
+      {
+        "opponent": "Liverpool",
+        "date": "2026-11-01",
+        "reactions": [
+          {
+            "url": "https://x.com/adamkeys_/status/2116960081451311160",
+            "date": "2026-11-01",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Afc_DW/status/2116961543757627872",
+            "date": "2026-11-01",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/TILIKI_OS/status/2116961371849912480",
+            "date": "2026-11-01",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/WoklzYT/status/2116961080001896812",
+            "date": "2026-11-01",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/Philopearl_Afc/status/2116951739878305988",
+            "date": "2026-11-01",
+            "label": "positive"
+          }
+        ]
+      },
+      {
+        "opponent": "Tottenham Hotspur",
+        "date": "2026-12-06",
+        "reactions": [
+          {
+            "url": "https://x.com/PSGINT_/status/2129674575495491910",
+            "date": "2026-12-06",
+            "label": "positive"
+          },
+          {
+            "url": "https://x.com/allenokuz/status/2129664961920036916",
+            "date": "2026-12-06",
+            "label": "mixed"
+          },
+          {
+            "url": "https://x.com/MrMiyag06108451/status/2129928645879660929",
+            "date": "2026-12-07",
+            "label": "critical"
+          },
+          {
+            "url": "https://x.com/20Aijuka/status/2129808186739671484",
+            "date": "2026-12-07",
+            "label": "critical"
+          }
+        ]
+      }
+    ]
+  }
+]
