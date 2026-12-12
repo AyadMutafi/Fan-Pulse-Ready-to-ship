@@ -4,6 +4,11 @@ import { useState } from 'react'
 import { getClubCrest, shouldUseDarkText } from '@/lib/club-crests'
 import { getClubLogoUrl } from '@/lib/club-logos'
 
+import manifest from '../../../public/crests/epl/sources.json'
+
+// Match by source so a code shared across leagues cannot select the wrong crest.
+const bundled = new Map(manifest.crests.map(({source, code}) => [source, `/crests/epl/${code}.png`]))
+
 export interface ClubLogoProps {
   /** 3-4 letter club code (e.g. 'ARS', 'LIV', 'FCB'). */
   code: string
@@ -23,7 +28,7 @@ export interface ClubLogoProps {
 /**
  * ClubLogo — renders a football club's authentic official crest.
  *
- * - Tries the real PNG logo from Football-Data.org's public CDN first
+ * - Prefers the bundled Football-Data.org PNG when available
  *   (verified per-club in club-logos.ts).
  * - Falls back to a professional SVG monogram shield (brand colors + code)
  *   when the real logo isn't available OR fails to load (network error,
@@ -33,7 +38,8 @@ export interface ClubLogoProps {
  * Drop-in replacement for emoji badges (`⚽🔴🔵`) and plain-text club names.
  */
 export default function ClubLogo({ code, name, size = 24, title, className }: ClubLogoProps) {
-  const logoUrl = getClubLogoUrl(code, name)
+  const source = getClubLogoUrl(code, name)
+  const logoUrl = source && (bundled.get(source) ?? source)
   // The image may fail before hydration. Keep the shield visible until a load is confirmed.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
 
@@ -72,7 +78,7 @@ export default function ClubLogo({ code, name, size = 24, title, className }: Cl
         letterSpacing="0.5"
         style={{ dominantBaseline: 'middle' }}
       >
-        {crest.monogram}
+        {crest.monogram === '—' && /^[a-z]{3}$/i.test(code) ? code.toUpperCase() : crest.monogram}
       </text>
     </svg>
   )

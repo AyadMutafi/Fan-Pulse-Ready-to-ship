@@ -1,14 +1,13 @@
 'use client'
 
 import { useState, useEffect, useSyncExternalStore } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import { AlertTriangle, Sparkles, Trophy } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import QueryProvider from '@/providers/QueryProvider'
 import Matchday from '@/components/Matchday'
 import type { SentimentPlayer } from '@/types'
-import TopHeader from '@/components/TopHeader'
 import Navigation, { tabForHash } from '@/components/Navigation'
 import TransfersTab from '@/components/tabs/TransfersTab'
 import TeamOfTheWeekTab from '@/components/TeamOfTheWeekTab'
@@ -462,62 +461,41 @@ export default function Home() {
 
   return (
     <QueryProvider>
-      <div className="min-h-screen glass-bg-gradient">
-      <div className="flex">
-        <Navigation activeTab={activeTab} />
-        <div className="flex-1 md:pt-[68px] min-w-0 min-h-screen flex flex-col">
-          <TopHeader activeTab={activeTab} />
-
-          <main className="mx-auto w-full max-w-5xl px-4 py-5">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                // `main-content-wrapper` class provides a CSS-only fadeInUp
-                // fallback so content is visible even if Framer Motion / JS is
-                // delayed. The keyframe animation in globals.css runs on mount
-                // and sets opacity:1 + transform:none after 0.5s. Framer Motion
-                // then takes over and may re-animate — both paths land visible.
-                className="main-content-wrapper"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.25 }}
-              >
-
-                {activeTab === 'home' && (
-                  <div className="space-y-6">
-                    <Matchday />
-                    {'status' in BALLON_DOR_FRAMING && BALLON_DOR_FRAMING.status === 'concluded' && <details open={archive} onToggle={e => setArchive(e.currentTarget.open)} className="border-t pt-3">
-                      <summary className="cursor-pointer py-3 text-sm font-semibold">2026 archive · Awards and tournament cards</summary>
-                      {archive && <Archive
-                        onOpenCardCollection={() => setShowCardCollection(true)}
-                        onOpenTournamentRetro={() => setShowRetro(true)}
-                      />}
-                    </details>}
-                  </div>
-                )}
-                {activeTab === 'sentiments' && <SentimentsTab />}
-                {activeTab === 'totw' && <TeamOfTheWeekTab />}
-                {activeTab === 'fpl' && <FPLTab />}
-                {activeTab === 'transfers' && <TransfersTab />}
-              </motion.div>
-            </AnimatePresence>
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen flex flex-col bg-[#f6f8f9] dark:bg-background">
+          <Navigation activeTab={activeTab} />
+          <main className="mx-auto w-full max-w-5xl px-4 py-4 sm:py-6">
+            {activeTab === 'home' && (
+              <div className="space-y-6">
+                <Matchday />
+                {'status' in BALLON_DOR_FRAMING && BALLON_DOR_FRAMING.status === 'concluded' && <details open={archive} onToggle={e => setArchive(e.currentTarget.open)} className="border-t pt-3">
+                  <summary className="cursor-pointer py-3 text-sm font-semibold">2026 archive · Awards and tournament cards</summary>
+                  {archive && <Archive
+                    onOpenCardCollection={() => setShowCardCollection(true)}
+                    onOpenTournamentRetro={() => setShowRetro(true)}
+                  />}
+                </details>}
+              </div>
+            )}
+            {activeTab === 'sentiments' && <SentimentsTab />}
+            {activeTab === 'totw' && <TeamOfTheWeekTab />}
+            {activeTab === 'fpl' && <FPLTab />}
+            {activeTab === 'transfers' && <TransfersTab />}
           </main>
 
 
-          <footer className="mt-auto border-t px-4 pb-24 md:pb-5 pt-4 text-center text-xs text-muted-foreground">
+          <footer className="mt-auto border-t px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-5 pt-4 text-center text-xs text-muted-foreground">
             Fan Pulse · Player photos from Wikipedia and Wikimedia Commons · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>
           </footer>
         </div>
-      </div>
-      <TournamentRetroModal open={showRetro} onOpenChange={setShowRetro} />
+        <TournamentRetroModal open={showRetro} onOpenChange={setShowRetro} />
 
-      {/* ── Card Collection modal (gamification) ──────────────────────────── */}
-      <CardCollectionModal open={showCardCollection} onOpenChange={setShowCardCollection} />
+        {/* ── Card Collection modal (gamification) ──────────────────────────── */}
+        <CardCollectionModal open={showCardCollection} onOpenChange={setShowCardCollection} />
 
-      {/* ── Share nudge (appears after viewing 5 cards) ──────────────────── */}
-      <ShareNudge />
-    </div>
+        {/* ── Share nudge (appears after viewing 5 cards) ──────────────────── */}
+        <ShareNudge />
+      </MotionConfig>
     </QueryProvider>
   )
 }

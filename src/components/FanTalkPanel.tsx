@@ -157,7 +157,7 @@ export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelPro
       <button
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 rounded-lg border border-[#E0E0E0]/50 dark:border-white/10 bg-[#F8F9FA] dark:bg-[#2D2D2D] px-3 py-2 transition-colors hover:bg-[#F0F1F2] dark:hover:bg-[#333] group focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
+        className="min-h-11 w-full flex items-center justify-between gap-2 rounded-lg border border-[#E0E0E0]/50 dark:border-white/10 bg-[#F8F9FA] dark:bg-[#2D2D2D] px-3 py-2 transition-colors hover:bg-[#F0F1F2] dark:hover:bg-[#333] group focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
       >
         <span className="flex items-center gap-1.5">
           <MessageCircle className="size-3.5 text-[#6C2BD9] dark:text-[#8B5CF6]" />

@@ -6,9 +6,18 @@
 
 The screenshots use a disposable SQLite copy, simulated match rows and an example vote. These fixtures are browser tests only. Neither the schedule nor the player data in these screenshots should be used for publicity.
 
-| Mobile home | Fantasy position filter |
+### Compare the interaction
+
+The left column shows the previous PR revision at `45fb6a4`. Both versions used the same controlled fixture and blocked third-party images.
+
+| Before | Revised |
 | --- | --- |
-| ![Matchday with a test fixture](launch-mobile.png) | ![FPL with goalkeeper filter](launch-fantasy.png) |
+| ![Old mobile carousel](before-mobile.png) | ![Six clubs and local kick-off](launch-mobile.png) |
+| ![Old Fantasy list](before-fantasy.png) | ![Sortable goalkeeper shortlist](launch-fantasy.png) |
+
+| Dark theme with a second fixture | Club vote |
+| --- | --- |
+| ![Dark matchday](ui-dark.png) | ![Fulham ballot](ui-ballot.png) |
 
 ![Desktop with no confirmed kickoff and a saved vote](launch-desktop.png)
 
@@ -23,7 +32,7 @@ The screenshots use a disposable SQLite copy, simulated match rows and an exampl
 | ESLint on changed TypeScript and both new tests, plus `git diff --check` | Passed. |
 | `tsc --noEmit --incremental false` | Failed. Main produced 166 errors, this branch 157. No new diagnostic locations. Existing examples, scripts and unrelated application code still need attention. |
 | Standalone production server | Health, stages, recent matches, fan votes and all three tested Fantasy endpoints returned 200. No club votes gave empty recommendation lists. A valid Arsenal vote generated a PNG. A missing score returned 400. The local environment had no admin credential for startup sync, so the FPL rows came from the disposable database. |
-| Local Chromium at 390 × 844 and 1280 × 900 | Passed the walkthrough below. No uncaught page errors. External image requests blocked to exercise the crest fallback. |
+| Local Chromium at 390 × 844 and 1280 × 900 | Passed the walkthrough below. No uncaught page errors. Third-party images were blocked. Bundled crests loaded. A second pass deliberately blocked the local Newcastle crest to verify the fallback. |
 | Separate integration copy | Built with #9, #10, #15 and #16 source changes plus the adapted #13 archive UI. All 28 tests in the two launch suites and the archive, scanner and club coverage suites passed. The browser walkthrough also passed, including archive visibility, the fixed 2026-07-22 date and replacing a transfer vote without increasing the count. No branches were merged. |
 
 ### Reproduce the walkthrough
@@ -33,6 +42,13 @@ The screenshots use a disposable SQLite copy, simulated match rows and an exampl
 3. Return 429 on the first vote. The dialog must stay open and no confirmation or card should appear. Let the next two votes reach the disposable database. Change 75 to 25 and confirm the count stays at one.
 4. Expand reactions. Check the exact fixture ID travels with the request and that the error details stay private. Switch to Fantasy, filter goalkeepers and refresh. Check Back returns to Home.
 5. Return no fixtures, switch to dark mode and check the desktop view. Visit weekly XI, Archive and Transfers, then an unknown hash. Confirm Home returns. Inspect narrow and wide layouts for horizontal page overflow.
+
+### Additional UI checks
+
+- Verify six visible clubs at 390 × 844. Expand All clubs, open Fulham, press Escape and check that keyboard focus returns to Fulham. Check the current vote is marked when reopening the ballot.
+- Expand and close More fixtures. Switch themes, filter goalkeepers and sort Form, Points and Owned in both directions. This sorts the returned ownership shortlist only. A shared local sync date appears once. Mixed dates stay with their rows.
+- Chromium passed the additional walkthrough at 320 × 568, 390 × 844, 768 × 1024, 844 × 390 and 1280 × 880. At 320 px, test 125% root text size with reduced motion and long club names. Check the ballot scrolls. Simulate a fixture failure, then retry with a good response.
+- A browser frame capture of the mobile flow exposed a blank club title during dialog exit. The dialog now retains the selected club through dismissal. Physical device checks for safe areas, system Back and animation performance remain outstanding. This run used browser viewports only.
 
 ## Label checks for issue #18
 

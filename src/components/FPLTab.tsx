@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
@@ -61,7 +62,7 @@ function Community({ captain = false }: { captain?: boolean }) {
           : 'Compare the average club vote with the share of FPL teams picking each player. These measure different things.'}
       </p>
       {query.isError ? (
-        <button className="underline text-sm" onClick={() => query.refetch()}>
+        <button className="underline min-h-11 text-sm" onClick={() => query.refetch()}>
           Unavailable · Retry
         </button>
       ) : !rows.length ? (
@@ -77,8 +78,8 @@ function Community({ captain = false }: { captain?: boolean }) {
                 <span>{captain ? `Composite ${c.captainPulseScore}/100` : `${c.ownershipPct}% owned`}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                {fanMood(c.fanSentiment)?.emoji} All saved club votes · {Math.round(c.fanSentiment)}/100 · {c.voteCount}{' '}
-                {c.voteCount === 1 ? 'vote' : 'votes'}
+                {fanMood(c.fanSentiment)?.emoji} All saved club votes · {Math.round(c.fanSentiment)}/100 ·{' '}
+                {c.voteCount} {c.voteCount === 1 ? 'vote' : 'votes'}
               </p>
             </li>
           ))}
@@ -88,73 +89,153 @@ function Community({ captain = false }: { captain?: boolean }) {
   )
 }
 
+const columns = [
+  { field: 'form', label: 'Form' },
+  { field: 'totalPoints', label: 'Points' },
+  { field: 'ownershipPct', label: 'Owned' },
+] as const
+type Field = (typeof columns)[number]['field']
+
+function syncDate(iso: string) {
+  return Number.isFinite(Date.parse(iso))
+    ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null
+}
+
 export default function FPLTab() {
+  const [sort, setSort] = useState<{ field: Field; descending: boolean }>({
+    field: 'ownershipPct',
+    descending: true,
+  })
   const [position, setPosition] = useState('')
   const query = useFplRows<Player>(`players?limit=10&position=${position}`, 'players')
+  const rows = [...(query.data ?? [])].sort((a, b) => {
+    const x = a[sort.field],
+      y = b[sort.field]
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      return Number(Number.isFinite(y)) - Number(Number.isFinite(x))
+    return sort.descending ? y - x : x - y
+  })
+  const dates = new Set(rows.map((p) => syncDate(p.syncedAt)))
+  const commonDate = dates.size === 1 && rows.length ? syncDate(rows[0].syncedAt) : null
   return (
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold">Fantasy Premier League</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Most selected players by FPL ownership. Choose a position to compare up to ten players.
+          Compare up to ten of the most selected players. Tap a column to sort this list.
         </p>
       </div>
-      <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Position">
+      <div
+        className="grid grid-cols-5 gap-1 p-1 rounded-2xl border bg-card sm:max-w-md"
+        role="group"
+        aria-label="Position"
+      >
         {['', 'GK', 'DEF', 'MID', 'FWD'].map((pos) => (
           <button
             key={pos}
             aria-pressed={pos === position}
             onClick={() => setPosition(pos)}
-            className="px-3 py-2 font-semibold text-sm rounded-full border aria-pressed:bg-emerald-800 aria-pressed:text-white"
+            className="min-h-11 text-sm font-semibold rounded-xl hover:bg-muted aria-pressed:bg-emerald-800 aria-pressed:text-white dark:aria-pressed:bg-emerald-300 dark:aria-pressed:text-emerald-950"
           >
             {pos || 'All'}
           </button>
         ))}
       </div>
       {query.isError ? (
-        <button className="underline" onClick={() => query.refetch()}>
+        <button className="underline min-h-11" onClick={() => query.refetch()}>
           FPL data unavailable · Retry
         </button>
       ) : !query.data?.length ? (
-        <p role="status">{query.isPending ? 'Checking FPL data…' : 'Awaiting FPL player data'}</p>
+        <div role="status">
+          {query.isPending ? (
+            <>
+              <span className="sr-only">Checking FPL data…</span>
+              <div aria-hidden className="bg-card px-3 rounded-2xl divide-y border">
+                {Array.from({ length: 10 }, (_, index) => (
+                  <div key={index} className="flex justify-between gap-4 py-5">
+                    <span className="bg-accent rounded h-5 w-1/3" />
+                    <span className="bg-accent rounded h-5 w-1/4" />
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            'Awaiting FPL player data'
+          )}
+        </div>
       ) : (
-        <div className="rounded-2xl bg-card border p-3 sm:p-5">
-          <table className="w-full text-xs sm:text-sm text-right tabular-nums">
+        <div className="rounded-2xl bg-card border px-2 sm:px-5 overflow-x-auto">
+          <table className="w-full text-sm text-right tabular-nums">
+            <caption className="text-left text-xs py-3 border-b text-muted-foreground">
+              {commonDate ? `Synced ${commonDate}` : 'Most selected players'} · FPL ownership
+            </caption>
             <thead>
               <tr className="text-muted-foreground">
-                <th className="text-left">Player</th>
-                <th>Form</th>
-                <th>Points</th>
-                <th>Owned</th>
+                <th scope="col" className="text-left text-xs">
+                  Player
+                </th>
+                {columns.map(({ field, label }) => (
+                  <th
+                    key={field}
+                    scope="col"
+                    aria-sort={
+                      sort.field === field ? (sort.descending ? 'descending' : 'ascending') : undefined
+                    }
+                  >
+                    <button
+                      className="inline-flex pl-1 min-h-11 min-w-11 items-center justify-end gap-0.5 text-xs hover:underline"
+                      onClick={() => setSort({ field, descending: field !== sort.field || !sort.descending })}
+                    >
+                      {label}
+                      {sort.field === field &&
+                        (sort.descending ? (
+                          <ArrowDown aria-hidden className="size-3" />
+                        ) : (
+                          <ArrowUp aria-hidden className="size-3" />
+                        ))}
+                    </button>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {query.data.map((p) => (
+              {rows.map((p) => (
                 <tr key={p.fplId} className="border-t">
                   <th scope="row" className="text-left py-3">
                     <div className="flex gap-2 items-center">
-                      <span className="hidden sm:block">
+                      <span
+                        className="hidden min-[375px]:grid place-items-center size-8 shrink-0 rounded-full dark:bg-white"
+                        aria-hidden
+                      >
                         <ClubLogo code={p.teamCode} size={26} />
                       </span>
                       <div>
-                        <div className="break-words">{p.webName}</div>
-                        <div className="text-muted-foreground font-normal">
+                        <div className="[overflow-wrap:anywhere]">{p.webName}</div>
+                        <div className="text-xs text-muted-foreground font-normal">
                           {p.teamCode} · {p.position} {p.price > 0 && `· £${p.price.toFixed(1)}m`}
                         </div>
-                        {Number.isFinite(Date.parse(p.syncedAt)) && (
+                        {!commonDate && syncDate(p.syncedAt) && (
                           <time
                             className="text-[11px] text-muted-foreground font-normal"
                             dateTime={p.syncedAt}
                           >
-                            Synced {new Date(p.syncedAt).toLocaleDateString('en-GB')}
+                            Synced {syncDate(p.syncedAt)}
                           </time>
                         )}
                       </div>
                     </div>
                   </th>
-                  <td>{p.form ?? '—'}</td>
-                  <td>{p.totalPoints ?? '—'}</td>
-                  <td>{Number.isFinite(p.ownershipPct) ? `${p.ownershipPct}%` : '—'}</td>
+                  {columns.map(({ field }) => (
+                    <td
+                      key={field}
+                      className={
+                        field === sort.field ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''
+                      }
+                    >
+                      {Number.isFinite(p[field]) ? `${p[field]}${field === 'ownershipPct' ? '%' : ''}` : '—'}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
