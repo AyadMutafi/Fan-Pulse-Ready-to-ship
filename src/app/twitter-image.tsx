@@ -15,7 +15,7 @@ import { getDisplayUrl } from '@/lib/site-url'
 // NEXT_PUBLIC_APP_URL → NEXT_PUBLIC_SITE_URL → fallback. This ensures the
 // URL baked into the image always matches the actual deployment domain.
 
-export const alt = 'Fan Pulse — Real-Time Fan Sentiment for World Cup 2026'
+export const alt = 'Fan Pulse — Premier League fixtures and fan votes'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 export const revalidate = 3600
@@ -64,7 +64,7 @@ export default async function TwitterImage() {
             padding: '6px 16px',
             border: '1px solid rgba(255,255,255,0.3)',
             borderRadius: '999px',
-          }}>World Cup 2026</div>
+          }}>Premier League</div>
         </div>
 
         {/* ── Center: Hero headline (solid white — no gradient text for speed) ── */}
@@ -81,7 +81,7 @@ export default async function TwitterImage() {
             fontWeight: 900,
             letterSpacing: '-3px',
             lineHeight: 1,
-          }}>Real-Time Fan Sentiment</div>
+          }}>Feel the Game</div>
           <div style={{
             color: 'rgba(255,255,255,0.85)',
             fontSize: '26px',
@@ -89,7 +89,7 @@ export default async function TwitterImage() {
             maxWidth: '900px',
             lineHeight: 1.4,
           }}>
-            Vote on your team's pulse. See what fans worldwide are feeling — live mood scores, AI player ratings, and fan cards.
+            Check the fixtures, vote for your club and see how other fans feel.
           </div>
         </div>
 

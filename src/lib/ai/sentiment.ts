@@ -77,10 +77,10 @@ Rules:
  * Score a batch of posts for sentiment. Walks the real provider chain:
  * Grok → Cerebras → Groq → Z.ai. First parseable response wins.
  *
- * @param posts  Array of { content } objects (real post text only)
+ * @param posts  Post text from the EPL scanner or { content } rows from the feed.
  */
 export async function scoreSentiment(
-  posts: { content: string }[],
+  posts: readonly (string | { content: string })[],
 ): Promise<SentimentResult> {
   if (posts.length === 0) {
     return { ok: false, provider: 'none', analyses: [] }
@@ -88,7 +88,7 @@ export async function scoreSentiment(
 
   const userPayload = posts.map((p, idx) => ({
     i: idx,
-    t: (p.content || '').slice(0, 600),
+    t: (typeof p === 'string' ? p : p.content).slice(0, 600),
   }))
 
   const messages: ChatMessage[] = [

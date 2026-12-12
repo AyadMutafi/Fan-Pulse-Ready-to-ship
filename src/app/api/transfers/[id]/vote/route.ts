@@ -111,6 +111,7 @@ export async function POST(
       mixed: mixedPct,
       bad: badPct,
       totalVotes: total,
+      voteCounts: { good, mixed, bad, total },
       pulseScore,
       sentiment: goodPct >= 70 ? '🔥 Excellent' : goodPct >= 50 ? '👍 Good' : goodPct >= 30 ? '😐 Mixed' : '👎 Poor',
     })

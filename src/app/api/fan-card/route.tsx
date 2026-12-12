@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
+import { findEPLClub } from '@/lib/epl-clubs'
 import { NATIONAL_TEAMS } from '@/lib/national-teams'
 import { getDisplayUrl } from '@/lib/site-url'
 
@@ -66,9 +67,13 @@ const FIFA_TO_ISO: Record<string, string> = {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const teamCode = (searchParams.get('team') || '').toUpperCase()
-  const score = Math.min(100, Math.max(0, parseInt(searchParams.get('score') || '50', 10)))
-
-  const team = NATIONAL_TEAMS.find(t => t.code === teamCode)
+  const rawScore = searchParams.get('score')
+  if (!rawScore || !/^(?:100|[0-9]{1,2})$/.test(rawScore)) {
+    return new Response('A score from 0 to 100 is required', { status: 400 })
+  }
+  const score = Number(rawScore)
+  const club = findEPLClub(teamCode)
+  const team = club ?? NATIONAL_TEAMS.find(t => t.code === teamCode)
   if (!team) {
     return new Response('Team not found', { status: 404 })
   }
@@ -80,14 +85,16 @@ export async function GET(request: NextRequest) {
   // Satori needs images as buffers/data-URIs — it can't resolve external URLs
   // at render time without us fetching them first.
   let flagDataUri: string | null = null
-  try {
-    const flagRes = await fetch(`https://flagcdn.com/w640/${iso}.png`)
-    if (flagRes.ok) {
-      const buf = Buffer.from(await flagRes.arrayBuffer())
-      flagDataUri = `data:image/png;base64,${buf.toString('base64')}`
+  if (!club) {
+    try {
+      const flagRes = await fetch(`https://flagcdn.com/w640/${iso}.png`)
+      if (flagRes.ok) {
+        const buf = Buffer.from(await flagRes.arrayBuffer())
+        flagDataUri = `data:image/png;base64,${buf.toString('base64')}`
+      }
+    } catch {
+      // Flag fetch failed — card will render without the flag image (text-only fallback)
     }
-  } catch {
-    // Flag fetch failed — card will render without the flag image (text-only fallback)
   }
 
   const displayUrl = getDisplayUrl()
@@ -136,7 +143,7 @@ export async function GET(request: NextRequest) {
             color: 'rgba(255,255,255,0.6)',
             fontSize: '18px',
             fontWeight: 600,
-          }}>World Cup 2026</div>
+          }}>{club ? 'Premier League' : 'World Cup 2026'}</div>
         </div>
 
         {/* ── Main content: flag + team + mood ── */}
@@ -172,7 +179,7 @@ export async function GET(request: NextRequest) {
               fontSize: '72px',
               fontWeight: 900,
               color: 'white',
-            }}>{team.flag}</div>
+            }}>{'flag' in team ? team.flag : team.code}</div>
           )}
 
           {/* Team name + mood */}
@@ -209,7 +216,7 @@ export async function GET(request: NextRequest) {
                 color: 'rgba(255,255,255,0.8)',
                 fontSize: '20px',
                 fontWeight: 500,
-              }}>{mood.subtitle}</div>
+              }}>{club ? 'My club vote' : mood.subtitle}</div>
             </div>
           </div>
         </div>
@@ -228,7 +235,7 @@ export async function GET(request: NextRequest) {
         }}>
           {/* Score (compact, left) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', fontWeight: 700, letterSpacing: '1.5px' }}>FAN MOOD SCORE</span>
+            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', fontWeight: 700, letterSpacing: '1.5px' }}>MY MOOD SCORE</span>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
               <span style={{ color: 'white', fontSize: '52px', fontWeight: 900, lineHeight: 1 }}>{score}</span>
               <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '22px', fontWeight: 700 }}>/100</span>

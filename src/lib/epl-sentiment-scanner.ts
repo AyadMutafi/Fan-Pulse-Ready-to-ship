@@ -11,7 +11,7 @@
  *   - Only searches X.com via the real xAI API (searchXPostsGeneric)
  *   - Only scores REAL post text via the AI sentiment scorer
  *   - NEVER fabricates posts, scores, or sentiment
- *   - If xAI is unavailable, returns 50 (neutral) and logs an error
+ *   - If xAI is unavailable, withholds the score and logs an error
  */
 
 import type { PrismaClient } from '@prisma/client'
@@ -25,7 +25,7 @@ export interface PlayerSentimentResult {
   playerName: string
   teamCode: string
   postCount: number
-  sentimentScore: number // 0-100
+  sentimentScore: number | null // 0-100 when enough posts were scored
   topQuote: string | null
   error: string | null
   /** VADER pre-filter stats — how many posts were filtered before LLM scoring */
@@ -65,7 +65,7 @@ export async function scanPlayerSentiment(
       playerName,
       teamCode,
       postCount: 0,
-      sentimentScore: 50, // neutral default
+      sentimentScore: null,
       topQuote: null,
       error: searchResult.error || 'No posts found on X.com for this player',
     }
@@ -125,7 +125,7 @@ export async function scanPlayerSentiment(
       playerName,
       teamCode,
       postCount: posts.length,
-      sentimentScore: 50, // neutral default
+      sentimentScore: null,
       topQuote: null,
       error: sentimentResult.error || 'Sentiment scoring failed',
     }
@@ -141,7 +141,7 @@ export async function scanPlayerSentiment(
       playerName,
       teamCode,
       postCount: posts.length,
-      sentimentScore: 50, // not enough data for a reliable score
+      sentimentScore: null,
       topQuote: null,
       error: `Only ${validAnalyses.length} posts scored (need ${MIN_POSTS_FOR_VALID_SENTIMENT})`,
     }
@@ -213,7 +213,7 @@ export async function scanEPLPlayerSentiments(
       results.push(result)
 
       // Update the player's sentiment in the DB
-      if (result.error === null) {
+      if (result.error === null && result.sentimentScore !== null) {
         await db.leaguePlayer.update({
           where: { id: player.id },
           data: {
@@ -233,7 +233,7 @@ export async function scanEPLPlayerSentiments(
         playerName: player.name,
         teamCode: player.teamCode,
         postCount: 0,
-        sentimentScore: 50,
+        sentimentScore: null,
         topQuote: null,
         error: String(err).slice(0, 120),
       })

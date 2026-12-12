@@ -1,543 +1,258 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { motion } from 'framer-motion'
-import {
-  Zap, TrendingUp, Star, PoundSterling, Users, Activity, Search, AlertCircle, Loader2, RefreshCw,
-} from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { findEPLTeam } from '@/lib/epl-teams'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 
-// ── Types ────────────────────────────────────────────────────
-
-interface CaptainCandidate {
+interface Player {
   fplId: number
   webName: string
-  fullName: string
   teamCode: string
   position: string
   price: number
-  ownershipPct: number
   form: number
-  totalPoints: number
-  pointsPerGame: number
-  fanSentiment: number
-  captainPulseScore: number
-  recommendation: string
-  reason: string
-}
-
-interface DifferentialCandidate {
-  fplId: number
-  webName: string
-  fullName: string
-  teamCode: string
-  position: string
-  price: number
   ownershipPct: number
-  form: number
   totalPoints: number
+  syncedAt: string
+}
+
+interface Candidate extends Pick<Player, 'webName' | 'teamCode' | 'fplId' | 'ownershipPct'> {
+  voteCount: number
   fanSentiment: number
-  differentialScore: number
-  differentialType: 'differential' | 'risk'
-  reason: string
+  captainPulseScore?: number
+  differentialScore?: number
 }
 
-// ── Helpers ──────────────────────────────────────────────────
-
-function sentimentToEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
-}
-
-function getTeamBadge(code: string): string {
-  return findEPLTeam(code)?.badge ?? '⚽'
-}
-
-function recommendationColor(rec: string): string {
-  if (rec.includes('Strong')) return 'text-[#10B981] bg-[#10B981]/10 border-[#10B981]/20'
-  if (rec.includes('Good')) return 'text-[#6C2BD9] bg-[#6C2BD9]/10 border-[#6C2BD9]/20 dark:text-[#8B5CF6]'
-  if (rec.includes('Worth')) return 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/20'
-  return 'text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/20'
-}
-
-// ── Captain Pulse Section ────────────────────────────────────
-
-function CaptainPulseSection() {
-  const [candidates, setCandidates] = useState<CaptainCandidate[]>([])
-  const [loading, setLoading] = useState(true)
-  const [available, setAvailable] = useState(false)
-
-  useEffect(() => {
-    fetch('/api/fpl/captain-pulse?limit=10')
-      .then((res) => res.json())
-      .then((data) => {
-        setCandidates(data.candidates ?? [])
-        setAvailable(data.available ?? false)
+function useFplRows<T>(endpoint: string, field: 'players' | 'candidates') {
+  return useQuery<T[]>({
+    queryKey: ['fantasy', endpoint],
+    queryFn: async ({ signal }) => {
+      const res = await fetch(`/api/fpl/${endpoint}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
       })
-      .catch((err) => console.error('[FPLTab] captain-pulse error:', err))
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="space-y-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-lg" />
-        ))}
-      </div>
-    )
-  }
-
-  if (!available) {
-    return (
-      <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-        <CardContent className="py-8 text-center">
-          <AlertCircle className="mx-auto size-8 text-[#F59E0B]/50 mb-2" />
-          <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-            Syncing FPL data from fantasy.premierleague.com. Captain candidates appear here shortly after the sync completes — usually within a minute of startup.
-          </p>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <div className="space-y-2">
-      {candidates.map((c, i) => (
-        <motion.div
-          key={c.fplId}
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: i * 0.05 }}
-        >
-          <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5 hover:border-[#6C2BD9]/30 dark:hover:border-[#8B5CF6]/30 transition-colors">
-            <CardContent className="p-3">
-              <div className="flex items-center gap-3">
-                {/* Rank */}
-                <div className="flex size-8 items-center justify-center rounded-full bg-[#6C2BD9]/10 dark:bg-[#8B5CF6]/10 text-sm font-black text-[#6C2BD9] dark:text-[#8B5CF6] shrink-0">
-                  {i + 1}
-                </div>
-                {/* Player info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="shrink-0"><ClubLogo code={c.teamCode} name={findEPLTeam(c.teamCode)?.name} size={22} /></span>
-                    <p className="text-sm font-bold text-[#1A1A1A] dark:text-white truncate">
-                      {c.webName}
-                    </p>
-                    <span className="text-[10px] font-semibold text-[#666] dark:text-[#CCCCCC] shrink-0">
-                      {c.position}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] truncate mt-0.5">
-                    {c.reason}
-                  </p>
-                </div>
-                {/* Stats */}
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Form</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.form.toFixed(1)}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Own%</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.ownershipPct.toFixed(0)}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Fans</p>
-                    <p className="text-base">{sentimentToEmoji(c.fanSentiment)}</p>
-                  </div>
-                </div>
-                {/* Captain Pulse Score */}
-                <div className="flex flex-col items-center shrink-0">
-                  <div className="flex items-center gap-0.5 px-2 py-1 rounded bg-[#6C2BD9] dark:bg-[#8B5CF6]">
-                    <span className="text-sm font-black text-white leading-none">
-                      {c.captainPulseScore.toFixed(0)}
-                    </span>
-                  </div>
-                  <span className={`text-[8px] font-bold mt-1 px-1.5 py-0.5 rounded border ${recommendationColor(c.recommendation)}`}>
-                    {c.recommendation}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ))}
-    </div>
-  )
-}
-
-// ── Differentials Section ────────────────────────────────────
-
-function DifferentialsSection() {
-  const [candidates, setCandidates] = useState<DifferentialCandidate[]>([])
-  const [loading, setLoading] = useState(true)
-  const [available, setAvailable] = useState(false)
-  const [reason, setReason] = useState<string | null>(null)
-
-  useEffect(() => {
-    fetch('/api/fpl/differentials?limit=10')
-      .then((res) => res.json())
-      .then((data) => {
-        setCandidates(data.candidates ?? [])
-        setAvailable(data.available ?? false)
-        setReason(data.reason ?? null)
-      })
-      .catch((err) => console.error('[FPLTab] differentials error:', err))
-      .finally(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <div className="space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-lg" />
-        ))}
-      </div>
-    )
-  }
-
-  if (!available) {
-    return (
-      <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-        <CardContent className="py-8 text-center">
-          <AlertCircle className="mx-auto size-8 text-[#F59E0B]/50 mb-2" />
-          <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-            {reason ?? 'Differentials will appear once FPL data is synced. Vote on club moods on the Home tab to add real fan sentiment.'}
-          </p>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <div className="space-y-2">
-      {candidates.map((c, i) => (
-        <motion.div
-          key={c.fplId}
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: i * 0.05 }}
-        >
-          <Card className={`glass-card border-[#E0E0E0]/50 dark:border-white/5 ${
-            c.differentialType === 'differential'
-              ? 'hover:border-[#10B981]/30'
-              : 'hover:border-[#EF4444]/30'
-          } transition-colors`}>
-            <CardContent className="p-3">
-              <div className="flex items-center gap-3">
-                {/* Type badge */}
-                <div className={`flex size-8 items-center justify-center rounded-full text-xs font-bold shrink-0 ${
-                  c.differentialType === 'differential'
-                    ? 'bg-[#10B981]/10 text-[#10B981]'
-                    : 'bg-[#EF4444]/10 text-[#EF4444]'
-                }`}>
-                  {c.differentialType === 'differential' ? '↑' : '↓'}
-                </div>
-                {/* Player info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="shrink-0"><ClubLogo code={c.teamCode} name={findEPLTeam(c.teamCode)?.name} size={22} /></span>
-                    <p className="text-sm font-bold text-[#1A1A1A] dark:text-white truncate">
-                      {c.webName}
-                    </p>
-                    <span className="text-[10px] font-semibold text-[#666] dark:text-[#CCCCCC] shrink-0">
-                      {c.position} · £{c.price.toFixed(1)}m
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] truncate mt-0.5">
-                    {c.reason}
-                  </p>
-                </div>
-                {/* Divergence metrics */}
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Fans</p>
-                    <p className="text-base">{sentimentToEmoji(c.fanSentiment)}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[9px] text-[#666] dark:text-[#CCCCCC] uppercase">Own%</p>
-                    <p className="text-xs font-bold text-[#1A1A1A] dark:text-white">{c.ownershipPct.toFixed(0)}</p>
-                  </div>
-                  <div className="flex flex-col items-center shrink-0">
-                    <div className={`flex items-center px-2 py-1 rounded ${
-                      c.differentialType === 'differential'
-                        ? 'bg-[#10B981]'
-                        : 'bg-[#EF4444]'
-                    }`}>
-                      <span className="text-sm font-black text-white leading-none">
-                        {c.differentialScore.toFixed(0)}
-                      </span>
-                    </div>
-                    <span className="text-[8px] font-bold mt-1 text-[#666] dark:text-[#CCCCCC] uppercase">
-                      gap
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ))}
-    </div>
-  )
-}
-
-// ── Your FPL Team Section ────────────────────────────────────
-
-interface FPLPicksData {
-  entry: {
-    name: string
-    playerFirstName: string
-    playerLastName: string
-    overallRank: number
-    totalPoints: number
-  }
-  picks: Array<{
-    element: number
-    webName: string
-    teamCode: string
-    position: string
-    isCaptain: boolean
-    isViceCaptain: boolean
-    fanSentiment: number
-    price: number
-  }>
-  gameweek: number
-}
-
-function YourFPLTeamSection() {
-  const [teamId, setTeamId] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [data, setData] = useState<FPLPicksData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const handleFetch = useCallback(async () => {
-    const id = parseInt(teamId.trim(), 10)
-    if (!id || id < 1) {
-      setError('Please enter a valid FPL team ID')
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-    setData(null)
-
-    try {
-      // This endpoint is client-side only — it fetches the FPL entry + picks
-      // via the backend to avoid CORS. The backend proxies to FPL.
-      // For now, we use a simple fetch to /api/fpl/team?teamId=X
-      // (not yet implemented — shows honest empty state)
-      const res = await fetch(`/api/fpl/players?team=${id}&limit=1`)
-      if (!res.ok) throw new Error('Failed to fetch team')
+      if (!res.ok) throw new Error('Unavailable')
       const json = await res.json()
-      // Honest empty state — the full team-import endpoint is a future feature
-      setData(null)
-      setError('Team import is a preview feature — full squad import coming soon')
-      void json
-    } catch (err) {
-      console.error('[FPLTab] team fetch error:', err)
-      setError('Could not fetch FPL team — check your team ID')
-    } finally {
-      setLoading(false)
-    }
-  }, [teamId])
+      if (json.error || !Array.isArray(json[field])) throw new Error('Missing results')
+      return json[field]
+    },
+  })
+}
 
+function Community({ captain = false }: { captain?: boolean }) {
+  const query = useFplRows<Candidate>(
+    captain ? 'captain-pulse?limit=10' : 'differentials?limit=10',
+    'candidates',
+  )
+  // Older, cached responses contained proxy scores without a sample count.
+  const rows =
+    query.data?.filter(
+      (c) =>
+        c.voteCount > 0 &&
+        fanMood(c.fanSentiment) !== null &&
+        Number.isFinite(captain ? c.captainPulseScore : c.differentialScore),
+    ) ?? []
   return (
-    <div className="space-y-3">
-      <Card className="glass-card border-[#E0E0E0]/50 dark:border-white/5">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Search className="size-4 text-[#6C2BD9] dark:text-[#8B5CF6]" />
-            <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-white">
-              Import Your FPL Squad
-            </h3>
-          </div>
-          <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] mb-3">
-            Enter your FPL team ID (found in your FPL dashboard URL) to import your squad
-            and overlay fan sentiment on your picks.
-          </p>
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              placeholder="e.g. 1234567"
-              value={teamId}
-              onChange={(e) => setTeamId(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleFetch()}
-              className="flex-1"
-            />
-            <Button
-              onClick={handleFetch}
-              disabled={loading || !teamId.trim()}
-              className="bg-[#6C2BD9] text-white hover:bg-[#5A1BB8]"
-            >
-              {loading ? <Loader2 className="size-4 animate-spin" /> : 'Import'}
-            </Button>
-          </div>
-          {error && (
-            <p className="text-[11px] text-[#F59E0B] mt-2 flex items-center gap-1">
-              <AlertCircle className="size-3" />
-              {error}
-            </p>
-          )}
-          {data && (
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-bold text-[#1A1A1A] dark:text-white">
-                    {data.entry.name}
-                  </p>
-                  <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-                    {data.entry.playerFirstName} {data.entry.playerLastName} · GW{data.gameweek}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold text-[#6C2BD9] dark:text-[#8B5CF6]">
-                    {data.entry.totalPoints} pts
-                  </p>
-                  <p className="text-[11px] text-[#666] dark:text-[#CCCCCC]">
-                    Rank {data.entry.overallRank.toLocaleString()}
-                  </p>
-                </div>
+    <section className="rounded-2xl border bg-card p-5">
+      <h3 className="font-bold text-lg">{captain ? 'Captain shortlist' : 'Club mood and ownership'}</h3>
+      <p className="my-2 text-sm text-muted-foreground">
+        {captain
+          ? 'Fan Pulse combines form (35%), club votes (30%), season points (20%) and ownership (15%).'
+          : 'Compare the average club vote with the share of FPL teams picking each player. These measure different things.'}
+      </p>
+      {query.isError ? (
+        <button className="underline min-h-11 text-sm" onClick={() => query.refetch()}>
+          Unavailable · Retry
+        </button>
+      ) : !rows.length ? (
+        <p className="text-sm">{query.isPending ? 'Checking votes…' : 'Awaiting enough fan reactions'}</p>
+      ) : (
+        <ol className="divide-y">
+          {rows.map((c) => (
+            <li key={c.fplId} className="py-3 text-sm">
+              <div className="flex justify-between gap-3 font-semibold">
+                <span>
+                  {c.webName} · {c.teamCode}
+                </span>
+                <span>{captain ? `Composite ${c.captainPulseScore}/100` : `${c.ownershipPct}% owned`}</span>
               </div>
-              <div className="space-y-1 max-h-64 overflow-y-auto">
-                {data.picks.map((p, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-2 p-2 rounded bg-white/50 dark:bg-white/5"
-                  >
-                    <span className="shrink-0"><ClubLogo code={p.teamCode} name={findEPLTeam(p.teamCode)?.name} size={20} /></span>
-                    <span className="text-sm font-semibold text-[#1A1A1A] dark:text-white flex-1 truncate">
-                      {p.webName}
-                      {p.isCaptain && (
-                        <span className="ml-1 text-[9px] font-bold text-[#6C2BD9] dark:text-[#8B5CF6]">(C)</span>
-                      )}
-                      {p.isViceCaptain && (
-                        <span className="ml-1 text-[9px] font-bold text-[#666] dark:text-[#CCCCCC]">(VC)</span>
-                      )}
-                    </span>
-                    <span className="text-base">{sentimentToEmoji(p.fanSentiment)}</span>
+              <p className="text-xs text-muted-foreground">
+                {fanMood(c.fanSentiment)?.emoji} All saved club votes · {Math.round(c.fanSentiment)}/100 ·{' '}
+                {c.voteCount} {c.voteCount === 1 ? 'vote' : 'votes'}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+const columns = [
+  { field: 'form', label: 'Form' },
+  { field: 'totalPoints', label: 'Points' },
+  { field: 'ownershipPct', label: 'Owned' },
+] as const
+type Field = (typeof columns)[number]['field']
+
+function syncDate(iso: string) {
+  return Number.isFinite(Date.parse(iso))
+    ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null
+}
+
+export default function FPLTab() {
+  const [sort, setSort] = useState<{ field: Field; descending: boolean }>({
+    field: 'ownershipPct',
+    descending: true,
+  })
+  const [position, setPosition] = useState('')
+  const query = useFplRows<Player>(`players?limit=10&position=${position}`, 'players')
+  const rows = [...(query.data ?? [])].sort((a, b) => {
+    const x = a[sort.field],
+      y = b[sort.field]
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      return Number(Number.isFinite(y)) - Number(Number.isFinite(x))
+    return sort.descending ? y - x : x - y
+  })
+  const dates = new Set(rows.map((p) => syncDate(p.syncedAt)))
+  const commonDate = dates.size === 1 && rows.length ? syncDate(rows[0].syncedAt) : null
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">Fantasy Premier League</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Compare up to ten of the most selected players. Tap a column to sort this list.
+        </p>
+      </div>
+      <div
+        className="grid grid-cols-5 gap-1 p-1 rounded-2xl border bg-card sm:max-w-md"
+        role="group"
+        aria-label="Position"
+      >
+        {['', 'GK', 'DEF', 'MID', 'FWD'].map((pos) => (
+          <button
+            key={pos}
+            aria-pressed={pos === position}
+            onClick={() => setPosition(pos)}
+            className="min-h-11 text-sm font-semibold rounded-xl hover:bg-muted aria-pressed:bg-emerald-800 aria-pressed:text-white dark:aria-pressed:bg-emerald-300 dark:aria-pressed:text-emerald-950"
+          >
+            {pos || 'All'}
+          </button>
+        ))}
+      </div>
+      {query.isError ? (
+        <button className="underline min-h-11" onClick={() => query.refetch()}>
+          FPL data unavailable · Retry
+        </button>
+      ) : !query.data?.length ? (
+        <div role="status">
+          {query.isPending ? (
+            <>
+              <span className="sr-only">Checking FPL data…</span>
+              <div aria-hidden className="bg-card px-3 rounded-2xl divide-y border">
+                {Array.from({ length: 10 }, (_, index) => (
+                  <div key={index} className="flex justify-between gap-4 py-5">
+                    <span className="bg-accent rounded h-5 w-1/3" />
+                    <span className="bg-accent rounded h-5 w-1/4" />
                   </div>
                 ))}
               </div>
-            </div>
+            </>
+          ) : (
+            'Awaiting FPL player data'
           )}
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-// ── Main FPL Tab ─────────────────────────────────────────────
-
-export default function FPLTab() {
-  const [syncInfo, setSyncInfo] = useState<{ message: string; freshness: string } | null>(null)
-
-  // Fetch last-sync timestamp for trust signal (FIX-03)
-  useEffect(() => {
-    async function fetchSyncInfo() {
-      try {
-        const res = await fetch('/api/fpl/last-sync')
-        if (res.ok) {
-          const data = await res.json()
-          setSyncInfo({
-            message: data.message || 'Unknown',
-            freshness: data.freshness || 'stale',
-          })
-        }
-      } catch {
-        // Non-fatal
-      }
-    }
-    fetchSyncInfo()
-  }, [])
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-1"
-      >
-        <h2 className="text-2xl font-bold tracking-tight text-[#1A1A1A] dark:text-white flex items-center gap-2">
-          <Zap className="size-6 text-[#6C2BD9] dark:text-[#8B5CF6]" />
-          FPL Pulse
-        </h2>
-        <p className="text-sm text-[#666] dark:text-[#CCCCCC]">
-          Captain picks, sentiment differentials, and squad import — powered by real FPL data + fan sentiment
-        </p>
-      </motion.div>
-
-      {/* Section 1: Captain Pulse */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="size-5 text-[#6C2BD9] dark:text-[#8B5CF6]" />
-          <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-white">
-            Captain Pulse
-          </h3>
         </div>
-        <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] -mt-1">
-          Top 10 captain candidates ranked by a blend of form, ownership, fan sentiment, and total points
-        </p>
-        <CaptainPulseSection />
-      </section>
-
-      {/* Section 2: Sentiment Differentials */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Activity className="size-5 text-[#10B981]" />
-          <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-white">
-            Sentiment Differentials
-          </h3>
+      ) : (
+        <div className="rounded-2xl bg-card border px-2 sm:px-5 overflow-x-auto">
+          <table className="w-full text-sm text-right tabular-nums">
+            <caption className="text-left text-xs py-3 border-b text-muted-foreground">
+              {commonDate ? `Synced ${commonDate}` : 'Most selected players'} · FPL ownership
+            </caption>
+            <thead>
+              <tr className="text-muted-foreground">
+                <th scope="col" className="text-left text-xs">
+                  Player
+                </th>
+                {columns.map(({ field, label }) => (
+                  <th
+                    key={field}
+                    scope="col"
+                    aria-sort={
+                      sort.field === field ? (sort.descending ? 'descending' : 'ascending') : undefined
+                    }
+                  >
+                    <button
+                      className="inline-flex pl-1 min-h-11 min-w-11 items-center justify-end gap-0.5 text-xs hover:underline"
+                      onClick={() => setSort({ field, descending: field !== sort.field || !sort.descending })}
+                    >
+                      {label}
+                      {sort.field === field &&
+                        (sort.descending ? (
+                          <ArrowDown aria-hidden className="size-3" />
+                        ) : (
+                          <ArrowUp aria-hidden className="size-3" />
+                        ))}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.fplId} className="border-t">
+                  <th scope="row" className="text-left py-3">
+                    <div className="flex gap-2 items-center">
+                      <span
+                        className="hidden min-[375px]:grid place-items-center size-8 shrink-0 rounded-full dark:bg-white"
+                        aria-hidden
+                      >
+                        <ClubLogo code={p.teamCode} size={26} />
+                      </span>
+                      <div>
+                        <div className="[overflow-wrap:anywhere]">{p.webName}</div>
+                        <div className="text-xs text-muted-foreground font-normal">
+                          {p.teamCode} · {p.position} {p.price > 0 && `· £${p.price.toFixed(1)}m`}
+                        </div>
+                        {!commonDate && syncDate(p.syncedAt) && (
+                          <time
+                            className="text-[11px] text-muted-foreground font-normal"
+                            dateTime={p.syncedAt}
+                          >
+                            Synced {syncDate(p.syncedAt)}
+                          </time>
+                        )}
+                      </div>
+                    </div>
+                  </th>
+                  {columns.map(({ field }) => (
+                    <td
+                      key={field}
+                      className={
+                        field === sort.field ? 'font-bold text-emerald-800 dark:text-emerald-300' : ''
+                      }
+                    >
+                      {Number.isFinite(p[field]) ? `${p[field]}${field === 'ownershipPct' ? '%' : ''}` : '—'}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] -mt-1">
-          Players where fan sentiment diverges from FPL ownership — potential differentials (↑) or risks (↓)
-        </p>
-        <DifferentialsSection />
-      </section>
-
-      {/* Section 3: Your FPL Team */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Users className="size-5 text-[#FF6B35]" />
-          <h3 className="text-lg font-bold text-[#1A1A1A] dark:text-white">
-            Your FPL Team
-          </h3>
-        </div>
-        <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] -mt-1">
-          Import your FPL squad and overlay fan sentiment on your picks
-        </p>
-        <YourFPLTeamSection />
-      </section>
-
-      {/* Disclaimer + Last Synced trust signal */}
-      <div className="flex flex-col items-center gap-1.5">
-        <p className="text-[11px] text-[#666] dark:text-[#CCCCCC] text-center">
-          FPL data from fantasy.premierleague.com. Fan sentiment from Fan Pulse community votes.
-          Player data auto-syncs on startup and can be refreshed via /api/cron/fpl-refresh.
-        </p>
-        {syncInfo && (
-          <div className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
-            syncInfo.freshness === 'fresh'
-              ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/5'
-              : syncInfo.freshness === 'stale'
-              ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/5'
-              : 'text-[#666] border-[#E0E0E0] dark:border-white/10'
-          }`}>
-            <RefreshCw className="size-2.5" />
-            <span>FPL data: {syncInfo.message}</span>
-          </div>
-        )}
+      )}
+      <h2 className="font-bold text-xl">Community view</h2>
+      <p className="text-sm text-muted-foreground">
+        Votes reflect how people feel about a club. They don’t rate individual players or predict points.
+      </p>
+      <div className="grid gap-4 md:grid-cols-2 items-start">
+        <Community captain />
+        <Community />
       </div>
+      <a className="inline-block underline text-sm" href="https://fantasy.premierleague.com/">
+        Open Fantasy Premier League
+      </a>
     </div>
   )
 }

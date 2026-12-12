@@ -9,23 +9,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const session = searchParams.get('session') || searchParams.get('sessionId') || ''
 
-    // Aggregate ALL fan votes per team
-    const allVotes = await db.fanVote.findMany({
-      select: { teamCode: true, score: true },
+    const grouped = await db.fanVote.groupBy({
+      by: ['teamCode'],
+      _avg: { score: true },
+      _count: { score: true },
     })
-
-    const teamAgg: Record<string, { total: number; count: number }> = {}
-    for (const v of allVotes) {
-      if (!teamAgg[v.teamCode]) teamAgg[v.teamCode] = { total: 0, count: 0 }
-      teamAgg[v.teamCode].total += v.score
-      teamAgg[v.teamCode].count += 1
-    }
-
-    const votes = Object.entries(teamAgg).map(([teamCode, agg]) => ({
-      teamCode,
-      score: agg.count > 0 ? Math.round(agg.total / agg.count) : 0,
-      count: agg.count,
-    }))
+    const votes = grouped.flatMap(row => row._avg.score === null ? [] : [{
+      teamCode: row.teamCode,
+      score: Math.round(row._avg.score),
+      count: row._count.score,
+    }])
 
     // Session-specific votes
     let myVotes: Array<{ teamCode: string; score: number }> = []
@@ -37,7 +30,7 @@ export async function GET(request: NextRequest) {
       myVotes = mine.map(v => ({ teamCode: v.teamCode, score: v.score }))
     }
 
-    return NextResponse.json({ votes, myVotes })
+    return NextResponse.json({ votes, myVotes }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (err) {
     console.error('[fan-vote GET] error:', err)
     return NextResponse.json(

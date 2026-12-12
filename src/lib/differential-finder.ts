@@ -1,3 +1,5 @@
+import { fanMood } from './fan-mood'
+
 /**
  * Differential Finder
  *
@@ -84,33 +86,11 @@ export function getDifferentialReason(candidate: {
   totalPoints: number
   differentialType: 'differential' | 'risk'
 }): string {
-  const { fanSentiment, ownershipPct, form, totalPoints, differentialType } = candidate
-
-  if (differentialType === 'differential') {
-    if (form >= 5 && totalPoints >= 30) {
-      return `Fans excited (${fanSentiment.toFixed(0)}/100) but only ${ownershipPct.toFixed(0)}% own him — in-form differential`
-    }
-    if (fanSentiment >= 75) {
-      return `Fan sentiment ${fanSentiment.toFixed(0)}/100 vs ${ownershipPct.toFixed(0)}% ownership — undervalued by FPL managers`
-    }
-    return `Fans bullish (${fanSentiment.toFixed(0)}/100), low ownership (${ownershipPct.toFixed(0)}%) — differential potential`
-  }
-
-  // Risk type
-  if (fanSentiment <= 30) {
-    return `Fans worried (${fanSentiment.toFixed(0)}/100) but ${ownershipPct.toFixed(0)}% still own him — sell risk`
-  }
-  return `Fan sentiment cooling (${fanSentiment.toFixed(0)}/100) vs high ownership (${ownershipPct.toFixed(0)}%) — template risk`
+  const mood = fanMood(candidate.fanSentiment)
+  if (!mood) return 'Awaiting enough fan reactions'
+  return `Club votes · ${mood.label} (${mood.score}/100) · FPL ownership ${candidate.ownershipPct.toFixed(1)}%`
 }
 
-/**
- * Convert a mood score (0-100) to a fan-sentiment emoji.
- * Same 5-level scale used throughout the app (🤩😊😐😟😡).
- */
 export function differentialSentimentToEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
+  return fanMood(score)?.emoji ?? ''
 }

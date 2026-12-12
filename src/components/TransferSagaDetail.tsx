@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, ArrowRight, BadgeCheck, ExternalLink, CheckCircle2, XCircle,
-  TrendingUp, TrendingDown, Minus, MessageCircle,
+
 } from 'lucide-react'
 import type { TransferSagaSummary } from '@/components/TransferPulseCard'
+import TransferReactions from './TransferReactions'
 import ClubLogo from '@/components/common/ClubLogo'
 
 interface SagaDetail {
@@ -49,13 +50,6 @@ interface SagaDetail {
 interface TransferSagaDetailProps {
   saga: TransferSagaSummary | null
   onClose: () => void
-}
-
-const SENTIMENT_COLOR: Record<string, string> = {
-  excited: 'text-[#10B981] bg-[#10B981]/10',
-  skeptical: 'text-[#F59E0B] bg-[#F59E0B]/10',
-  dreading: 'text-[#EF4444] bg-[#EF4444]/10',
-  neutral: 'text-[#6B7280] dark:text-gray-400 bg-[#999]/10',
 }
 
 export default function TransferSagaDetail({ saga, onClose }: TransferSagaDetailProps) {
@@ -261,34 +255,7 @@ function TransferSagaDetailContent({
 
         {detail && (
           <>
-            {/* Quick stats */}
-            <div className="grid grid-cols-3 gap-2">
-              <Stat
-                label="Tier 1 sources"
-                value={String(detail.saga.tier1Count)}
-                icon={<BadgeCheck className="size-3.5 text-[#6C2BD9] dark:text-[#8B5CF6]" />}
-              />
-              <Stat
-                label="Fan posts"
-                value={String(detail.saga.buzzVolume)}
-                icon={<MessageCircle className="size-3.5 text-[#6C2BD9] dark:text-[#8B5CF6]" />}
-              />
-              <Stat
-                label="Fan-read"
-                value={`${detail.saga.fanReadLikelihood.toFixed(0)}%`}
-                icon={<TrendIcon trend={detail.saga.buzzTrend} />}
-              />
-            </div>
-
-            {/* Timeline */}
-            {detail.timeline.length > 0 && (
-              <section>
-                <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-gray-400 mb-2">
-                  Sentiment Timeline
-                </h3>
-                <TimelineChart timeline={detail.timeline} />
-              </section>
-            )}
+            <TransferReactions sample={saga.social} />
 
             {/* Tier 1 sources */}
             {detail.sources.length > 0 && (
@@ -345,161 +312,22 @@ function TransferSagaDetailContent({
               </section>
             )}
 
-            {/* Fan posts */}
-            <section>
-              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-gray-400 mb-2">
-                What Fans Are Saying ({detail.posts.length})
-              </h3>
-              {detail.posts.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E0E0E0] dark:border-white/10 p-4 text-center text-[11px] text-[#6B7280] dark:text-gray-400">
-                  No fan posts yet — sentiment will appear when fans react.
-                  Ingestion runs on the cron, or on-demand from the admin
-                  dashboard. We never show fabricated posts.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {detail.posts.map((p) => {
-                    // Anti-hallucination: fan posts are sentiment samples.
-                    // Only render a clickable link when the URL passed
-                    // snowflake validation; otherwise render a non-clickable
-                    // quote card (the post text + sentiment is still useful
-                    // as an aggregated reaction sample).
-                    const Wrapper = p.url ? 'a' : 'div'
-                    const wrapperProps = p.url
-                      ? { href: p.url, target: '_blank', rel: 'noopener noreferrer' }
-                      : {}
-                    return (
-                      <Wrapper
-                        key={p.id}
-                        {...wrapperProps}
-                        className="block rounded-xl border border-[#E0E0E0] dark:border-white/10 p-3 hover:border-[#6C2BD9]/40 dark:hover:border-[#8B5CF6]/40 transition-colors focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2"
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <PlatformBadge platform={p.platform} />
-                            <span className="text-[11px] font-semibold text-[#1A1A1A] dark:text-gray-200 truncate">
-                              @{p.author}
-                            </span>
-                          </div>
-                          <span
-                            className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-bold capitalize ${
-                              SENTIMENT_COLOR[p.sentimentLabel] ?? SENTIMENT_COLOR.neutral
-                            }`}
-                          >
-                            {p.sentimentLabel} · {p.sentimentScore.toFixed(0)}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#666] dark:text-gray-300 line-clamp-3">
-                          {p.content}
-                        </p>
-                      </Wrapper>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
+            {detail.posts.some(post => post.url?.startsWith('https://')) && (
+              <section>
+                <h3 className="text-sm font-semibold">Linked posts</h3>
+                {detail.posts.filter(post => post.url?.startsWith('https://')).map(post =>
+                  <a key={post.id} href={post.url!} target="_blank" rel="noopener noreferrer" className="block text-sm underline py-2">
+                    {post.content}
+                  </a>)}
+              </section>
+            )}
 
-            {/* Anti-hallucination disclaimer */}
-            <div className="rounded-xl bg-[#FF6B35]/5 border border-[#FF6B35]/15 p-3 text-[11px] text-[#666] dark:text-gray-400">
-              <strong className="text-[#FF6B35]">RUMOR.</strong> This saga
-              exists only because a Tier 1 journalist reported it. The
-              &ldquo;fan-read&rdquo; likelihood reflects what fans THINK —
-              it is not a prediction of whether the transfer will happen.
-              Source links point to real posts where verifiable; entries
-              marked &ldquo;report archived&rdquo; are preserved without a
-              link when the original URL could not be verified.
-            </div>
+            <p className="text-xs text-muted-foreground">
+              A report can change. Check the linked source and publication date.
+            </p>
           </>
         )}
       </div>
     </>
-  )
-}
-
-// ── Sub-components ───────────────────────────────────────────────────────────
-
-function Stat({
-  label,
-  value,
-  icon,
-}: {
-  label: string
-  value: string
-  icon: React.ReactNode
-}) {
-  return (
-    <div className="rounded-xl border border-[#E0E0E0] dark:border-white/10 p-2.5 text-center">
-      <div className="flex items-center justify-center gap-1 mb-0.5">
-        {icon}
-        <span className="text-base font-extrabold text-[#1A1A1A] dark:text-white">{value}</span>
-      </div>
-      <span className="text-[11px] uppercase tracking-wider text-[#6B7280] dark:text-gray-400">
-        {label}
-      </span>
-    </div>
-  )
-}
-
-function TrendIcon({ trend }: { trend: string }) {
-  if (trend === 'rising') return <TrendingUp className="size-3.5 text-[#10B981]" />
-  if (trend === 'falling') return <TrendingDown className="size-3.5 text-[#EF4444]" />
-  return <Minus className="size-3.5 text-[#6B7280] dark:text-gray-400" />
-}
-
-function TimelineChart({
-  timeline,
-}: {
-  timeline: SagaDetail['timeline']
-}) {
-  const maxPosts = Math.max(1, ...timeline.map((t) => t.postCount))
-  return (
-    <div className="rounded-xl border border-[#E0E0E0] dark:border-white/10 p-3">
-      <div className="flex items-end justify-between gap-1.5 h-24">
-        {timeline.map((t) => {
-          const neutral = Math.max(0, 100 - t.excitedPct - t.skepticalPct - t.dreadingPct)
-          const heightPct = Math.max(8, (t.postCount / maxPosts) * 100)
-          return (
-            <div key={t.date} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-              <div
-                className="w-full rounded-md overflow-hidden flex flex-col-reverse"
-                style={{ height: `${heightPct}%` }}
-                title={`${t.date}: ${t.postCount} posts · excited ${t.excitedPct}% · skeptical ${t.skepticalPct}% · dreading ${t.dreadingPct}%`}
-              >
-                <div style={{ height: `${t.excitedPct}%` }} className="bg-[#10B981]" />
-                <div style={{ height: `${t.skepticalPct}%` }} className="bg-[#F59E0B]" />
-                <div style={{ height: `${t.dreadingPct}%` }} className="bg-[#EF4444]" />
-                <div style={{ height: `${neutral}%` }} className="bg-[#999]/40" />
-              </div>
-              <span className="text-[8px] text-[#6B7280] dark:text-gray-400">
-                {t.date.slice(5)}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      <div className="flex items-center gap-3 mt-2 text-[11px]">
-        <span className="flex items-center gap-1 text-[#10B981]"><span className="size-1.5 rounded-full bg-[#10B981]" />Excited</span>
-        <span className="flex items-center gap-1 text-[#F59E0B]"><span className="size-1.5 rounded-full bg-[#F59E0B]" />Skeptical</span>
-        <span className="flex items-center gap-1 text-[#EF4444]"><span className="size-1.5 rounded-full bg-[#EF4444]" />Dreading</span>
-      </div>
-    </div>
-  )
-}
-
-function PlatformBadge({ platform }: { platform: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    twitter: { label: '𝕏', cls: 'bg-black text-white dark:bg-white dark:text-black' },
-    reddit: { label: 'r/', cls: 'bg-[#FF4500] text-white' },
-    web: { label: '🌐', cls: 'bg-[#999] text-white' },
-    instagram: { label: 'IG', cls: 'bg-[#E1306C] text-white' },
-    youtube: { label: 'YT', cls: 'bg-[#FF0000] text-white' },
-    facebook: { label: 'f', cls: 'bg-[#1877F2] text-white' },
-    tiktok: { label: 'TT', cls: 'bg-black text-white' },
-  }
-  const p = map[platform] ?? map.web
-  return (
-    <span className={`shrink-0 size-4 rounded flex items-center justify-center text-[8px] font-bold ${p.cls}`}>
-      {p.label}
-    </span>
   )
 }
