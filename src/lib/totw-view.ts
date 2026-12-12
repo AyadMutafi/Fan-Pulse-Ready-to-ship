@@ -1,3 +1,5 @@
+import { fanMood } from './fan-mood'
+
 /** UI contract: values are supplied by /api/epl/totw, never filled with scores. */
 export interface TOTWPlayerData {
   playerName: string
@@ -27,9 +29,10 @@ export const FORMATION_ROWS = [[0], [1, 2, 3, 4], [5, 6, 7], [8, 9, 10]]
 export function validScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
 }
+/** Issue #18: one banding table app-wide. The emoji comes from fanMood, never a local copy. */
 export function scoreToMoodEmoji(value: unknown): string | null {
   if (!validScore(value)) return null
-  return value >= 80 ? '🤩' : value >= 65 ? '😊' : value >= 45 ? '😐' : value >= 25 ? '😟' : '😡'
+  return fanMood(value)?.emoji ?? null
 }
 export function getInitials(name: string): string {
   return name.trim().split(/\s+/).map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
