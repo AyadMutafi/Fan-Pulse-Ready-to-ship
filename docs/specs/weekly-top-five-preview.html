@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fans’ Choice · design preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#192923;font:1rem/1.5 system-ui,sans-serif}main{max-width:62rem;margin:2rem auto;padding:1rem}header{font-weight:800;font-size:1.3rem}small,p{color:#4b6157}.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:1rem;align-items:start}.fixture,article{padding:1.25rem;border-radius:1rem}.fixture{background:#103f34;color:white;text-align:center;min-height:12rem;display:grid;align-content:center}.fixture small{color:#cef1df}article{background:white;border:1px solid #ced9d1}h1{font-size:1.2rem;margin:0}h2{font-size:1.1rem}summary{min-height:3rem;padding:.65rem 0;cursor:pointer;font-weight:600}details{border-top:1px solid #ced9d1}details p{font-size:.88rem}b{float:right;font-variant-numeric:tabular-nums}summary:focus-visible{outline:3px solid #007d51}label{display:block;margin:1rem 0}select{font:inherit;padding:.4rem} @media(max-width:46rem){.grid{grid-template-columns:1fr}main{margin:0 auto}} @media(prefers-color-scheme:dark){body{background:#111917;color:#f2f8f5}article{background:#19251f}small,p{color:#c0d0c6}}
+</style><main><header>FanPulse</header><p>Design preview · illustrative fixtures, players and scores</p>
+<label>Preview edition <select id="state"><option value="full">Five qualify</option><option value="partial">Three qualify</option><option value="empty">Awaiting evidence</option><option value="delayed">Publication delayed</option></select></label>
+<div class="grid"><section class="fixture"><small>Premier League · next fixture</small><h2>Home club &nbsp; v &nbsp; Away club</h2></section><article><h1>Fans’ Choice — EPL Top 5</h1><small id="date"></small><p>Monitored EPL players · scores out of 100</p><div id="rows"></div><p id="note" role="status"></p></article></div></main>
+<script>
+const players=[['A',85,76.25],['B',80,80],['C',75,81],['D',74,79],['E',70,80]]
+function render(){const mode=document.querySelector('#state').value, n=mode==='empty'?0:mode==='partial'?3:5
+document.querySelector('#date').textContent='Week ending '+(mode==='delayed'?'4':'11')+' December 2026'
+const rows=document.querySelector('#rows');rows.replaceChildren()
+for(const [i,[id,s,p]] of players.slice(0,n).entries()){const details=document.createElement('details'),score=((7*s+3*p)/10).toFixed(1);details.innerHTML='<summary><b>'+score+'</b>'+ (i+1)+' · Player '+id+' <small>· Club '+id+'</small></summary><p>Fan sentiment '+s+'/100 × 70%<br>Match performance '+p+'/100 × 30%</p><p>Illustrative inputs only. Published editions link to match minutes, ratings source and reaction evidence.</p>';rows.append(details)}
+document.querySelector('#note').textContent=mode==='delayed'?'Latest edition delayed':n<5?'Awaiting enough fan reactions':''}
+document.querySelector('#state').addEventListener('change',render);render()
+</script></html>
