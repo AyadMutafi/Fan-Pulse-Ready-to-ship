@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { ArrowRight, TrendingUp, TrendingDown, Minus, BadgeCheck, Zap, ThumbsUp, ThumbsDown, Meh, Share2 } from 'lucide-react'
+import TransferReactions, { type ReactionSample } from './TransferReactions'
+import { useState, useSyncExternalStore } from 'react'
+import { ArrowRight, BadgeCheck, ThumbsUp, ThumbsDown, Meh, Share2 } from 'lucide-react'
 import ClubLogo from '@/components/common/ClubLogo'
 import ShareableTransferCard from '@/components/ShareableTransferCard'
 
@@ -23,6 +24,7 @@ export interface TransferSagaSummary {
   skepticalPct: number
   dreadingPct: number
   avgSentiment: number
+  social?: ReactionSample
   firstReportedAt: string
   lastUpdatedAt: string
   resolvedAt: string | null
@@ -52,106 +54,65 @@ interface TransferPulseCardProps {
   onClick: (saga: TransferSagaSummary) => void
 }
 
-const TREND_ICON: Record<string, { icon: typeof TrendingUp; color: string; label: string }> = {
-  rising: { icon: TrendingUp, color: 'text-[#10B981]', label: 'Rising' },
-  falling: { icon: TrendingDown, color: 'text-[#EF4444]', label: 'Falling' },
-  stable: { icon: Minus, color: 'text-[#6B7280] dark:text-gray-400', label: 'Stable' },
-}
-
-function likelihoodColor(pct: number): { bg: string; text: string } {
-  if (pct >= 70) return { bg: 'bg-[#10B981]/15', text: 'text-[#10B981]' }
-  if (pct >= 45) return { bg: 'bg-[#F59E0B]/15', text: 'text-[#F59E0B]' }
-  return { bg: 'bg-[#EF4444]/15', text: 'text-[#EF4444]' }
-}
-
 function statusBadge(status: string): { label: string; cls: string } | null {
   if (status === 'completed') return { label: 'DONE', cls: 'bg-[#10B981]/15 text-[#10B981]' }
   if (status === 'debunked') return { label: 'DEBUNKED', cls: 'bg-[#EF4444]/15 text-[#EF4444] line-through' }
   return null
 }
 
+function subscribeToVotes(change: () => void) {
+  window.addEventListener('storage', change)
+  return () => window.removeEventListener('storage', change)
+}
+
 export default function TransferPulseCard({ saga, onClick }: TransferPulseCardProps) {
-  const trend = TREND_ICON[saga.buzzTrend] ?? TREND_ICON.stable
-  const TrendIcon = trend.icon
-  const lik = likelihoodColor(saga.fanReadLikelihood)
   const sBadge = statusBadge(saga.status)
-  const topSrc = saga.topSources[0]
+  const topSrc = saga.topSources?.[0]
 
   // ── Fan voting state ──
-  const [userVote, setUserVote] = useState<string | null>(null)
+  const [savedVote, setSavedVote] = useState<string | null>(null)
+  const [voteError, setVoteError] = useState(false)
+  const storedVote = useSyncExternalStore(subscribeToVotes, () => {
+    try { return localStorage.getItem(`transfer_vote_${saga.id}`) } catch { return null }
+  }, () => null)
+  const userVote = savedVote ?? storedVote
   const [voteCounts, setVoteCounts] = useState(saga.voteCounts ?? { good: 0, mixed: 0, bad: 0, total: 0 })
   const [voting, setVoting] = useState(false)
   const [showShareCard, setShowShareCard] = useState(false)
 
-  // Load user's previous vote from localStorage
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(`transfer_vote_${saga.id}`)
-      if (stored) setUserVote(stored)
-    } catch {}
-  }, [saga.id])
-
   // Compute live percentages
   const total = voteCounts.total
-  const goodPct = total > 0 ? Math.round((voteCounts.good / total) * 100) : 0
-  const mixedPct = total > 0 ? Math.round((voteCounts.mixed / total) * 100) : 0
-  const badPct = total > 0 ? Math.round((voteCounts.bad / total) * 100) : 0
   const pulseScore = total > 0
     ? Math.round(((voteCounts.good * 10 + voteCounts.mixed * 5 + voteCounts.bad * 0) / total) * 10) / 10
     : 0
-  const approvalLabel = goodPct >= 70 ? '🔥 Excellent' : goodPct >= 50 ? '👍 Good' : goodPct >= 30 ? '😐 Mixed' : '👎 Poor'
-
   // Handle vote
   async function handleVote(vote: 'good' | 'mixed' | 'bad', e: React.MouseEvent) {
     e.stopPropagation() // Don't trigger card click
     if (voting || userVote === vote) return
 
     setVoting(true)
-    setUserVote(vote)
+    setVoteError(false)
     try {
-      localStorage.setItem(`transfer_vote_${saga.id}`, vote)
-    } catch {}
-
-    // Get or create session ID
-    let sessionId = ''
-    try {
-      sessionId = localStorage.getItem('fan_session_id') || ''
-      if (!sessionId) {
-        sessionId = `s_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`
-        localStorage.setItem('fan_session_id', sessionId)
-      }
-    } catch {
-      sessionId = `s_${Date.now()}`
-    }
-
-    try {
+      const key = 'fan_session_id'
+      const sessionId = localStorage.getItem(key) || crypto.randomUUID()
+      localStorage.setItem(key, sessionId)
       const res = await fetch(`/api/transfers/${saga.id}/vote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ vote, sessionId }),
       })
-      if (res.ok) {
-        const data = await res.json()
-        setVoteCounts({
-          good: Math.round((data.good / 100) * (total + 1)),
-          mixed: Math.round((data.mixed / 100) * (total + 1)),
-          bad: Math.round((data.bad / 100) * (total + 1)),
-          total: data.totalVotes,
-        })
-      }
-    } catch (err) {
-      console.error('Vote failed:', err)
+      if (!res.ok) throw new Error('Vote rejected')
+      const data = await res.json()
+      if (!data.success || data.userVote !== vote || !data.voteCounts) throw new Error('Vote unconfirmed')
+      setVoteCounts(data.voteCounts)
+      setSavedVote(vote)
+      try { localStorage.setItem(`transfer_vote_${saga.id}`, vote) } catch { /* Server already confirmed. */ }
+    } catch {
+      setVoteError(true)
     } finally {
       setVoting(false)
     }
   }
-
-  // Stacked sentiment bar widths (excited / skeptical / dreading / neutral)
-  const neutralPct = Math.max(0, 100 - saga.excitedPct - saga.skepticalPct - saga.dreadingPct)
-
-  // ANTI-MISLEADING-DATA: when there are 0 fan posts, we must NOT render the
-  // 0% / 0% / 0% sentiment bar — that presents empty data as zero-sentiment.
-  const hasFanPosts = saga.buzzVolume > 0
 
   return (
     <div
@@ -210,73 +171,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
         </span>
       </div>
 
-      {/* Sentiment stacked bar — OR honest empty placeholder when 0 posts */}
-      {hasFanPosts ? (
-        <div className="mt-3">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-gray-400">
-              Fan Sentiment
-            </span>
-            <span className="text-[11px] text-[#6B7280] dark:text-gray-400">
-              <span className="brutalist-number">{saga.buzzVolume}</span> {saga.buzzVolume === 1 ? 'post' : 'posts'}
-            </span>
-          </div>
-          <div className="h-2 rounded-full overflow-hidden flex bg-[#F0F0F0] dark:bg-white/5">
-            <div className="bg-[#10B981]" style={{ width: `${saga.excitedPct}%` }} title={`Excited ${saga.excitedPct}%`} />
-            <div className="bg-[#F59E0B]" style={{ width: `${saga.skepticalPct}%` }} title={`Skeptical ${saga.skepticalPct}%`} />
-            <div className="bg-[#EF4444]" style={{ width: `${saga.dreadingPct}%` }} title={`Dreading ${saga.dreadingPct}%`} />
-            <div className="bg-[#999]/40" style={{ width: `${neutralPct}%` }} title={`Neutral ${neutralPct.toFixed(0)}%`} />
-          </div>
-          {/* ANTI-MISLEADING-DATA: when all 3 sentiment labels are 0%, the bar
-              is 100% neutral. Show "Neutral X%" instead of "0% 0% 0%" which
-              looks like empty data even though there are real posts. */}
-          {saga.excitedPct === 0 && saga.skepticalPct === 0 && saga.dreadingPct === 0 ? (
-            <div className="flex items-center gap-2 mt-1.5 text-[11px]">
-              <span className="flex items-center gap-1 text-[#6B7280] dark:text-gray-400">
-                <span className="size-1.5 rounded-full bg-[#999]/60" />
-                Neutral <span className="brutalist-number">{neutralPct.toFixed(0)}%</span>
-              </span>
-              <span className="text-[#6B7280] dark:text-gray-400 italic">
-                · fans haven't taken a strong stance
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2.5 mt-1.5 text-[11px]">
-              <span className="flex items-center gap-1 text-[#10B981]">
-                <span className="size-1.5 rounded-full bg-[#10B981]" />
-                <span className="brutalist-number">{saga.excitedPct.toFixed(0)}%</span>
-              </span>
-              <span className="flex items-center gap-1 text-[#F59E0B]">
-                <span className="size-1.5 rounded-full bg-[#F59E0B]" />
-                <span className="brutalist-number">{saga.skepticalPct.toFixed(0)}%</span>
-              </span>
-              <span className="flex items-center gap-1 text-[#EF4444]">
-                <span className="size-1.5 rounded-full bg-[#EF4444]" />
-                <span className="brutalist-number">{saga.dreadingPct.toFixed(0)}%</span>
-              </span>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="mt-3 rounded-lg border border-dashed border-[#E0E0E0] dark:border-white/10 bg-[#F8F9FA]/50 dark:bg-white/[0.02] px-3 py-2">
-          <p className="text-[11px] text-[#6B7280] dark:text-gray-400 leading-snug">
-            No fan posts yet — sentiment will appear when fans react
-          </p>
-        </div>
-      )}
-
-      {/* Footer: buzz trend + fan-read likelihood */}
-      <div className="mt-3 pt-3 border-t border-[#E0E0E0]/60 dark:border-white/5 flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <Zap className={`size-3.5 ${trend.color}`} />
-          <span className={`text-[10px] font-semibold ${trend.color}`}>{trend.label}</span>
-          <TrendIcon className={`size-3 ${trend.color} ml-0.5`} />
-        </div>
-        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${lik.bg}`}>
-          <span className={`brutalist-number text-[10px] font-bold ${lik.text}`}>{saga.fanReadLikelihood.toFixed(0)}%</span>
-          <span className="text-[8px] uppercase tracking-wider text-[#6B7280] dark:text-gray-400">fan read</span>
-        </div>
-      </div>
+      <TransferReactions sample={saga.social} />
 
       {/* Top Tier 1 source */}
       {topSrc && (
@@ -334,22 +229,20 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           </button>
         </div>
 
-        {/* Live results */}
+        {voteError && <p role="alert" className="text-xs mt-2">Vote unconfirmed. Please retry.</p>}
+        {/* Confirmed vote totals */}
         {total > 0 && (
           <div className="mt-2.5 space-y-1.5">
-            {/* Approval bar */}
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-[#10B981]">{goodPct}%</span>
-              <div className="flex-1 h-2 rounded-full bg-[#E0E0E0] dark:bg-white/10 overflow-hidden">
-                <div className="h-full bg-[#10B981] transition-all duration-500" style={{ width: `${goodPct}%` }} />
-              </div>
-              <span className="text-[10px] font-bold text-[#EF4444]">{badPct}%</span>
+            <div className="flex justify-between gap-1 text-xs tabular-nums">
+              <span>Good {voteCounts.good}</span>
+              <span>Mixed {voteCounts.mixed}</span>
+              <span>Bad {voteCounts.bad}</span>
             </div>
 
             {/* Fan Pulse score + vote count */}
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-bold text-[#1A1A1A] dark:text-white">
-                {approvalLabel}
+                Fan vote
               </span>
               <span className="text-[#6B7280] dark:text-gray-400">
                 Fan Pulse: <span className="font-bold" style={{ color: '#00A862' }}>{pulseScore}/10</span>

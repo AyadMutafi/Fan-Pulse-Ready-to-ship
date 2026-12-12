@@ -2,15 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeftRight, RefreshCw, ShieldCheck, Zap, TrendingUp } from 'lucide-react'
+import { ArrowLeftRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import TransferPulseCard, { type TransferSagaSummary } from '@/components/TransferPulseCard'
 import TransferSagaDetail from '@/components/TransferSagaDetail'
-import PlayerCard from '@/components/PlayerCard'
-import { fromTransferSaga } from '@/lib/player-card-data'
-import { useCardCollection } from '@/hooks/use-card-collection'
-
 type StatusFilter = 'active' | 'completed' | 'debunked' | 'all'
-type SortKey = 'buzz' | 'likelihood' | 'recent'
+type SortKey = 'recent' | 'votes'
 
 const STATUS_PILLS: { id: StatusFilter; label: string }[] = [
   { id: 'active', label: 'Active' },
@@ -20,8 +16,7 @@ const STATUS_PILLS: { id: StatusFilter; label: string }[] = [
 ]
 
 const SORT_OPTIONS: { id: SortKey; label: string }[] = [
-  { id: 'buzz', label: 'Most Buzz' },
-  { id: 'likelihood', label: 'Fan-Read' },
+  { id: 'votes', label: 'Most votes' },
   { id: 'recent', label: 'Recent' },
 ]
 
@@ -39,7 +34,7 @@ async function fetchReports(status: StatusFilter, signal: AbortSignal): Promise<
 export default function TransfersTab() {
   const [sagas, setSagas] = useState<TransferSagaSummary[]>([])
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
-  const [sortKey, setSortKey] = useState<SortKey>('buzz')
+  const [sortKey, setSortKey] = useState<SortKey>('recent')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshProgress, setRefreshProgress] = useState<string>('')
@@ -123,17 +118,9 @@ export default function TransfersTab() {
     return () => controller.abort()
   }, [statusFilter])
 
-  // Client-side sort (the API already returns by buzz, but the user can re-sort)
-  const sorted = [...sagas].sort((a, b) => {
-    if (sortKey === 'likelihood') return b.fanReadLikelihood - a.fanReadLikelihood
-    if (sortKey === 'recent')
-      return new Date(b.lastUpdatedAt).getTime() - new Date(a.lastUpdatedAt).getTime()
-    return b.buzzVolume - a.buzzVolume
-  })
-
-  const totalBuzz = sagas.reduce((s, x) => s + x.buzzVolume, 0)
-  const hotCount = sagas.filter((s) => s.buzzTrend === 'rising').length
-  const { markSeen: markCardSeen } = useCardCollection()
+  const sorted = [...sagas].sort((a, b) => sortKey === 'votes'
+    ? (b.voteCounts?.total ?? 0) - (a.voteCounts?.total ?? 0)
+    : Date.parse(b.firstReportedAt) - Date.parse(a.firstReportedAt))
 
   return (
     <div className="space-y-5">
@@ -195,15 +182,6 @@ export default function TransfersTab() {
         </p>
       </div>
 
-      {/* Quick stats */}
-      {!loading && !error && sagas.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          <MiniStat icon={<ArrowLeftRight className="size-3.5" style={{ color: '#00A862' }} />} label="Rumors" value={String(sagas.length)} />
-          <MiniStat icon={<Zap className="size-3.5 text-[#FF6B35]" />} label="Fan posts" value={String(totalBuzz)} />
-          <MiniStat icon={<TrendingUp className="size-3.5 text-[#10B981]" />} label="Trending up" value={String(hotCount)} />
-        </div>
-      )}
-
       {/* Filter pills + sort */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
@@ -261,21 +239,11 @@ export default function TransfersTab() {
         <EmptyState statusFilter={statusFilter} />
       ) : (
         <motion.div layout className="space-y-4">
-          {/* Transfer target cards — horizontal scroll of collectible cards */}
-          {sorted.length > 0 && (
-            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1">
-              {sorted.map((saga) => (
-                <div key={`card-${saga.id}`} className="shrink-0">
-                  <PlayerCard data={fromTransferSaga(saga)} size="compact" onView={markCardSeen} />
-                </div>
-              ))}
-            </div>
-          )}
           <div
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
           >
           {sorted.map((saga) => (
-            <TransferPulseCard key={saga.id} saga={saga} onClick={setSelected} />
+            <TransferPulseCard key={saga.id + ':' + JSON.stringify(saga.voteCounts)} saga={saga} onClick={setSelected} />
           ))}
           </div>
         </motion.div>
@@ -283,28 +251,6 @@ export default function TransfersTab() {
 
       {/* Detail modal */}
       <TransferSagaDetail saga={selected} onClose={() => setSelected(null)} />
-    </div>
-  )
-}
-
-function MiniStat({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-}) {
-  return (
-    <div className="rounded-xl bg-white dark:bg-[#2D2D2D] border border-[#E0E0E0] dark:border-white/10 p-2.5 flex items-center gap-2">
-      <div className="size-7 rounded-lg bg-[#6C2BD9]/10 dark:bg-[#8B5CF6]/10 flex items-center justify-center">
-        {icon}
-      </div>
-      <div>
-        <div className="text-sm font-extrabold text-[#1A1A1A] dark:text-white leading-none">{value}</div>
-        <div className="text-[11px] uppercase tracking-wider text-[#6B7280] dark:text-gray-400 mt-0.5">{label}</div>
-      </div>
     </div>
   )
 }

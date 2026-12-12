@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 
 interface Player {
@@ -48,7 +49,7 @@ function Community({ captain = false }: { captain?: boolean }) {
     query.data?.filter(
       (c) =>
         c.voteCount > 0 &&
-        Number.isFinite(c.fanSentiment) &&
+        fanMood(c.fanSentiment) !== null &&
         Number.isFinite(captain ? c.captainPulseScore : c.differentialScore),
     ) ?? []
   return (
@@ -73,10 +74,10 @@ function Community({ captain = false }: { captain?: boolean }) {
                 <span>
                   {c.webName} · {c.teamCode}
                 </span>
-                <span>{captain ? `${c.captainPulseScore}/100` : `${c.ownershipPct}% owned`}</span>
+                <span>{captain ? `Composite ${c.captainPulseScore}/100` : `${c.ownershipPct}% owned`}</span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Club mood {Math.round(c.fanSentiment)}/100 · {c.voteCount}{' '}
+                {fanMood(c.fanSentiment)?.emoji} All saved club votes · {Math.round(c.fanSentiment)}/100 · {c.voteCount}{' '}
                 {c.voteCount === 1 ? 'vote' : 'votes'}
               </p>
             </li>

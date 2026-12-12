@@ -3,12 +3,20 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import ts from 'typescript'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createElement } from 'react'
+import * as runtime from 'react/jsx-runtime'
 
 // Exercise the route handlers without keys, storage writes or provider calls.
 function load(path, imports = {}) {
-  const file = new URL('../src/' + path + '.ts', import.meta.url)
+  const file = new URL('../src/' + path + (path.endsWith('.tsx') ? '' : '.ts'), import.meta.url)
   const { outputText } = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: file.pathname,
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+    },
   })
   const exports = {}
   vm.runInNewContext(outputText, {
@@ -66,8 +74,8 @@ for (const path of ['captain-pulse', 'differentials']) {
     const route = load('app/api/fpl/' + path + '/route', {
       ...routes,
       '@/lib/db': { getDb: () => db },
-      '@/lib/captain-pulse': load('lib/captain-pulse'),
-      '@/lib/differential-finder': load('lib/differential-finder'),
+      '@/lib/captain-pulse': load('lib/captain-pulse', { './fan-mood': load('lib/fan-mood') }),
+      '@/lib/differential-finder': load('lib/differential-finder', { './fan-mood': load('lib/fan-mood') }),
     })
     const get = async () => (await route.GET(request())).json()
     assert.deepEqual((await get()).candidates, [])
@@ -107,4 +115,64 @@ test('scanner strings and feed objects both reach the scorer as actual text', as
   ])
   assert.equal(result.analyses[0].sentiment, 75)
   assert.equal(result.analyses[1].sentiment, 0)
+})
+
+test('43 stays worried on both Fantasy surfaces, even with excellent form', () => {
+  const mood = load('lib/fan-mood')
+  const d = load('lib/differential-finder', { './fan-mood': mood })
+  const c = load('lib/captain-pulse', { './fan-mood': mood })
+  for (const [score, emoji] of [
+    [0, '😡'],
+    [25, '😟'],
+    [43, '😟'],
+    [45, '😐'],
+    [65, '😊'],
+    [80, '🤩'],
+  ]) {
+    assert.equal(c.sentimentToEmoji(score), emoji)
+    assert.equal(d.differentialSentimentToEmoji(score), emoji)
+    for (const differentialType of ['risk', 'differential']) {
+      const reason = d.getDifferentialReason({
+        form: 10,
+        totalPoints: 200,
+        fanSentiment: score,
+        ownershipPct: 10,
+        differentialType,
+      })
+      assert.ok(reason.includes(mood.fanMood(score).label))
+      if (score < 65) assert.doesNotMatch(reason, /bullish|excited/i)
+    }
+  }
+  assert.equal(mood.fanMood(null), null)
+})
+
+const panel = load('components/TransferReactions.tsx', { 'react/jsx-runtime': runtime }).default
+const render = (sample) => renderToStaticMarkup(createElement(panel, { sample }))
+const sample = {
+  status: 'Fresh',
+  start: '2026-12-04',
+  end: '2026-12-11',
+  distinctContributors: 2,
+  k: 3,
+  counts: [0, 0, 0, 3],
+}
+
+test('absent, zero, stale or inconsistent samples cannot express a transfer opinion', () => {
+  for (const input of [
+    undefined,
+    { ...sample, k: 0, counts: [0, 0, 0, 0] },
+    { ...sample, status: 'Stale' },
+    { ...sample, k: 5 },
+  ]) {
+    assert.match(render(input), /Awaiting enough fan reactions/)
+    assert.doesNotMatch(render(input), /bullish|bearish|excited|neutral|0%/i)
+  }
+})
+
+test('measured neutral displays an explicit total and known sample context', () => {
+  const text = render(sample)
+  assert.match(text, /Neutral 3\/3/)
+  assert.match(text, /2026-12-04 to 2026-12-11/)
+  assert.match(text, /2 distinct contributors/)
+  assert.doesNotMatch(text, /Bullish|Bearish|Excited/)
 })

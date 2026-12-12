@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays } from 'lucide-react'
+import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
@@ -179,13 +180,7 @@ function ClubBallot() {
   )
 }
 
-const MOODS = [
-  { emoji: '🤩', label: 'Thrilled', score: 95 },
-  { emoji: '😊', label: 'Happy', score: 75 },
-  { emoji: '😐', label: 'Neutral', score: 50 },
-  { emoji: '😟', label: 'Worried', score: 25 },
-  { emoji: '😡', label: 'Angry', score: 5 },
-]
+const MOODS = [95, 75, 50, 25, 5].map(score => fanMood(score)!)
 
 function date(iso: string, time = false) {
   return new Date(iso).toLocaleString('en-GB', {

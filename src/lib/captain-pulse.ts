@@ -1,3 +1,5 @@
+import { fanMood } from './fan-mood'
+
 /**
  * Captain Pulse Score
  *
@@ -121,23 +123,10 @@ export function getCaptainReason(candidate: {
   if (ownershipPct >= 40) {
     return `Template pick (${ownershipPct.toFixed(0)}% ownership)`
   }
-  if (fanSentiment >= 70) {
-    return `Fans love him (${fanSentiment.toFixed(0)}/100 fan sentiment)`
-  }
-  if (fanSentiment <= 30) {
-    return `Fans are worried (${fanSentiment.toFixed(0)}/100 sentiment) — risky`
-  }
-  return `Balanced profile, moderate upside`
+  const mood = fanMood(fanSentiment)
+  return mood ? `Club votes · ${mood.label} (${mood.score}/100)` : 'Awaiting enough fan reactions'
 }
 
-/**
- * Convert a mood score (0-100) to a fan-sentiment emoji.
- * Same 5-level scale used throughout the app (🤩😊😐😟😡).
- */
 export function sentimentToEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
+  return fanMood(score)?.emoji ?? ''
 }

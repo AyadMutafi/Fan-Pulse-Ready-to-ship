@@ -19,12 +19,12 @@ The screenshots use a disposable SQLite copy, simulated match rows and an exampl
 | Check | Result |
 | --- | --- |
 | `npm run build` | Passed on Node 24 and Next 16.4.6 with the existing dependencies. Next skips type validation. Edge runtime and file tracing warnings remain in the build output. |
-| `node --test tests/matchday.test.mjs tests/launch-api.test.mjs` | 10 passed. Includes strict compilation of the matchday helper, vote confirmation, missing scores, club-level FPL evidence, health failure and actual scorer payload shape. |
+| `node --test tests/matchday.test.mjs tests/launch-api.test.mjs` | 13 passed. Includes strict compilation of the matchday helper, vote confirmation, missing scores, club-level FPL evidence, health failure and actual scorer payload shape. |
 | ESLint on changed TypeScript and both new tests, plus `git diff --check` | Passed. |
 | `tsc --noEmit --incremental false` | Failed. Main produced 166 errors, this branch 157. No new diagnostic locations. Existing examples, scripts and unrelated application code still need attention. |
 | Standalone production server | Health, stages, recent matches, fan votes and all three tested Fantasy endpoints returned 200. No club votes gave empty recommendation lists. A valid Arsenal vote generated a PNG. A missing score returned 400. The local environment had no admin credential for startup sync, so the FPL rows came from the disposable database. |
 | Local Chromium at 390 × 844 and 1280 × 900 | Passed the walkthrough below. No uncaught page errors. External image requests blocked to exercise the crest fallback. |
-| Separate integration copy | Built with #9, #10, #15 and #16 source changes plus the adapted #13 archive UI. All 25 tests in the two launch suites and the archive, scanner and club coverage suites passed. The browser walkthrough also passed, including archive visibility and the fixed 2026-07-22 date. No branches were merged. |
+| Separate integration copy | Built with #9, #10, #15 and #16 source changes plus the adapted #13 archive UI. All 28 tests in the two launch suites and the archive, scanner and club coverage suites passed. The browser walkthrough also passed, including archive visibility, the fixed 2026-07-22 date and replacing a transfer vote without increasing the count. No branches were merged. |
 
 ### Reproduce the walkthrough
 
@@ -33,6 +33,13 @@ The screenshots use a disposable SQLite copy, simulated match rows and an exampl
 3. Return 429 on the first vote. The dialog must stay open and no confirmation or card should appear. Let the next two votes reach the disposable database. Change 75 to 25 and confirm the count stays at one.
 4. Expand reactions. Check the exact fixture ID travels with the request and that the error details stay private. Switch to Fantasy, filter goalkeepers and refresh. Check Back returns to Home.
 5. Return no fixtures, switch to dark mode and check the desktop view. Visit weekly XI, Archive and Transfers, then an unknown hash. Confirm Home returns. Inspect narrow and wide layouts for horizontal page overflow.
+
+## Label checks for issue #18
+
+- The same five bands drive the club mood emoji and Fantasy explanations. A 43/100 rating stays worried, including when FPL form is excellent. Ownership and the captain composite have separate labels.
+- The duplicated Home transfer strip was removed. The remaining list and detail use one reactions panel. Legacy buzz totals and defaulted percentages cannot establish neutrality. The panel requires a fresh classified sample with consistent category totals and a collection window. It reports missing contributor metadata explicitly.
+- The current main API has no reconciled sample. Until A2 supplies it, readers see the awaiting state and can still cast a separate direct vote. The exact counts come back from the vote endpoint, including after replacement.
+- After integrating A2, check its snapshot contract and add the distinct author count upstream. The current A2 proposal exposes original post counts, which cannot establish distinct authors. Recheck #17 using a fixture-specific replay before public release.
 
 ## Release decisions for the CTO and CEO
 

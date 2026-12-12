@@ -59,24 +59,13 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
   }, [saga.id])
 
   const total = voteCounts.total
+  if (!total) return <button onClick={onClose}>Awaiting enough fan reactions · Close</button>
   const goodPct = total > 0 ? Math.round((voteCounts.good / total) * 100) : 0
   const badPct = total > 0 ? Math.round((voteCounts.bad / total) * 100) : 0
   const mixedPct = total > 0 ? Math.round((voteCounts.mixed / total) * 100) : 0
   const pulseScore = total > 0
     ? Math.round(((voteCounts.good * 10 + voteCounts.mixed * 5) / total) * 10) / 10
     : 0
-
-  const approvalLabel =
-    goodPct >= 70 ? 'EXCELLENT'
-    : goodPct >= 50 ? 'GOOD'
-    : goodPct >= 30 ? 'MIXED'
-    : 'POOR'
-
-  const approvalEmoji =
-    goodPct >= 70 ? '🔥'
-    : goodPct >= 50 ? '👍'
-    : goodPct >= 30 ? '😐'
-    : '👎'
 
   // Credibility label
   const credibility =
@@ -85,7 +74,7 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
     : 'REPORTED'
 
   async function handleShare() {
-    const text = `${saga.playerName} → ${saga.toClubName}\n${goodPct}% of fans approve\nFan Pulse: ${pulseScore}/10\n${total} votes\nVote on Fan Pulse →`
+    const text = `${saga.playerName} → ${saga.toClubName}\n${goodPct}% of votes approve\nFan Pulse: ${pulseScore}/10\n${total} votes\nVote on Fan Pulse →`
     try {
       if (navigator.share) {
         await navigator.share({
@@ -94,7 +83,7 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
           url: window.location.href,
         })
       } else {
-        await navigator.clipboard.writeText(text)
+        await navigator.clipboard.writeText(text + " " + window.location.href)
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
       }
@@ -202,7 +191,7 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
               Fan Approval
             </span>
             <span className="text-[10px] font-bold tracking-wider" style={{ color: TOKENS.pulse }}>
-              {approvalEmoji} {approvalLabel}
+              VOTE BREAKDOWN
             </span>
           </div>
 
@@ -214,7 +203,7 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
               {goodPct}%
             </span>
             <span className="text-sm" style={{ color: TOKENS.muted }}>
-              of fans approve
+              of votes approve
             </span>
           </div>
 
@@ -259,18 +248,6 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
             </p>
           </div>
 
-          {/* Divider */}
-          <div className="w-px h-8" style={{ background: 'rgba(0,0,0,0.08)' }} />
-
-          {/* Trend */}
-          <div className="text-center">
-            <p className="text-[9px] font-bold tracking-wider uppercase" style={{ color: TOKENS.muted }}>
-              Buzz
-            </p>
-            <p className="text-xl font-black" style={{ color: TOKENS.text }}>
-              {saga.buzzVolume > 0 ? saga.buzzVolume : '—'}
-            </p>
-          </div>
         </div>
 
         {/* ── Share Button ──────────────────────────────────────────────────── */}
@@ -287,7 +264,7 @@ export default function ShareableTransferCard({ saga, onClose }: ShareableTransf
             {copied ? 'Copied to clipboard!' : 'Share this result'}
           </button>
           <p className="text-[10px] text-center mt-2" style={{ color: TOKENS.muted }}>
-            fanpls.io · Vote at Fan Pulse
+            Fan Pulse · Transfer votes
           </p>
         </div>
       </div>
