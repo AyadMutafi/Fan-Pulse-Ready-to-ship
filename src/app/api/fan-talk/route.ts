@@ -1,3 +1,5 @@
+import { findEPLClub } from '@/lib/epl-clubs'
+import { readablePost } from '@/lib/fan-post'
 import { NextRequest, NextResponse } from 'next/server'
 import { getDb } from '@/lib/db'
 import {
@@ -108,7 +110,7 @@ export async function GET(request: NextRequest) {
       // Accept BOTH national team codes (WC) AND EPL club codes (ARS, CHE, etc.)
       const isNationalTeam = NATIONAL_TEAMS.find((t) => t.code === code)
       const isEplTeam = findEPLTeam(code)
-      if (!isNationalTeam && !isEplTeam) {
+      if (!isNationalTeam && !isEplTeam && !findEPLClub(code)) {
         return NextResponse.json(
           { error: `Unknown team code: ${code}` },
           { status: 400 },
@@ -212,13 +214,7 @@ export async function GET(request: NextRequest) {
     // The purge above should have removed fake authors, but we filter again
     // here as a belt-and-suspenders safety net (in case a fake-author row
     // was inserted between purge and this read).
-    allPosts = allPosts.filter((p) => {
-      if (isFakeAuthor(p.author)) return false
-      const content = p.content || ''
-      if (content.length < 40) return false
-      const lower = content.toLowerCase()
-      return !BLOCK_PATTERNS.some((pat) => lower.includes(pat))
-    })
+    allPosts = allPosts.filter(readablePost)
 
     // ── 8. Honest empty state if no real posts remain ──────────────────────
     if (allPosts.length === 0) {
@@ -350,23 +346,6 @@ async function purgeFakeAuthorPosts(database: ReturnType<typeof getDb>): Promise
   }
   console.log(`[fan-talk] Purged ${fakeIds.length} fake-author posts`)
 }
-
-const BLOCK_PATTERNS = [
-  'blocked by network security',
-  'log into instagram',
-  'please enable javascript',
-  'access denied',
-  'attention required',
-  'enable javascript and cookies',
-  'are you a robot',
-  'unusual traffic',
-  'sorry, you have been blocked',
-  'checking your browser',
-  'cloudflare',
-  'please verify you are a human',
-  'request blocked',
-  'see everyday moments from your close friends',
-]
 
 function truncate(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text
