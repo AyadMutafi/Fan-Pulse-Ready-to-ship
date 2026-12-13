@@ -115,6 +115,7 @@ export interface FPLFixtureRaw {
   team_a_score: number | null
   kickoff_time: string
   finished: boolean
+  finished_provisional?: boolean
   started: boolean
   minutes: number
 }
@@ -263,10 +264,10 @@ let fixturesCache: FixturesCache | null = null
 /**
  * Fetch all FPL fixtures for the current season.
  *
- * Cached in-process for 30 minutes. Returns null on failure.
+ * Cached for 30 minutes by default. Matchday can request a shorter lifetime.
  */
-export async function fetchFixtures(): Promise<FPLFixtureRaw[] | null> {
-  if (fixturesCache && Date.now() - fixturesCache.fetchedAt < FIXTURES_TTL_MS) {
+export async function fetchFixtures(maxAgeMs = FIXTURES_TTL_MS): Promise<FPLFixtureRaw[] | null> {
+  if (fixturesCache && Date.now() - fixturesCache.fetchedAt < maxAgeMs) {
     return fixturesCache.data
   }
 

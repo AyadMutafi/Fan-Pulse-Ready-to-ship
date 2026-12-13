@@ -10,6 +10,8 @@ interface Fixture {
 }
 
 interface Result {
+  provisional?: boolean
+  savedOnly?: boolean
   id: string
   league: string
   status: string
