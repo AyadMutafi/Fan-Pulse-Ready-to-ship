@@ -480,29 +480,32 @@ export default function Matchday() {
               </tbody>
             </table>
           ) : (
-            <div className="my-3">
-              <ol aria-label="Season position badges" className="flex justify-between rounded-lg bg-muted px-3 py-2">
-                {positionBadges.map((badge, index) => (
-                  <li key={badge} className="flex items-center gap-1 text-xs font-semibold">
-                    {index + 1}<span className="text-lg">{badge}</span>
+            <div className="mt-3">
+              <p className="mb-1 text-xs font-medium text-muted-foreground">Unranked watchlist · A–Z</p>
+              <ul aria-label="Unranked players" className="divide-y">
+                {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
+                  <li key={player.slug}>
+                    <Link
+                      className="flex min-h-11 items-center gap-3 rounded-sm text-sm font-semibold hover:underline"
+                      href={`/epl/watchlist/mw14#${player.slug}`}
+                    >
+                      <ClubLogo code={player.clubCode} name={player.club} size={24} />
+                      {player.name}
+                      <span className="ml-auto text-xs text-muted-foreground">{player.clubCode}</span>
+                    </Link>
                   </li>
                 ))}
-              </ol>
-              <p className="mt-2 text-sm">Awaiting enough fan reactions</p>
-              <details className="mt-2 text-sm">
-                <summary className="cursor-pointer font-semibold">Unranked watchlist · A–Z</summary>
-                <ul className="divide-y">
-                  {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
-                    <li key={player.slug}>
-                      <Link className="inline-flex min-h-11 items-center underline" href={`/epl/watchlist/mw14#${player.slug}`}>{player.name}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              </ul>
             </div>
           )}
           <details className="border-t py-2 text-sm">
-            <summary className="cursor-pointer font-semibold">How to read the ratings</summary>
+            <summary className="cursor-pointer font-semibold">
+              How to read the ratings
+              {!leaders.length && (
+                <span aria-hidden="true" className="ml-2 inline-block">{positionBadges.join(' ')}</span>
+              )}
+            </summary>
+            {!leaders.length && <p className="my-2">Awaiting enough fan reactions to rank these players.</p>}
             <p className="my-2">Badges show season position. From Matchweek 1, each assessed week adds 70% fan sentiment and 30% independent match rating to a player’s total. Tied players share the same position and badge.</p>
           </details>
           <Link href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
