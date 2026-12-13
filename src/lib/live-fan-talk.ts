@@ -22,9 +22,10 @@
 
 import ZAI from 'z-ai-web-dev-sdk'
 import type { PrismaClient } from '@prisma/client'
-import { searchXPosts } from './grok-x-search'
+import { searchXPosts, searchXPostsGeneric } from './grok-x-search'
 import { scoreSentiment } from './ai'
-import { findEPLTeam } from '@/lib/epl-teams'
+import { findEPLClub } from '@/lib/epl-clubs'
+import { fetchFixtures, fetchBootstrap, resolveTeamCodes } from '@/lib/fpl-api'
 
 // ── Fake author detection ────────────────────────────────────────────────────
 
@@ -200,10 +201,10 @@ export async function fetchLiveFanTalk(
   // When matchId is provided, look for an existing monitor scoped to that
   // matchId first. Only if none exists do we fall back to a team-code-only
   // match (and then create a new matchId-scoped monitor if still none).
-  // Detect league from team codes: EPL teams (ARS, CHE, etc.) vs national teams.
-  const isEplMatch = codes.every((c) => Boolean(findEPLTeam(c)))
-  const leagueLabel = isEplMatch ? 'EPL 2026-27' : 'WC 2026'
-  const matchLabel = `${codes.join(' vs ')} — ${leagueLabel}`
+  const clubs = codes.map(code => findEPLClub(code))
+  const isEplMatch = clubs.every(Boolean)
+  const label = isEplMatch ? clubs.map(club => club?.name).join(' vs ') : codes.join(' vs ')
+  const matchLabel = isEplMatch ? `${label} — Premier League 2026/27` : `${label} — WC 2026`
   const teamCodesJson = JSON.stringify(codes)
 
   let monitor = matchId
@@ -350,10 +351,29 @@ export async function fetchLiveFanTalk(
   const scraped: ScrapedPost[] = []
   let rejected = 0
   let xSearchError: string | undefined
+  const kickoff = isEplMatch && matchId ? await fixtureKickoff(database, matchId, codes) : null
+  if (isEplMatch && matchId && (!kickoff || kickoff.getTime() > Date.now())) {
+    return {
+      monitorId: monitor.id, newPosts: 0, skippedDuplicates: 0, rejected: 0,
+      durationMs: Date.now() - startedAt, error: 'Fixture kickoff unavailable',
+    }
+  }
+  const fromDate = kickoff?.toISOString().slice(0, 10)
+  const end = kickoff ? new Date(kickoff.getTime() + 48 * 3600_000) : null
+  const toDate = end && end.getTime() < Date.now() ? end.toISOString().slice(0, 10) : undefined
+  const searchLabel = fromDate ? `${matchLabel} on ${fromDate}` : matchLabel
+  const inWindow = (date: Date) => !kickoff || !end || (date >= kickoff && date <= end)
 
   try {
     console.log(`[live-fan-talk] xAI X-Search for ${matchLabel}`)
-    const xResult = await searchXPosts(codes, { matchLabel })
+    const xResult = isEplMatch
+      ? await searchXPostsGeneric({
+          query: `Find genuine supporter reactions to ${searchLabel}. Only include posts about this specific fixture, with a verifiable publication timestamp. Exclude previews and unrelated club news.`,
+          fromDate,
+          toDate,
+          maxPosts: MAX_POSTS_PER_FETCH,
+        })
+      : await searchXPosts(codes, { matchLabel })
     console.log(
       `[live-fan-talk] X-Search: ${xResult.posts.length} posts in ${xResult.durationMs}ms` +
         (xResult.error ? ` (error: ${xResult.error})` : ''),
@@ -368,7 +388,7 @@ export async function fetchLiveFanTalk(
         continue
       }
       const postedAt = sourceDate(p.postedAt ?? undefined)
-      if (!postedAt) { rejected++; continue }
+      if (!postedAt || !inWindow(postedAt)) { rejected++; continue }
       scraped.push({
         url: p.url,
         platform: 'twitter',
@@ -394,7 +414,9 @@ export async function fetchLiveFanTalk(
   }
 
   // ── 4. Build search queries for additional Reddit + news coverage ──────
-  const queries = buildLiveSearchQueries(codes)
+  const queries = isEplMatch
+    ? [`${searchLabel} fan reaction`, `${searchLabel} post match thread site:reddit.com`]
+    : buildLiveSearchQueries(codes)
 
   console.log(
     `[live-fan-talk] Fetching for ${matchLabel} — ${queries.length} web queries`,
@@ -507,7 +529,7 @@ export async function fetchLiveFanTalk(
         }
 
         const postedAt = sourceDate(result.datePublished || result.date)
-        if (!postedAt) { rejected++; continue }
+        if (!postedAt || !inWindow(postedAt)) { rejected++; continue }
 
         scraped.push({
           url,
@@ -688,6 +710,24 @@ async function findMonitorForCodes(
     }
   }
   return null
+}
+
+// Home results retain database IDs when possible and use fpl:<id> on a cold database.
+async function fixtureKickoff(database: PrismaClient, id: string, codes: string[]) {
+  if (!/^fpl:\d+$/.test(id)) {
+    const match = await database.leagueMatch.findFirst({
+      where: { id, league: 'EPL', homeTeamCode: codes[0], awayTeamCode: codes[1] },
+      select: { kickoffAt: true },
+    })
+    return match?.kickoffAt
+  }
+  const [fixtures, bootstrap] = await Promise.all([fetchFixtures(), fetchBootstrap()])
+  const match = fixtures?.find(f => f.id === Number(id.slice(4)))
+  if (!match?.kickoff_time || !bootstrap) return
+  const teams = resolveTeamCodes(bootstrap.teams)
+  if (teams.get(match.team_h)?.code !== codes[0] || teams.get(match.team_a)?.code !== codes[1]) return
+  const kickoff = new Date(match.kickoff_time)
+  if (Number.isFinite(kickoff.getTime())) return kickoff
 }
 
 /**

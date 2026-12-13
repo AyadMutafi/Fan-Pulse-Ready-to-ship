@@ -1,5 +1,6 @@
 'use client'
 
+import { matchDiscussion } from '@/lib/epl-discussions'
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { MessageCircle, ChevronDown, RefreshCw, ExternalLink, Inbox } from 'lucide-react'
@@ -34,7 +35,7 @@ interface FanTalkData {
 
 interface FanTalkPanelProps {
   teamCodes: string[]
-  matchLabel?: string
+  kickoff?: string
   /** The Match.id this panel belongs to. When provided, the API scopes posts
    *  to THIS match only — preventing posts from a different match (that
    *  shares a team code) from bleeding in. */
@@ -110,7 +111,7 @@ function SentimentBadge({ label, score }: { label: string; score: number }) {
 
 // ── Main Component ───────────────────────────────────────────────────────────
 
-export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelProps) {
+export function FanTalkPanel({ teamCodes, kickoff, matchId }: FanTalkPanelProps) {
   const [expanded, setExpanded] = useState(false)
   const [tab, setTab] = useState<'popular' | 'latest'>('popular')
   const [data, setData] = useState<FanTalkData | null>(null)
@@ -147,6 +148,8 @@ export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelPro
     return () => controller.abort()
   }, [expanded, teamCodesParam, tab, matchId, attempt])
 
+  const discussion = kickoff && matchDiscussion(kickoff, teamCodes[0], teamCodes[1])
+  const unavailable = failed || (data?.liveFetchError && data.liveFetchError !== 'No posts found')
   const hasData = data && data.posts.length > 0
   const totalPosts = data?.totalPosts ?? 0
   const split = data?.sentimentSplit
@@ -187,6 +190,15 @@ export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelPro
             className="overflow-hidden"
           >
             <div className="mt-2 rounded-lg border border-[#E0E0E0]/50 dark:border-white/10 bg-white dark:bg-[#1F1F1F] p-3">
+              {discussion && (
+                <div className="mb-3 border-l-2 border-emerald-500 pl-3">
+                  <p className="text-sm leading-relaxed">{discussion.summary}</p>
+                  <a className="mt-1 inline-flex items-center gap-1 text-xs font-semibold underline"
+                    href={discussion.url} target="_blank" rel="noopener noreferrer">
+                    Discussion summary · {discussion.source} <ExternalLink aria-hidden className="size-3" />
+                  </a>
+                </div>
+              )}
               {/* Tabs + refresh */}
               <div className="flex items-center justify-between mb-2.5">
                 <div className="flex gap-1">
@@ -215,7 +227,8 @@ export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelPro
               </div>
 
               {/* Loading state */}
-              {loading && !data && (
+              {loading && discussion && <p role="status" className="text-xs text-muted-foreground">Checking for additional posts…</p>}
+              {loading && !discussion && !data && (
                 <div className="space-y-2">
                   {Array.from({ length: 3 }).map((_, i) => (
                     <div
@@ -227,13 +240,18 @@ export function FanTalkPanel({ teamCodes, matchLabel, matchId }: FanTalkPanelPro
               )}
 
               {/* Empty state — honest, NO fabricated content */}
-              {!loading && !hasData && (
+              {!loading && !hasData && discussion && (
+                <p className="text-xs text-muted-foreground">
+                  {unavailable ? 'Live posts temporarily unavailable.' : 'No additional posts yet.'}
+                </p>
+              )}
+              {!loading && !hasData && !discussion && (
                 <div className="text-center py-6 px-3">
                   <div className="inline-flex items-center justify-center size-9 rounded-full bg-[#F8F9FA] dark:bg-[#2D2D2D] mb-2">
                     <Inbox className="size-4 text-[#6B7280] dark:text-gray-400" />
                   </div>
                   <p className="text-[11px] font-semibold text-[#666] dark:text-[#CCCCCC]">
-                    {failed ? 'Reactions temporarily unavailable. Try refreshing.' : 'Awaiting enough fan reactions'}
+                    {unavailable ? 'Reactions temporarily unavailable. Try refreshing.' : 'Awaiting enough fan reactions'}
                   </p>
                 </div>
               )}
