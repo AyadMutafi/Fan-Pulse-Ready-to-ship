@@ -1,5 +1,5 @@
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, getInitials, TOTW_AWAITING_REACTIONS, type TOTWData } from '@/lib/totw-view'
+import { FORMATION_ROWS, getInitials, weeklyMood, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
 
 function loadCrest(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
@@ -26,10 +26,10 @@ export function totwShareText(data: TOTWData): string {
   const players = FORMATION_ROWS.flat()
     .map(slot => slots.get(slot))
     .filter(player => player !== undefined)
-    .map(player => `${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`)
+    .map(player => `${weeklyMood(player)?.emoji ?? ''} ${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`.trim())
   return [
     `${data.type === 'flops' ? 'Worst' : 'Best'} XI — Matchweek ${data.matchweek} · ${data.formation}`,
-    TOTW_AWAITING_REACTIONS,
+    xiMoodCaption(data),
     ...players,
     'Fan Pulse · Feel the Game',
   ].join('\n')
@@ -91,7 +91,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       }
       lines.forEach((line, index) => ctx.fillText(line, x, y + 78 + index * 29, 218))
       ctx.fillStyle = '#b1c8bf'; ctx.font = '20px sans-serif'
-      ctx.fillText(`${p.teamCode} · ${p.position}`, x, y + 134)
+      ctx.fillText(`${weeklyMood(p)?.emoji ?? ''} ${p.teamCode} · ${p.position}`.trim(), x, y + 134)
       const matchLines = p.matchInfo ? p.matchInfo.split(' · ') : []
       ctx.font = '18px sans-serif'
       if (matchLines[0]) ctx.fillText(matchLines[0], x, y + 157, 220)
@@ -104,7 +104,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
   ctx.textAlign = 'left'
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 27px sans-serif'
-  ctx.fillText(TOTW_AWAITING_REACTIONS, 64, 1253)
+  ctx.fillText(xiMoodCaption(data), 64, 1253)
   ctx.fillStyle = '#b1c8bf'
   ctx.font = '23px sans-serif'
   ctx.fillText('Fan Pulse · Scorelines are club results', 64, 1296)

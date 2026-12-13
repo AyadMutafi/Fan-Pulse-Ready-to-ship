@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { createTOTWCard, totwShareText } from '@/lib/totw-share'
-import { TOTW_AWAITING_REACTIONS, type TOTWData } from '@/lib/totw-view'
+import { xiMoodCaption, type TOTWData } from '@/lib/totw-view'
 
 export function TOTWShareDialog({ data, onClose, onReturnFocus }: { data: TOTWData; onClose: () => void; onReturnFocus: () => void }) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
@@ -62,10 +62,10 @@ export function TOTWShareDialog({ data, onClose, onReturnFocus }: { data: TOTWDa
         <DialogDescription>Matchweek {data.matchweek} · {data.formation} · Fan Pulse</DialogDescription>
       </DialogHeader>
       {image && (
-        <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}. ${TOTW_AWAITING_REACTIONS}.`} className="mx-auto max-h-[42dvh] w-auto max-w-full rounded-lg sm:max-h-[50dvh]" />
+        <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}. ${xiMoodCaption(data)}.`} className="mx-auto max-h-[42dvh] w-auto max-w-full rounded-lg sm:max-h-[50dvh]" />
       )}
       <div className="space-y-1">
-        <p className="text-sm font-semibold">{TOTW_AWAITING_REACTIONS}</p>
+        <p className="text-sm font-semibold">{xiMoodCaption(data)}</p>
         <p role="status" className="text-sm text-muted-foreground">{status}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">

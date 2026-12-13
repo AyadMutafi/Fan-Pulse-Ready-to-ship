@@ -7,6 +7,8 @@ import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import Link from 'next/link'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
+import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
+import { playerMood, playerMoods } from '@/lib/totw-view'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
@@ -439,6 +441,8 @@ function Results() {
   )
 }
 
+const leaders = seasonLeaders(publishedEplWeeks)
+
 export default function Matchday() {
   return (
     <>
@@ -446,29 +450,44 @@ export default function Matchday() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
         <Fixtures />
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
-          <p className="text-xs font-semibold text-muted-foreground">Matchweeks 1–14 · 7 Dec 2026</p>
-          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">EPL pilot watchlist</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Five players by average FotMob rating.</p>
-          <ul className="my-3 space-y-1">
-            {watchlist.map(player => (
-              <li key={player.slug}>
-                <Link
-                  href={`/epl/watchlist/mw14#${player.slug}`}
-                  className="flex min-h-12 items-center gap-3 rounded-lg p-2 hover:bg-muted focus-visible:outline-2"
-                >
-                  <span aria-hidden="true"><ClubLogo code={player.clubCode} name={player.club} size={24} /></span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="block text-sm">{player.name}</strong>
-                    <span className="block text-xs text-muted-foreground">{player.club} · {player.appearances}/14 matches</span>
-                  </span>
-                  <span className="font-bold tabular-nums">{player.rating.toFixed(2)}<span className="text-xs font-normal">/10</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="border-t pt-3 text-sm"><strong>Fans’ Choice</strong> · Awaiting enough fan reactions</p>
+          <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
+          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">Fans’ Choice · EPL Top 5</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Season standings accumulate each assessed matchweek. Emojis show how fans felt across those weeks.</p>
+          {leaders.length ? (
+            <>
+              <p className="mt-3 text-xs">Through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}</p>
+              <ul className="my-3 divide-y">
+                {leaders.map(({ rank, player, weeks, fanSentiment }) => {
+                  const mood = playerMood(fanSentiment)
+                  return (
+                    <li key={player.playerId} className="flex items-center gap-2 py-2">
+                      <span>#{rank}</span>
+                      <div className="flex-1"><a className="font-semibold underline" href={player.evidenceUrl}>{player.name}</a>
+                        <p className="text-xs">{player.clubCode} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
+                      </div>
+                      {mood && <span title={mood.label}><span aria-hidden="true">{mood.emoji}</span><span className="sr-only">{mood.label}</span></span>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          ) : <p className="my-3 font-semibold">Awaiting enough fan reactions</p>}
+          <details className="border-t py-2 text-sm">
+            <summary className="cursor-pointer font-semibold">How to read the ratings</summary>
+            <p className="my-2">Weekly standings combine fan sentiment (70%) with independent match ratings (30%). Weeks without an assessment add no points. Equal season totals share rank.</p>
+            <ul>{playerMoods.map(mood => <li key={mood.label}><span aria-hidden="true">{mood.emoji}</span> {mood.label}</li>)}</ul>
+          </details>
+          {!leaders.length && (
+            <details className="border-t py-2 text-sm">
+              <summary className="cursor-pointer font-semibold">Matchweek 14 research shortlist</summary>
+              <p className="mt-2 text-xs text-muted-foreground">Pilot candidates in alphabetical order</p>
+              <ul>{[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
+                <li key={player.slug}><Link className="inline-flex min-h-10 items-center underline" href={`/epl/watchlist/mw14#${player.slug}`}>{player.name}</Link></li>
+              ))}</ul>
+            </details>
+          )}
           <Link href="/epl/watchlist/mw14" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
-            Explore the ratings and fan reactions <ArrowUpRight aria-hidden="true" className="size-4" />
+            Explore the Matchweek 14 pilot evidence <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </aside>
       </div>
