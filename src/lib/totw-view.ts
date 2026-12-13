@@ -4,6 +4,7 @@ export interface TOTWPlayerData {
   teamCode: string
   position: string
   pulseScore: number | null
+  evidenceUrl?: string
   sentiment: number | null
   matchInfo: string
   photoUrl: string | null
@@ -27,9 +28,28 @@ export const FORMATION_ROWS = [[0], [1, 2, 3, 4], [5, 6, 7], [8, 9, 10]]
 export function validScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
 }
+export const playerMoods = [
+  { floor: 80, emoji: '🤩', label: 'Thrilled' },
+  { floor: 65, emoji: '😊', label: 'Pleased' },
+  { floor: 45, emoji: '😐', label: 'Balanced' },
+  { floor: 25, emoji: '😟', label: 'Concerned' },
+  { floor: 0, emoji: '😡', label: 'Frustrated' },
+] as const
+
+export function playerMood(value: unknown) {
+  return validScore(value) ? playerMoods.find(mood => value >= mood.floor) : undefined
+}
+
 export function scoreToMoodEmoji(value: unknown): string | null {
-  if (!validScore(value)) return null
-  return value >= 80 ? '🤩' : value >= 65 ? '😊' : value >= 45 ? '😐' : value >= 25 ? '😟' : '😡'
+  return playerMood(value)?.emoji ?? null
+}
+
+export function weeklyMood(player: TOTWPlayerData) {
+  return player.evidenceUrl ? playerMood(player.sentiment) : undefined
+}
+
+export function xiMoodCaption(data: TOTWData) {
+  return data.players.some(player => weeklyMood(player)) ? 'Matchweek fan reactions' : TOTW_AWAITING_REACTIONS
 }
 export function getInitials(name: string): string {
   return name.trim().split(/\s+/).map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()

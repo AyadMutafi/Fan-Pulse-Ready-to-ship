@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { TOTW_AWAITING_REACTIONS, type TOTWPlayerData } from '@/lib/totw-view'
+import { weeklyMood, TOTW_AWAITING_REACTIONS, type TOTWPlayerData } from '@/lib/totw-view'
 
 interface Props {
   player: TOTWPlayerData
@@ -16,6 +16,7 @@ interface Props {
 
 export function TOTWPulseDialog({ player, matchweek, onClose, onReturnFocus, onShare }: Props) {
   const sharing = useRef(false)
+  const mood = weeklyMood(player)
   const results = player.matchInfo ? player.matchInfo.split(' · ') : []
 
   return (
@@ -30,8 +31,9 @@ export function TOTWPulseDialog({ player, matchweek, onClose, onReturnFocus, onS
         </DialogHeader>
         <section className="rounded-xl border bg-muted/40 p-4" aria-label="Fan sentiment">
           <h3 className="text-xs font-semibold">Fan sentiment</h3>
-          <p className="mt-1 text-base font-semibold">{TOTW_AWAITING_REACTIONS}</p>
-          <p className="mt-1 text-sm text-muted-foreground">A fan rating needs a verified sample for this player and matchweek.</p>
+          <p className="mt-1 text-base font-semibold">{mood ? <><span aria-hidden="true">{mood.emoji}</span> {mood.label}</> : TOTW_AWAITING_REACTIONS}</p>
+          {mood && <a href={player.evidenceUrl} className="text-sm underline">View matchweek evidence</a>}
+          {!mood && <p className="mt-1 text-sm text-muted-foreground">A fan rating needs a verified sample for this player and matchweek.</p>}
         </section>
         <section className="space-y-2" aria-label="Club results">
           <h3 className="text-sm font-semibold">Club {results.length === 1 ? 'result' : 'results'}</h3>

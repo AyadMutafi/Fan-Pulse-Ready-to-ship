@@ -22,6 +22,8 @@ import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
 import { formatClubResults, getClubResults } from '@/lib/totw-fixture-results'
 
+import { publishedEplWeeks, weeklyXI } from '@/lib/epl-weekly-editions'
+
 export const runtime = 'nodejs'
 export const revalidate = 300 // 5-minute ISR cache
 
@@ -52,7 +54,7 @@ export async function GET(request: NextRequest) {
           orderBy: { matchweek: 'desc' },
           select: { matchweek: true },
         })
-        matchweek = Math.max(matchweek, published?.matchweek ?? 0)
+        matchweek = Math.max(matchweek, published?.matchweek ?? 0, ...publishedEplWeeks.map(week => week.matchweek))
       }
     }
 
@@ -98,6 +100,14 @@ export async function GET(request: NextRequest) {
 }
 
 async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
+  const edition = publishedEplWeeks.find(week => week.matchweek === matchweek)
+  if (edition) {
+    const players = weeklyXI(edition, type)
+    return {
+      totw: { formation: '4-3-3', matchweek, type, players, publishedAt: edition.publishedAt },
+      matchweek, type, hasMatchData: true,
+    }
+  }
   // Check for a published TOTW in the DB
   const published = await getDb().teamOfTheWeek.findFirst({
     where: {

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
 import ClubLogo from '@/components/common/ClubLogo'
 
+const reactionEmoji: Record<string, string> = { positive: '😊', mixed: '😐', critical: '😟' }
+
 export const metadata: Metadata = {
   title: 'EPL pilot watchlist · Matchweek 14',
   description: 'Five independent Premier League player ratings and their linked fan reactions through 7 December 2026.',
@@ -15,12 +17,12 @@ export default function WatchlistPage() {
       <header>
         <p className="text-sm font-semibold text-muted-foreground">Premier League 2026/27 · Matchweeks 1–14</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">EPL pilot watchlist</h1>
-        <p className="mt-2">Five players ordered by their average FotMob rating through <time dateTime="2026-12-07">7 December 2026</time>.</p>
+        <p className="mt-2">Five pilot candidates selected using independent match ratings through <time dateTime="2026-12-07">7 December 2026</time>.</p>
       </header>
       <div className="rounded-xl border bg-muted/40 p-4">
         <p className="font-semibold">Fans’ Choice · Awaiting enough fan reactions</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          The sample covers one or two fixtures per player. The planned FanPulse score combines 70% fan sentiment and 30% independent match ratings once coverage is sufficient.
+          The sample covers one or two fixtures per player. Each emoji below describes one linked reaction. A season verdict requires assessed matchweeks.
         </p>
       </div>
       {watchlist.map(player => {
@@ -33,9 +35,8 @@ export default function WatchlistPage() {
                 <p className="text-xs font-semibold text-muted-foreground">{player.club}</p>
                 <h2 id={`name-${player.slug}`} className="text-xl font-bold">{player.name}</h2>
               </div>
-              <strong className="text-2xl tabular-nums">{player.rating.toFixed(2)}<span className="text-xs font-normal">/10</span></strong>
             </header>
-            <p className="mt-2 text-sm text-muted-foreground">FotMob average · {player.appearances} of 14 league matches played</p>
+            <p className="mt-2 text-sm text-muted-foreground">{player.appearances} of 14 league matches played</p>
             <p className="mt-3 text-sm">{player.summary}</p>
             <details className="mt-2">
               <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
@@ -49,7 +50,7 @@ export default function WatchlistPage() {
                     {fixture.reactions.map(post => (
                       <li key={post.url} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1 text-sm">
                         <a href={post.url} className="break-all py-1 underline">@{new URL(post.url).pathname.split('/')[1]}</a>
-                        <span className="text-xs text-muted-foreground"><time dateTime={post.date}>{post.date}</time> · {post.label}</span>
+                        <span className="text-xs text-muted-foreground"><time dateTime={post.date}>{post.date}</time> · <span aria-hidden="true">{reactionEmoji[post.label]}</span> {post.label}</span>
                       </li>
                     ))}
                   </ul>

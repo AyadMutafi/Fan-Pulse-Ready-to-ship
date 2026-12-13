@@ -2,7 +2,15 @@
 
 CEO-approved design direction, 12 December 2026. CTO review requested for the scoring and release contract. [Responsive preview](weekly-top-five-preview.html) · [R1 specification](r1-fans-choice-race.md)
 
-## Homepage
+## Current homepage and weekly verdicts
+
+The homepage now shows season-to-date EPL standings from reviewed, closed matchweeks. This updates the original single-week homepage design below. Weekly blend weights remain 70% audited performance sentiment and 30% independently normalized match rating. Each assessed week contributes once, using a stable player ID across weeks. Both inputs are frozen to hundredths on the internal 0–100 scale. Equal cumulative totals share competition rank, including fifth place. An unassessed week contributes neither a rating nor an assessment to the mean.
+
+The season emoji describes the mean fan sentiment across the player’s assessed race weeks. TOTW and FOTW display the selected matchweek’s audited sentiment only, including when an independent rating for the season list is missing. Public ratings use emoji with accessible labels. Matchweek numbers, appearances, rank, evidence counts and actual football scorelines remain visible. The MW14 shortlist is archival research. Its linked post labels describe individual opinions only.
+
+The publication input is read-only and starts empty. A reviewed edition supplies stable player IDs, weekly evidence links, normalized inputs and approved XI slots. The production ledger, collection gates and Saturday scheduling remain subject to the release requirements below.
+
+## Original weekly homepage proposal
 
 Place the compact card at the top right beside the next fixture when both fit. Stack it directly below the fixture on phones and above club voting. Use the existing pitch-green accent and theme tokens. Label the card **Fans’ Choice — EPL Top 5**, show the Friday date as **Week ending**, and identify the pool as monitored EPL players. Rows show rank, player, club and a score out of 100. Each row opens a keyboard-accessible breakdown with the exact contributing fixtures, minutes, source, component scores, classified post and distinct author counts, slot coverage, collection dates and release ID. Give readers access to the method and previous editions.
 
