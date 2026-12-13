@@ -1,0 +1,533 @@
+{
+  "season": "2026/27",
+  "throughMatchweek": 15,
+  "checkedOn": "2026-12-13",
+  "fixtureSource": "https://www.fotmob.com/en-GB/leagues/47/matches/premier-league?season=2026-2027",
+  "players": [
+    {
+      "name": "Alexander Isak",
+      "club": "Liverpool",
+      "playerId": 690107,
+      "source": "https://www.fotmob.com/en-GB/players/690107/alexander-isak",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 64, "rating": 8.8, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 81, "rating": 7.7, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 79, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 8, "opponent": "Brighton & Hove Albion", "date": "2026-10-25", "minutes": 77, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-brighton-hove-albion/2xtwfj#5795492"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 90, "rating": 6.4, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 89, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 85, "rating": 7.7, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 90, "rating": 6.9, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 90, "rating": 6.4, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 64, "rating": 6.4, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Leeds United", "date": "2026-12-12", "minutes": 80, "rating": 6.3, "url": "https://www.fotmob.com/matches/leeds-united-vs-liverpool/2f6tdb#5795562"}
+      ]
+    },
+    {
+      "name": "Alexis Mac Allister",
+      "club": "Liverpool",
+      "playerId": 831489,
+      "source": "https://www.fotmob.com/en-GB/players/831489/alexis-mac-allister",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 27, "rating": 6.6, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 77, "rating": 6.9, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 84, "rating": 7.4, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 30, "rating": 6.9, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 6, "opponent": "Manchester City", "date": "2026-10-11", "minutes": 90, "rating": 6.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 8, "opponent": "Brighton & Hove Albion", "date": "2026-10-25", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/liverpool-vs-brighton-hove-albion/2xtwfj#5795492"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 90, "rating": 8.6, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 72, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 27, "rating": 6.8, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 64, "rating": 6.7, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"}
+      ]
+    },
+    {
+      "name": "Alisson Becker",
+      "club": "Liverpool",
+      "playerId": 319784,
+      "source": "https://www.fotmob.com/en-GB/players/319784/alisson-becker",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 90, "rating": 6.0, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 90, "rating": 5.8, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 90, "rating": 8.2, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 6, "opponent": "Manchester City", "date": "2026-10-11", "minutes": 90, "rating": 5.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 8, "opponent": "Brighton & Hove Albion", "date": "2026-10-25", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/liverpool-vs-brighton-hove-albion/2xtwfj#5795492"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 90, "rating": 5.9, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 90, "rating": 6.2, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Leeds United", "date": "2026-12-12", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/leeds-united-vs-liverpool/2f6tdb#5795562"}
+      ]
+    },
+    {
+      "name": "Antoine Semenyo",
+      "club": "Manchester City",
+      "playerId": 933576,
+      "source": "https://www.fotmob.com/en-GB/players/933576/antoine-semenyo",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 90, "rating": 6.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Sunderland", "date": "2026-09-20", "minutes": 90, "rating": 9.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-sunderland/2dbbjc#5795461"},
+        {"week": 6, "opponent": "Liverpool", "date": "2026-10-11", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Ipswich Town", "date": "2026-10-17", "minutes": 13, "rating": 5.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-ipswich-town/2sc4e3#5795481"},
+        {"week": 13, "opponent": "Leeds United", "date": "2026-12-02", "minutes": 28, "rating": 6.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-leeds-united/2d8203#5795542"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 66, "rating": 7.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"},
+        {"week": 15, "opponent": "Chelsea", "date": "2026-12-12", "minutes": 45, "rating": 6.4, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Bruno Fernandes",
+      "club": "Manchester United",
+      "playerId": 422685,
+      "source": "https://www.fotmob.com/en-GB/players/422685/bruno-fernandes",
+      "matches": [
+        {"week": 1, "opponent": "Hull City", "date": "2026-08-22", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/hull-city-vs-manchester-united/2yngir#5795364"},
+        {"week": 2, "opponent": "Ipswich Town", "date": "2026-08-30", "minutes": 90, "rating": 9.8, "url": "https://www.fotmob.com/matches/ipswich-town-vs-manchester-united/3d0uj5#5795432"},
+        {"week": 3, "opponent": "Everton", "date": "2026-09-06", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/everton-vs-manchester-united/2ynv4k#5795438"},
+        {"week": 4, "opponent": "Manchester City", "date": "2026-09-13", "minutes": 90, "rating": 6.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Fulham", "date": "2026-09-20", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/fulham-vs-manchester-united/3cqww9#5795459"},
+        {"week": 6, "opponent": "Tottenham Hotspur", "date": "2026-10-10", "minutes": 90, "rating": 6.9, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-manchester-united/2xqo0r#5795473"},
+        {"week": 7, "opponent": "Leeds United", "date": "2026-10-18", "minutes": 90, "rating": 6.9, "url": "https://www.fotmob.com/matches/leeds-united-vs-manchester-united/2wd539#5795480"},
+        {"week": 9, "opponent": "Chelsea", "date": "2026-10-31", "minutes": 90, "rating": 6.8, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Aston Villa", "date": "2026-11-08", "minutes": 90, "rating": 8.7, "url": "https://www.fotmob.com/matches/aston-villa-vs-manchester-united/3h9f6s#5795512"},
+        {"week": 11, "opponent": "Liverpool", "date": "2026-11-22", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Brentford", "date": "2026-11-28", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/brentford-vs-manchester-united/3dfzjk#5795532"},
+        {"week": 13, "opponent": "Newcastle United", "date": "2026-12-02", "minutes": 90, "rating": 6.6, "url": "https://www.fotmob.com/matches/manchester-united-vs-newcastle-united/3hddo2#5795543"},
+        {"week": 14, "opponent": "Coventry City", "date": "2026-12-05", "minutes": 90, "rating": 9.6, "url": "https://www.fotmob.com/matches/coventry-city-vs-manchester-united/2yo9qe#5795551"}
+      ]
+    },
+    {
+      "name": "Bryan Mbeumo",
+      "club": "Manchester United",
+      "playerId": 923312,
+      "source": "https://www.fotmob.com/en-GB/players/923312/bryan-mbeumo",
+      "matches": [
+        {"week": 1, "opponent": "Hull City", "date": "2026-08-22", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/hull-city-vs-manchester-united/2yngir#5795364"},
+        {"week": 2, "opponent": "Ipswich Town", "date": "2026-08-30", "minutes": 90, "rating": 8.6, "url": "https://www.fotmob.com/matches/ipswich-town-vs-manchester-united/3d0uj5#5795432"},
+        {"week": 3, "opponent": "Everton", "date": "2026-09-06", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/everton-vs-manchester-united/2ynv4k#5795438"},
+        {"week": 4, "opponent": "Manchester City", "date": "2026-09-13", "minutes": 90, "rating": 6.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Fulham", "date": "2026-09-20", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/fulham-vs-manchester-united/3cqww9#5795459"},
+        {"week": 6, "opponent": "Tottenham Hotspur", "date": "2026-10-10", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-manchester-united/2xqo0r#5795473"},
+        {"week": 7, "opponent": "Leeds United", "date": "2026-10-18", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/leeds-united-vs-manchester-united/2wd539#5795480"},
+        {"week": 8, "opponent": "AFC Bournemouth", "date": "2026-10-25", "minutes": 90, "rating": 6.4, "url": "https://www.fotmob.com/matches/afc-bournemouth-vs-manchester-united/2yrx85#5795493"},
+        {"week": 9, "opponent": "Chelsea", "date": "2026-10-31", "minutes": 90, "rating": 6.3, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Aston Villa", "date": "2026-11-08", "minutes": 83, "rating": 6.3, "url": "https://www.fotmob.com/matches/aston-villa-vs-manchester-united/3h9f6s#5795512"},
+        {"week": 11, "opponent": "Liverpool", "date": "2026-11-22", "minutes": 22, "rating": 6.0, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Brentford", "date": "2026-11-28", "minutes": 45, "rating": 7.3, "url": "https://www.fotmob.com/matches/brentford-vs-manchester-united/3dfzjk#5795532"},
+        {"week": 13, "opponent": "Newcastle United", "date": "2026-12-02", "minutes": 45, "rating": 7.0, "url": "https://www.fotmob.com/matches/manchester-united-vs-newcastle-united/3hddo2#5795543"},
+        {"week": 14, "opponent": "Coventry City", "date": "2026-12-05", "minutes": 76, "rating": 7.2, "url": "https://www.fotmob.com/matches/coventry-city-vs-manchester-united/2yo9qe#5795551"}
+      ]
+    },
+    {
+      "name": "Bukayo Saka",
+      "club": "Arsenal",
+      "playerId": 961995,
+      "source": "https://www.fotmob.com/en-GB/players/961995/bukayo-saka",
+      "matches": [
+        {"week": 1, "opponent": "Coventry City", "date": "2026-08-21", "minutes": 68, "rating": 8.4, "url": "https://www.fotmob.com/matches/coventry-city-vs-arsenal/2tttz6#5795363"},
+        {"week": 2, "opponent": "Aston Villa", "date": "2026-08-31", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/arsenal-vs-aston-villa/3c06vg#5795426"},
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 89, "rating": 7.3, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Sunderland", "date": "2026-09-12", "minutes": 90, "rating": 8.5, "url": "https://www.fotmob.com/matches/sunderland-vs-arsenal/2ro5o6#5795453"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 81, "rating": 7.0, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 90, "rating": 6.9, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"}
+      ]
+    },
+    {
+      "name": "Cole Palmer",
+      "club": "Chelsea",
+      "playerId": 1096353,
+      "source": "https://www.fotmob.com/en-GB/players/1096353/cole-palmer",
+      "matches": [
+        {"week": 1, "opponent": "Fulham", "date": "2026-08-24", "minutes": 83, "rating": 9.1, "url": "https://www.fotmob.com/matches/chelsea-vs-fulham/2s2omg#5795372"},
+        {"week": 2, "opponent": "Brighton & Hove Albion", "date": "2026-08-30", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/chelsea-vs-brighton-hove-albion/2vni1p#5795427"},
+        {"week": 3, "opponent": "Arsenal", "date": "2026-09-06", "minutes": 90, "rating": 6.6, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Hull City", "date": "2026-09-12", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/chelsea-vs-hull-city/2fa49a#5795447"},
+        {"week": 5, "opponent": "Brentford", "date": "2026-09-18", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/chelsea-vs-brentford/2spihp#5795456"},
+        {"week": 6, "opponent": "AFC Bournemouth", "date": "2026-10-10", "minutes": 88, "rating": 7.8, "url": "https://www.fotmob.com/matches/chelsea-vs-afc-bournemouth/2fe5n5#5795467"},
+        {"week": 7, "opponent": "Everton", "date": "2026-10-17", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/chelsea-vs-everton/2fahgy#5795478"},
+        {"week": 8, "opponent": "Tottenham Hotspur", "date": "2026-10-24", "minutes": 80, "rating": 5.7, "url": "https://www.fotmob.com/matches/chelsea-vs-tottenham-hotspur/2eggkj#5795487"},
+        {"week": 9, "opponent": "Manchester United", "date": "2026-10-31", "minutes": 89, "rating": 8.7, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Sunderland", "date": "2026-11-08", "minutes": 90, "rating": 6.6, "url": "https://www.fotmob.com/matches/chelsea-vs-sunderland/2dayh4#5795514"},
+        {"week": 11, "opponent": "Leeds United", "date": "2026-11-21", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/chelsea-vs-leeds-united/2d7oy4#5795518"},
+        {"week": 12, "opponent": "Nottingham Forest", "date": "2026-11-27", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/chelsea-vs-nottingham-forest/2vn3ne#5795533"},
+        {"week": 13, "opponent": "Crystal Palace", "date": "2026-12-02", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/chelsea-vs-crystal-palace/2rhvvj#5795538"},
+        {"week": 14, "opponent": "Liverpool", "date": "2026-12-05", "minutes": 83, "rating": 7.5, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Manchester City", "date": "2026-12-12", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "David Raya",
+      "club": "Arsenal",
+      "playerId": 562727,
+      "source": "https://www.fotmob.com/en-GB/players/562727/david-raya",
+      "matches": [
+        {"week": 1, "opponent": "Coventry City", "date": "2026-08-21", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/coventry-city-vs-arsenal/2tttz6#5795363"},
+        {"week": 2, "opponent": "Aston Villa", "date": "2026-08-31", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/arsenal-vs-aston-villa/3c06vg#5795426"},
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Sunderland", "date": "2026-09-12", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/sunderland-vs-arsenal/2ro5o6#5795453"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 90, "rating": 6.1, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"},
+        {"week": 8, "opponent": "Everton", "date": "2026-10-24", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/everton-vs-arsenal/2ttfpg#5795485"},
+        {"week": 9, "opponent": "Liverpool", "date": "2026-11-01", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Hull City", "date": "2026-11-07", "minutes": 90, "rating": 8.2, "url": "https://www.fotmob.com/matches/hull-city-vs-arsenal/2tt1fr#5795505"},
+        {"week": 11, "opponent": "Newcastle United", "date": "2026-11-21", "minutes": 70, "rating": 5.9, "url": "https://www.fotmob.com/matches/arsenal-vs-newcastle-united/3c42by#5795523"},
+        {"week": 12, "opponent": "Manchester City", "date": "2026-11-29", "minutes": 90, "rating": 6.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"},
+        {"week": 14, "opponent": "Tottenham Hotspur", "date": "2026-12-06", "minutes": 90, "rating": 6.8, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r#5795554"}
+      ]
+    },
+    {
+      "name": "Declan Rice",
+      "club": "Arsenal",
+      "playerId": 654096,
+      "source": "https://www.fotmob.com/en-GB/players/654096/declan-rice",
+      "matches": [
+        {"week": 1, "opponent": "Coventry City", "date": "2026-08-21", "minutes": 68, "rating": 7.2, "url": "https://www.fotmob.com/matches/coventry-city-vs-arsenal/2tttz6#5795363"},
+        {"week": 2, "opponent": "Aston Villa", "date": "2026-08-31", "minutes": 85, "rating": 7.7, "url": "https://www.fotmob.com/matches/arsenal-vs-aston-villa/3c06vg#5795426"},
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Sunderland", "date": "2026-09-12", "minutes": 81, "rating": 8.3, "url": "https://www.fotmob.com/matches/sunderland-vs-arsenal/2ro5o6#5795453"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 90, "rating": 8.3, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"},
+        {"week": 8, "opponent": "Everton", "date": "2026-10-24", "minutes": 80, "rating": 7.9, "url": "https://www.fotmob.com/matches/everton-vs-arsenal/2ttfpg#5795485"},
+        {"week": 9, "opponent": "Liverpool", "date": "2026-11-01", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Hull City", "date": "2026-11-07", "minutes": 63, "rating": 7.5, "url": "https://www.fotmob.com/matches/hull-city-vs-arsenal/2tt1fr#5795505"},
+        {"week": 11, "opponent": "Newcastle United", "date": "2026-11-21", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/arsenal-vs-newcastle-united/3c42by#5795523"},
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 29, "rating": 6.3, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"},
+        {"week": 14, "opponent": "Tottenham Hotspur", "date": "2026-12-06", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r#5795554"}
+      ]
+    },
+    {
+      "name": "Dominik Szoboszlai",
+      "club": "Liverpool",
+      "playerId": 846005,
+      "source": "https://www.fotmob.com/en-GB/players/846005/dominik-szoboszlai",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 90, "rating": 6.8, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 81, "rating": 6.8, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 32, "rating": 6.6, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 32, "rating": 6.5, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 69, "rating": 8.6, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 89, "rating": 6.4, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Leeds United", "date": "2026-12-12", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/leeds-united-vs-liverpool/2f6tdb#5795562"}
+      ]
+    },
+    {
+      "name": "Erling Haaland",
+      "club": "Manchester City",
+      "playerId": 737066,
+      "source": "https://www.fotmob.com/en-GB/players/737066/erling-haaland",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Sunderland", "date": "2026-09-20", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-sunderland/2dbbjc#5795461"},
+        {"week": 6, "opponent": "Liverpool", "date": "2026-10-11", "minutes": 80, "rating": 7.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Ipswich Town", "date": "2026-10-17", "minutes": 90, "rating": 9.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-ipswich-town/2sc4e3#5795481"},
+        {"week": 8, "opponent": "Aston Villa", "date": "2026-10-24", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-aston-villa/2w74gq#5795486"},
+        {"week": 9, "opponent": "Brighton & Hove Albion", "date": "2026-10-31", "minutes": 90, "rating": 6.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-brighton-hove-albion/2vnwg2#5795502"},
+        {"week": 10, "opponent": "Nottingham Forest", "date": "2026-11-07", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "Fulham", "date": "2026-11-21", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-fulham/2s32rr#5795522"},
+        {"week": 12, "opponent": "Arsenal", "date": "2026-11-29", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Leeds United", "date": "2026-12-02", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-leeds-united/2d8203#5795542"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"},
+        {"week": 15, "opponent": "Chelsea", "date": "2026-12-12", "minutes": 90, "rating": 8.2, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Estêvão",
+      "club": "Chelsea",
+      "playerId": 1580774,
+      "source": "https://www.fotmob.com/en-GB/players/1580774/estevao",
+      "matches": [
+        {"week": 8, "opponent": "Tottenham Hotspur", "date": "2026-10-24", "minutes": 18, "rating": 6.0, "url": "https://www.fotmob.com/matches/chelsea-vs-tottenham-hotspur/2eggkj#5795487"},
+        {"week": 9, "opponent": "Manchester United", "date": "2026-10-31", "minutes": 87, "rating": 8.1, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Sunderland", "date": "2026-11-08", "minutes": 45, "rating": 6.8, "url": "https://www.fotmob.com/matches/chelsea-vs-sunderland/2dayh4#5795514"},
+        {"week": 11, "opponent": "Leeds United", "date": "2026-11-21", "minutes": 64, "rating": 6.8, "url": "https://www.fotmob.com/matches/chelsea-vs-leeds-united/2d7oy4#5795518"},
+        {"week": 13, "opponent": "Crystal Palace", "date": "2026-12-02", "minutes": 28, "rating": 8.1, "url": "https://www.fotmob.com/matches/chelsea-vs-crystal-palace/2rhvvj#5795538"},
+        {"week": 15, "opponent": "Manchester City", "date": "2026-12-12", "minutes": 14, "rating": 6.1, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Florian Wirtz",
+      "club": "Liverpool",
+      "playerId": 1152455,
+      "source": "https://www.fotmob.com/en-GB/players/1152455/florian-wirtz",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 63, "rating": 7.1, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 89, "rating": 7.3, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 71, "rating": 7.5, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 6, "opponent": "Manchester City", "date": "2026-10-11", "minutes": 66, "rating": 6.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 90, "rating": 8.7, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 8, "opponent": "Brighton & Hove Albion", "date": "2026-10-25", "minutes": 65, "rating": 7.1, "url": "https://www.fotmob.com/matches/liverpool-vs-brighton-hove-albion/2xtwfj#5795492"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 81, "rating": 6.2, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 90, "rating": 8.8, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 90, "rating": 9.4, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 89, "rating": 8.5, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 83, "rating": 6.7, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Leeds United", "date": "2026-12-12", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/leeds-united-vs-liverpool/2f6tdb#5795562"}
+      ]
+    },
+    {
+      "name": "Gabriel Magalhães",
+      "club": "Arsenal",
+      "playerId": 795179,
+      "source": "https://www.fotmob.com/en-GB/players/795179/gabriel-magalhaes",
+      "matches": [
+        {"week": 1, "opponent": "Coventry City", "date": "2026-08-21", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/coventry-city-vs-arsenal/2tttz6#5795363"},
+        {"week": 2, "opponent": "Aston Villa", "date": "2026-08-31", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/arsenal-vs-aston-villa/3c06vg#5795426"},
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Sunderland", "date": "2026-09-12", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/sunderland-vs-arsenal/2ro5o6#5795453"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 90, "rating": 6.2, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"},
+        {"week": 8, "opponent": "Everton", "date": "2026-10-24", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/everton-vs-arsenal/2ttfpg#5795485"},
+        {"week": 9, "opponent": "Liverpool", "date": "2026-11-01", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Hull City", "date": "2026-11-07", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/hull-city-vs-arsenal/2tt1fr#5795505"},
+        {"week": 11, "opponent": "Newcastle United", "date": "2026-11-21", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/arsenal-vs-newcastle-united/3c42by#5795523"},
+        {"week": 12, "opponent": "Manchester City", "date": "2026-11-29", "minutes": 90, "rating": 6.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"},
+        {"week": 14, "opponent": "Tottenham Hotspur", "date": "2026-12-06", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r#5795554"}
+      ]
+    },
+    {
+      "name": "Gianluigi Donnarumma",
+      "club": "Manchester City",
+      "playerId": 618878,
+      "source": "https://www.fotmob.com/en-GB/players/618878/gianluigi-donnarumma",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 90, "rating": 6.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 90, "rating": 8.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Sunderland", "date": "2026-09-20", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-sunderland/2dbbjc#5795461"},
+        {"week": 6, "opponent": "Liverpool", "date": "2026-10-11", "minutes": 90, "rating": 8.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Ipswich Town", "date": "2026-10-17", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-ipswich-town/2sc4e3#5795481"},
+        {"week": 8, "opponent": "Aston Villa", "date": "2026-10-24", "minutes": 90, "rating": 4.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-aston-villa/2w74gq#5795486"},
+        {"week": 9, "opponent": "Brighton & Hove Albion", "date": "2026-10-31", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-brighton-hove-albion/2vnwg2#5795502"},
+        {"week": 10, "opponent": "Nottingham Forest", "date": "2026-11-07", "minutes": 90, "rating": 5.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "Fulham", "date": "2026-11-21", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-fulham/2s32rr#5795522"},
+        {"week": 12, "opponent": "Arsenal", "date": "2026-11-29", "minutes": 90, "rating": 5.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Leeds United", "date": "2026-12-02", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-leeds-united/2d8203#5795542"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"},
+        {"week": 15, "opponent": "Chelsea", "date": "2026-12-12", "minutes": 90, "rating": 5.4, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Martin Ødegaard",
+      "club": "Arsenal",
+      "playerId": 534670,
+      "source": "https://www.fotmob.com/en-GB/players/534670/martin-odegaard",
+      "matches": [
+        {"week": 1, "opponent": "Coventry City", "date": "2026-08-21", "minutes": 76, "rating": 8.6, "url": "https://www.fotmob.com/matches/coventry-city-vs-arsenal/2tttz6#5795363"},
+        {"week": 2, "opponent": "Aston Villa", "date": "2026-08-31", "minutes": 71, "rating": 7.0, "url": "https://www.fotmob.com/matches/arsenal-vs-aston-villa/3c06vg#5795426"},
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 77, "rating": 8.4, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 4, "opponent": "Sunderland", "date": "2026-09-12", "minutes": 85, "rating": 8.0, "url": "https://www.fotmob.com/matches/sunderland-vs-arsenal/2ro5o6#5795453"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 73, "rating": 6.0, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 89, "rating": 7.3, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"},
+        {"week": 8, "opponent": "Everton", "date": "2026-10-24", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/everton-vs-arsenal/2ttfpg#5795485"},
+        {"week": 9, "opponent": "Liverpool", "date": "2026-11-01", "minutes": 88, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Hull City", "date": "2026-11-07", "minutes": 90, "rating": 8.5, "url": "https://www.fotmob.com/matches/hull-city-vs-arsenal/2tt1fr#5795505"},
+        {"week": 11, "opponent": "Newcastle United", "date": "2026-11-21", "minutes": 89, "rating": 6.9, "url": "https://www.fotmob.com/matches/arsenal-vs-newcastle-united/3c42by#5795523"},
+        {"week": 12, "opponent": "Manchester City", "date": "2026-11-29", "minutes": 58, "rating": 7.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"},
+        {"week": 14, "opponent": "Tottenham Hotspur", "date": "2026-12-06", "minutes": 62, "rating": 6.5, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r#5795554"}
+      ]
+    },
+    {
+      "name": "Matheus Cunha",
+      "club": "Manchester United",
+      "playerId": 863098,
+      "source": "https://www.fotmob.com/en-GB/players/863098/matheus-cunha",
+      "matches": [
+        {"week": 1, "opponent": "Hull City", "date": "2026-08-22", "minutes": 80, "rating": 6.5, "url": "https://www.fotmob.com/matches/hull-city-vs-manchester-united/2yngir#5795364"},
+        {"week": 2, "opponent": "Ipswich Town", "date": "2026-08-30", "minutes": 80, "rating": 8.1, "url": "https://www.fotmob.com/matches/ipswich-town-vs-manchester-united/3d0uj5#5795432"},
+        {"week": 3, "opponent": "Everton", "date": "2026-09-06", "minutes": 70, "rating": 6.3, "url": "https://www.fotmob.com/matches/everton-vs-manchester-united/2ynv4k#5795438"},
+        {"week": 4, "opponent": "Manchester City", "date": "2026-09-13", "minutes": 90, "rating": 6.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Fulham", "date": "2026-09-20", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/fulham-vs-manchester-united/3cqww9#5795459"},
+        {"week": 6, "opponent": "Tottenham Hotspur", "date": "2026-10-10", "minutes": 89, "rating": 7.9, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-manchester-united/2xqo0r#5795473"},
+        {"week": 8, "opponent": "AFC Bournemouth", "date": "2026-10-25", "minutes": 45, "rating": 6.3, "url": "https://www.fotmob.com/matches/afc-bournemouth-vs-manchester-united/2yrx85#5795493"},
+        {"week": 9, "opponent": "Chelsea", "date": "2026-10-31", "minutes": 66, "rating": 6.7, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Aston Villa", "date": "2026-11-08", "minutes": 90, "rating": 8.2, "url": "https://www.fotmob.com/matches/aston-villa-vs-manchester-united/3h9f6s#5795512"},
+        {"week": 11, "opponent": "Liverpool", "date": "2026-11-22", "minutes": 45, "rating": 6.0, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Brentford", "date": "2026-11-28", "minutes": 27, "rating": 6.8, "url": "https://www.fotmob.com/matches/brentford-vs-manchester-united/3dfzjk#5795532"},
+        {"week": 13, "opponent": "Newcastle United", "date": "2026-12-02", "minutes": 29, "rating": 5.3, "url": "https://www.fotmob.com/matches/manchester-united-vs-newcastle-united/3hddo2#5795543"},
+        {"week": 14, "opponent": "Coventry City", "date": "2026-12-05", "minutes": 69, "rating": 8.8, "url": "https://www.fotmob.com/matches/coventry-city-vs-manchester-united/2yo9qe#5795551"}
+      ]
+    },
+    {
+      "name": "Moisés Caicedo",
+      "club": "Chelsea",
+      "playerId": 1137668,
+      "source": "https://www.fotmob.com/en-GB/players/1137668/moises-caicedo",
+      "matches": [
+        {"week": 2, "opponent": "Brighton & Hove Albion", "date": "2026-08-30", "minutes": 14, "rating": 6.0, "url": "https://www.fotmob.com/matches/chelsea-vs-brighton-hove-albion/2vni1p#5795427"},
+        {"week": 6, "opponent": "AFC Bournemouth", "date": "2026-10-10", "minutes": 72, "rating": 7.4, "url": "https://www.fotmob.com/matches/chelsea-vs-afc-bournemouth/2fe5n5#5795467"},
+        {"week": 7, "opponent": "Everton", "date": "2026-10-17", "minutes": 89, "rating": 7.7, "url": "https://www.fotmob.com/matches/chelsea-vs-everton/2fahgy#5795478"},
+        {"week": 8, "opponent": "Tottenham Hotspur", "date": "2026-10-24", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/chelsea-vs-tottenham-hotspur/2eggkj#5795487"},
+        {"week": 9, "opponent": "Manchester United", "date": "2026-10-31", "minutes": 87, "rating": 7.2, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-united/2w9xj5#5795498"},
+        {"week": 10, "opponent": "Sunderland", "date": "2026-11-08", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/chelsea-vs-sunderland/2dayh4#5795514"},
+        {"week": 11, "opponent": "Leeds United", "date": "2026-11-21", "minutes": 22, "rating": 6.6, "url": "https://www.fotmob.com/matches/chelsea-vs-leeds-united/2d7oy4#5795518"},
+        {"week": 12, "opponent": "Nottingham Forest", "date": "2026-11-27", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/chelsea-vs-nottingham-forest/2vn3ne#5795533"},
+        {"week": 13, "opponent": "Crystal Palace", "date": "2026-12-02", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/chelsea-vs-crystal-palace/2rhvvj#5795538"},
+        {"week": 14, "opponent": "Liverpool", "date": "2026-12-05", "minutes": 90, "rating": 9.2, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"},
+        {"week": 15, "opponent": "Manchester City", "date": "2026-12-12", "minutes": 76, "rating": 7.5, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Morgan Gibbs-White",
+      "club": "Nottingham Forest",
+      "playerId": 789502,
+      "source": "https://www.fotmob.com/en-GB/players/789502/morgan-gibbs-white",
+      "matches": [
+        {"week": 1, "opponent": "Leeds United", "date": "2026-08-22", "minutes": 90, "rating": 6.3, "url": "https://www.fotmob.com/matches/leeds-united-vs-nottingham-forest/2vqauu#5795367"},
+        {"week": 2, "opponent": "Liverpool", "date": "2026-08-29", "minutes": 90, "rating": 8.4, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Tottenham Hotspur", "date": "2026-09-05", "minutes": 90, "rating": 6.6, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-nottingham-forest/2x3odl#5795444"},
+        {"week": 4, "opponent": "Aston Villa", "date": "2026-09-12", "minutes": 90, "rating": 8.3, "url": "https://www.fotmob.com/matches/nottingham-forest-vs-aston-villa/3gke9k#5795446"},
+        {"week": 5, "opponent": "Coventry City", "date": "2026-09-19", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/coventry-city-vs-nottingham-forest/2y16ft#5795463"},
+        {"week": 6, "opponent": "Crystal Palace", "date": "2026-10-11", "minutes": 90, "rating": 6.8, "url": "https://www.fotmob.com/matches/crystal-palace-vs-nottingham-forest/3bfk5h#5795469"},
+        {"week": 8, "opponent": "Ipswich Town", "date": "2026-10-23", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/ipswich-town-vs-nottingham-forest/3cc90b#5795491"},
+        {"week": 9, "opponent": "Brentford", "date": "2026-10-31", "minutes": 90, "rating": 6.2, "url": "https://www.fotmob.com/matches/brentford-vs-nottingham-forest/3crchb#5795497"},
+        {"week": 10, "opponent": "Manchester City", "date": "2026-11-07", "minutes": 90, "rating": 8.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "AFC Bournemouth", "date": "2026-11-21", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/afc-bournemouth-vs-nottingham-forest/2y4tjb#5795515"},
+        {"week": 12, "opponent": "Chelsea", "date": "2026-11-27", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/chelsea-vs-nottingham-forest/2vn3ne#5795533"},
+        {"week": 13, "opponent": "Hull City", "date": "2026-12-02", "minutes": 90, "rating": 8.1, "url": "https://www.fotmob.com/matches/hull-city-vs-nottingham-forest/2y0dbc#5795540"},
+        {"week": 14, "opponent": "Brighton & Hove Albion", "date": "2026-12-05", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/nottingham-forest-vs-brighton-hove-albion/3fzdi8#5795553"}
+      ]
+    },
+    {
+      "name": "Phil Foden",
+      "club": "Manchester City",
+      "playerId": 815006,
+      "source": "https://www.fotmob.com/en-GB/players/815006/phil-foden",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 82, "rating": 7.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 90, "rating": 8.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 24, "rating": 6.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 23, "rating": 4.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 7, "opponent": "Ipswich Town", "date": "2026-10-17", "minutes": 77, "rating": 8.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-ipswich-town/2sc4e3#5795481"},
+        {"week": 8, "opponent": "Aston Villa", "date": "2026-10-24", "minutes": 45, "rating": 6.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-aston-villa/2w74gq#5795486"},
+        {"week": 9, "opponent": "Brighton & Hove Albion", "date": "2026-10-31", "minutes": 11, "rating": 6.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-brighton-hove-albion/2vnwg2#5795502"},
+        {"week": 10, "opponent": "Nottingham Forest", "date": "2026-11-07", "minutes": 12, "rating": 6.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "Fulham", "date": "2026-11-21", "minutes": 70, "rating": 7.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-fulham/2s32rr#5795522"},
+        {"week": 12, "opponent": "Arsenal", "date": "2026-11-29", "minutes": 23, "rating": 6.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 35, "rating": 6.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"}
+      ]
+    },
+    {
+      "name": "Rayan Cherki",
+      "club": "Manchester City",
+      "playerId": 1104053,
+      "source": "https://www.fotmob.com/en-GB/players/1104053/rayan-cherki",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 27, "rating": 8.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 82, "rating": 9.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 66, "rating": 7.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 45, "rating": 6.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Sunderland", "date": "2026-09-20", "minutes": 85, "rating": 8.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-sunderland/2dbbjc#5795461"},
+        {"week": 6, "opponent": "Liverpool", "date": "2026-10-11", "minutes": 90, "rating": 8.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 8, "opponent": "Aston Villa", "date": "2026-10-24", "minutes": 45, "rating": 6.6, "url": "https://www.fotmob.com/matches/manchester-city-vs-aston-villa/2w74gq#5795486"},
+        {"week": 9, "opponent": "Brighton & Hove Albion", "date": "2026-10-31", "minutes": 35, "rating": 6.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-brighton-hove-albion/2vnwg2#5795502"},
+        {"week": 10, "opponent": "Nottingham Forest", "date": "2026-11-07", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "Fulham", "date": "2026-11-21", "minutes": 20, "rating": 6.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-fulham/2s32rr#5795522"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 13, "rating": 6.4, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"}
+      ]
+    },
+    {
+      "name": "Rúben Dias",
+      "club": "Manchester City",
+      "playerId": 614006,
+      "source": "https://www.fotmob.com/en-GB/players/614006/ruben-dias",
+      "matches": [
+        {"week": 1, "opponent": "AFC Bournemouth", "date": "2026-08-23", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-afc-bournemouth/2feiv3#5795370"},
+        {"week": 2, "opponent": "Crystal Palace", "date": "2026-08-28", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-crystal-palace/2ri9zd#5795429"},
+        {"week": 3, "opponent": "Coventry City", "date": "2026-09-05", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/manchester-city-vs-coventry-city/2fb7wc#5795442"},
+        {"week": 4, "opponent": "Manchester United", "date": "2026-09-13", "minutes": 90, "rating": 7.0, "url": "https://www.fotmob.com/matches/manchester-city-vs-manchester-united/2wabz2#5795452"},
+        {"week": 5, "opponent": "Sunderland", "date": "2026-09-20", "minutes": 90, "rating": 5.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-sunderland/2dbbjc#5795461"},
+        {"week": 6, "opponent": "Liverpool", "date": "2026-10-11", "minutes": 90, "rating": 7.2, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Ipswich Town", "date": "2026-10-17", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-ipswich-town/2sc4e3#5795481"},
+        {"week": 8, "opponent": "Aston Villa", "date": "2026-10-24", "minutes": 90, "rating": 6.1, "url": "https://www.fotmob.com/matches/manchester-city-vs-aston-villa/2w74gq#5795486"},
+        {"week": 9, "opponent": "Brighton & Hove Albion", "date": "2026-10-31", "minutes": 90, "rating": 6.7, "url": "https://www.fotmob.com/matches/manchester-city-vs-brighton-hove-albion/2vnwg2#5795502"},
+        {"week": 10, "opponent": "Nottingham Forest", "date": "2026-11-07", "minutes": 90, "rating": 5.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-nottingham-forest/2vni1q#5795513"},
+        {"week": 11, "opponent": "Fulham", "date": "2026-11-21", "minutes": 90, "rating": 6.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-fulham/2s32rr#5795522"},
+        {"week": 14, "opponent": "Brentford", "date": "2026-12-05", "minutes": 90, "rating": 7.3, "url": "https://www.fotmob.com/matches/manchester-city-vs-brentford/2spwom#5795547"},
+        {"week": 15, "opponent": "Chelsea", "date": "2026-12-12", "minutes": 90, "rating": 6.5, "url": "https://www.fotmob.com/matches/chelsea-vs-manchester-city/2d55kw#5795563"}
+      ]
+    },
+    {
+      "name": "Viktor Gyökeres",
+      "club": "Arsenal",
+      "playerId": 664500,
+      "source": "https://www.fotmob.com/en-GB/players/664500/viktor-gyokeres",
+      "matches": [
+        {"week": 3, "opponent": "Chelsea", "date": "2026-09-06", "minutes": 12, "rating": 6.0, "url": "https://www.fotmob.com/matches/chelsea-vs-arsenal/2rhhrp#5795435"},
+        {"week": 5, "opponent": "Brighton & Hove Albion", "date": "2026-09-19", "minutes": 17, "rating": 6.1, "url": "https://www.fotmob.com/matches/arsenal-vs-brighton-hove-albion/3bfk5g#5795457"},
+        {"week": 6, "opponent": "Leeds United", "date": "2026-10-10", "minutes": 27, "rating": 6.5, "url": "https://www.fotmob.com/matches/leeds-united-vs-arsenal/2rkmmx#5795465"},
+        {"week": 7, "opponent": "Nottingham Forest", "date": "2026-10-18", "minutes": 24, "rating": 6.0, "url": "https://www.fotmob.com/matches/arsenal-vs-nottingham-forest/3bf4p3#5795483"},
+        {"week": 8, "opponent": "Everton", "date": "2026-10-24", "minutes": 68, "rating": 7.5, "url": "https://www.fotmob.com/matches/everton-vs-arsenal/2ttfpg#5795485"},
+        {"week": 10, "opponent": "Hull City", "date": "2026-11-07", "minutes": 27, "rating": 6.0, "url": "https://www.fotmob.com/matches/hull-city-vs-arsenal/2tt1fr#5795505"},
+        {"week": 12, "opponent": "Manchester City", "date": "2026-11-29", "minutes": 32, "rating": 6.8, "url": "https://www.fotmob.com/matches/manchester-city-vs-arsenal/2rhvvi#5795525"},
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 85, "rating": 7.4, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"},
+        {"week": 14, "opponent": "Tottenham Hotspur", "date": "2026-12-06", "minutes": 29, "rating": 6.2, "url": "https://www.fotmob.com/matches/tottenham-hotspur-vs-arsenal/2sx06r#5795554"}
+      ]
+    },
+    {
+      "name": "Virgil van Dijk",
+      "club": "Liverpool",
+      "playerId": 209405,
+      "source": "https://www.fotmob.com/en-GB/players/209405/virgil-van-dijk",
+      "matches": [
+        {"week": 1, "opponent": "Newcastle United", "date": "2026-08-23", "minutes": 90, "rating": 7.1, "url": "https://www.fotmob.com/matches/liverpool-vs-newcastle-united/2ygyxm#5795371"},
+        {"week": 2, "opponent": "Nottingham Forest", "date": "2026-08-29", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/liverpool-vs-nottingham-forest/2xthvt#5795431"},
+        {"week": 3, "opponent": "Ipswich Town", "date": "2026-09-04", "minutes": 90, "rating": 7.8, "url": "https://www.fotmob.com/matches/liverpool-vs-ipswich-town/2ugv0q#5795441"},
+        {"week": 4, "opponent": "Fulham", "date": "2026-09-12", "minutes": 90, "rating": 7.4, "url": "https://www.fotmob.com/matches/liverpool-vs-fulham/2u7pyg#5795451"},
+        {"week": 5, "opponent": "AFC Bournemouth", "date": "2026-09-20", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/liverpool-vs-afc-bournemouth/2he69q#5795455"},
+        {"week": 6, "opponent": "Manchester City", "date": "2026-10-11", "minutes": 90, "rating": 5.9, "url": "https://www.fotmob.com/matches/manchester-city-vs-liverpool/2f48yd#5795472"},
+        {"week": 7, "opponent": "Brentford", "date": "2026-10-17", "minutes": 90, "rating": 8.0, "url": "https://www.fotmob.com/matches/liverpool-vs-brentford/2uusjv#5795476"},
+        {"week": 8, "opponent": "Brighton & Hove Albion", "date": "2026-10-25", "minutes": 90, "rating": 7.7, "url": "https://www.fotmob.com/matches/liverpool-vs-brighton-hove-albion/2xtwfj#5795492"},
+        {"week": 9, "opponent": "Arsenal", "date": "2026-11-01", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-arsenal/2tmaz7#5795501"},
+        {"week": 10, "opponent": "Crystal Palace", "date": "2026-11-08", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-crystal-palace/2tmp8g#5795507"},
+        {"week": 11, "opponent": "Manchester United", "date": "2026-11-22", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/liverpool-vs-manchester-united/2ygkcb#5795521"},
+        {"week": 12, "opponent": "Everton", "date": "2026-11-29", "minutes": 90, "rating": 7.6, "url": "https://www.fotmob.com/matches/liverpool-vs-everton/2hagld#5795528"},
+        {"week": 13, "opponent": "Sunderland", "date": "2026-12-02", "minutes": 90, "rating": 7.9, "url": "https://www.fotmob.com/matches/sunderland-vs-liverpool/2fa48t#5795541"},
+        {"week": 14, "opponent": "Chelsea", "date": "2026-12-05", "minutes": 90, "rating": 5.9, "url": "https://www.fotmob.com/matches/chelsea-vs-liverpool/2f3vr7#5795548"}
+      ]
+    },
+    {
+      "name": "William Saliba",
+      "club": "Arsenal",
+      "playerId": 955406,
+      "source": "https://www.fotmob.com/en-GB/players/955406/william-saliba",
+      "matches": [
+        {"week": 13, "opponent": "Brentford", "date": "2026-12-02", "minutes": 90, "rating": 7.5, "url": "https://www.fotmob.com/matches/arsenal-vs-brentford/389pak#5795537"}
+      ]
+    }
+  ]
+}

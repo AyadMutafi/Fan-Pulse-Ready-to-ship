@@ -452,42 +452,42 @@ export default function Matchday() {
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
           <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">Fans’ Choice · EPL Top 5</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Season standings accumulate each assessed matchweek. Emojis show how fans felt across those weeks.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Season standings from Matchweek 1. Each assessed week contributes 70% fan sentiment and 30% independent match rating.</p>
           {leaders.length ? (
-            <>
-              <p className="mt-3 text-xs">Through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}</p>
-              <ul className="my-3 divide-y">
-                {leaders.map(({ rank, player, weeks, fanSentiment }) => {
-                  const mood = playerMood(fanSentiment)
-                  return (
-                    <li key={player.playerId} className="flex items-center gap-2 py-2">
-                      <span>#{rank}</span>
-                      <div className="flex-1"><a className="font-semibold underline" href={player.evidenceUrl}>{player.name}</a>
-                        <p className="text-xs">{player.clubCode} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
-                      </div>
-                      {mood && <span title={mood.label}><span aria-hidden="true">{mood.emoji}</span><span className="sr-only">{mood.label}</span></span>}
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          ) : <p className="my-3 font-semibold">Awaiting enough fan reactions</p>}
+            <table className="my-3 w-full text-left text-sm">
+              <caption className="pb-2 text-left text-xs">Through assessed Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}</caption>
+              <thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">Weeks</th><th scope="col">Mood</th></tr></thead>
+              <tbody>{leaders.map(({ rank, player, weeks, fanSentiment }) => {
+                const mood = playerMood(fanSentiment)
+                return (
+                  <tr key={player.playerId} className="border-t">
+                    <td>{rank}</td><th scope="row" className="py-2"><a className="underline" href={player.evidenceUrl}>{player.name}</a><span className="block text-xs font-normal">{player.clubCode}</span></th>
+                    <td>{weeks}</td><td>{mood && <span title={mood.label}><span aria-hidden="true">{mood.emoji}</span><span className="sr-only">{mood.label}</span></span>}</td>
+                  </tr>
+                )
+              })}</tbody>
+            </table>
+          ) : (
+            <div className="my-3">
+              <p className="font-semibold">Awaiting enough fan reactions</p>
+              <p className="mt-1 text-xs text-muted-foreground">No player-week has qualified for a season position yet.</p>
+              <table className="mt-3 w-full text-left text-sm">
+                <caption className="pb-2 text-left font-semibold">Players with linked reactions · unranked</caption>
+                <thead className="text-xs"><tr><th scope="col">Player</th><th scope="col" className="text-right">Linked reactions</th></tr></thead>
+                <tbody>{[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
+                  <tr key={player.slug} className="border-t"><th scope="row" className="py-2 font-medium"><Link href={`/epl/watchlist/mw14#${player.slug}`} className="underline">{player.name}</Link></th>
+                    <td className="text-right tabular-nums">{player.fixtures.reduce((count, fixture) => count + fixture.reactions.length, 0)}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
           <details className="border-t py-2 text-sm">
             <summary className="cursor-pointer font-semibold">How to read the ratings</summary>
             <p className="my-2">Weekly standings combine fan sentiment (70%) with independent match ratings (30%). Weeks without an assessment add no points. Equal season totals share rank.</p>
             <ul>{playerMoods.map(mood => <li key={mood.label}><span aria-hidden="true">{mood.emoji}</span> {mood.label}</li>)}</ul>
           </details>
-          {!leaders.length && (
-            <details className="border-t py-2 text-sm">
-              <summary className="cursor-pointer font-semibold">Matchweek 14 research shortlist</summary>
-              <p className="mt-2 text-xs text-muted-foreground">Pilot candidates in alphabetical order</p>
-              <ul>{[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
-                <li key={player.slug}><Link className="inline-flex min-h-10 items-center underline" href={`/epl/watchlist/mw14#${player.slug}`}>{player.name}</Link></li>
-              ))}</ul>
-            </details>
-          )}
-          <Link href="/epl/watchlist/mw14" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
-            Explore the Matchweek 14 pilot evidence <ArrowUpRight aria-hidden="true" className="size-4" />
+          <Link href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
+            See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
           </Link>
         </aside>
       </div>
