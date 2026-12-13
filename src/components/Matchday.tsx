@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { fanMood } from '@/lib/fan-mood'
@@ -13,6 +13,10 @@ import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
+import { FansVsPerformance } from './FansVsPerformance'
+import { LeagueStandings } from './LeagueStandings'
+import { MatchdaySponsor } from './MatchdaySponsor'
+import type { LeagueTable } from '@/lib/epl-table'
 
 async function read(url: string, signal: AbortSignal) {
   const response = await fetch(url, {
@@ -45,14 +49,7 @@ const compactNames: Record<string, string> = {
   NFO: 'Nottm Forest',
 }
 
-function ClubBallot() {
-  const [expanded, setExpanded] = useState(false)
-  const opener = useRef<HTMLButtonElement>(null)
-  const [selected, select] = useState<EPLClubInfo>()
-  const [open, setOpen] = useState(false)
-  const [confirmed, confirm] = useState<{ club: EPLClubInfo; score: number }>()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+function useClubBallot() {
   const { data: session } = useQuery({
     queryKey: ['vote-session'],
     staleTime: Infinity,
@@ -84,6 +81,18 @@ function ClubBallot() {
     },
   })
 
+  return { session, ballot }
+}
+
+function ClubBallot() {
+  const [expanded, setExpanded] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const [selected, select] = useState<EPLClubInfo>()
+  const [open, setOpen] = useState(false)
+  const [confirmed, confirm] = useState<{ club: EPLClubInfo; score: number }>()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const { session, ballot } = useClubBallot()
   async function submit(club: EPLClubInfo, score: number) {
     if (!session || saving) return
     setSaving(true)
@@ -387,60 +396,77 @@ function Fixtures() {
 }
 
 function Results() {
+  const { ballot } = useClubBallot()
   const results = useQuery({
     queryKey: ['results'],
     queryFn: async ({ signal }) => {
       const data = await read('/api/recent-matches?limit=10', signal)
       if (!Array.isArray(data.matches)) throw new Error('Missing results')
-      return completed(data.matches, Date.now())
+      return { matches: completed(data.matches, Date.now()), standings: data.standings as LeagueTable }
     },
     refetchInterval: 300000,
   })
   return (
-    <section>
-      <h2 className="text-xl font-bold tracking-tight mb-3">Premier League results</h2>
-      {results.data?.[0]?.savedOnly && (
-        <p className="mb-3 text-sm text-muted-foreground">Showing saved results while the latest scores are unavailable.</p>
+    <>
+      <section>
+        <h2 className="text-xl font-bold tracking-tight mb-3">Premier League results</h2>
+        {results.data?.matches[0]?.savedOnly && (
+          <p className="mb-3 text-sm text-muted-foreground">Showing saved results while the latest scores are unavailable.</p>
+        )}
+        {results.isError ? (
+          <Retry label="Results" retry={() => results.refetch()} />
+        ) : !results.data?.matches.length ? (
+          <p className="text-slate-600 dark:text-slate-300 text-sm">
+            {results.isPending ? 'Checking results…' : 'Awaiting match results'}
+          </p>
+        ) : (
+          <div className="grid gap-3 items-start sm:[&:has(>article:nth-child(2))]:grid-cols-2 lg:[&:has(>article:nth-child(3))]:grid-cols-3">
+            {results.data.matches.map((m, index) => (
+              <Fragment key={m.id}>
+                <article className="bg-card rounded-2xl border p-4">
+                  <time dateTime={m.matchDate} className="text-xs text-slate-600 dark:text-slate-300">
+                    {date(m.matchDate)}
+                  </time>
+                  {m.provisional && <span className="ml-2 text-xs font-medium">Provisional</span>}
+                  <div className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-2 items-center text-center text-sm font-medium">
+                    <span className="flex flex-col items-center gap-1">
+                      <ClubLogo code={m.homeTeam.code} name={m.homeTeam.name} size={28} />
+                      {m.homeTeam.name}
+                    </span>
+                    <strong className="text-xl tabular-nums">{scoreline(m.homeScore, m.awayScore)}</strong>
+                    <span className="flex flex-col items-center gap-1">
+                      <ClubLogo code={m.awayTeam.code} name={m.awayTeam.name} size={28} />
+                      {m.awayTeam.name}
+                    </span>
+                  </div>
+                  {m.preview && (
+                    <blockquote className="mt-3 border-l-2 border-emerald-500 pl-3 text-sm">
+                      <p className="line-clamp-3 break-words">{m.preview.excerpt}</p>
+                      <a className="mt-1 block truncate text-xs font-semibold underline" href={m.preview.url} target="_blank" rel="noopener noreferrer">
+                        {m.preview.author} · View post
+                      </a>
+                    </blockquote>
+                  )}
+                  {/^[A-Z]{3}$/.test(m.homeTeam.code) && /^[A-Z]{3}$/.test(m.awayTeam.code) ? (
+                    <FanTalkPanel
+                      teamCodes={[m.homeTeam.code, m.awayTeam.code]}
+                      matchId={m.id}
+                      matchLabel={`${m.homeTeam.name} vs ${m.awayTeam.name}`}
+                    />
+                  ) : (
+                    <p className="text-xs mt-3">Awaiting enough fan reactions</p>
+                  )}
+                </article>
+                {index === 5 && <MatchdaySponsor slot="results" />}
+              </Fragment>
+            ))}
+          </div>
+        )}
+      </section>
+      {results.data && !results.isError && (
+        <LeagueStandings table={results.data.standings} votes={ballot.isError ? undefined : ballot.data} />
       )}
-      {results.isError ? (
-        <Retry label="Results" retry={() => results.refetch()} />
-      ) : !results.data?.length ? (
-        <p className="text-slate-600 dark:text-slate-300 text-sm">
-          {results.isPending ? 'Checking results…' : 'Awaiting match results'}
-        </p>
-      ) : (
-        <div className="grid gap-3 items-start sm:[&:has(>article:nth-child(2))]:grid-cols-2 lg:[&:has(>article:nth-child(3))]:grid-cols-3">
-          {results.data.map((m) => (
-            <article key={m.id} className="bg-card rounded-2xl border p-4">
-              <time dateTime={m.matchDate} className="text-xs text-slate-600 dark:text-slate-300">
-                {date(m.matchDate)}
-              </time>
-              {m.provisional && <span className="ml-2 text-xs font-medium">Provisional</span>}
-              <div className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-2 items-center text-center text-sm font-medium">
-                <span className="flex flex-col items-center gap-1">
-                  <ClubLogo code={m.homeTeam.code} name={m.homeTeam.name} size={28} />
-                  {m.homeTeam.name}
-                </span>
-                <strong className="text-xl tabular-nums">{scoreline(m.homeScore, m.awayScore)}</strong>
-                <span className="flex flex-col items-center gap-1">
-                  <ClubLogo code={m.awayTeam.code} name={m.awayTeam.name} size={28} />
-                  {m.awayTeam.name}
-                </span>
-              </div>
-              {/^[A-Z]{3}$/.test(m.homeTeam.code) && /^[A-Z]{3}$/.test(m.awayTeam.code) ? (
-                <FanTalkPanel
-                  teamCodes={[m.homeTeam.code, m.awayTeam.code]}
-                  matchId={m.id}
-                  matchLabel={`${m.homeTeam.name} vs ${m.awayTeam.name}`}
-                />
-              ) : (
-                <p className="text-xs mt-3">Awaiting enough fan reactions</p>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
+    </>
   )
 }
 
@@ -518,6 +544,9 @@ export default function Matchday() {
         </aside>
       </div>
       <ClubBallot />
+      <Results />
+      <FansVsPerformance />
+      <MatchdaySponsor slot="standings" />
       <nav
         aria-label="Explore"
         className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3"
@@ -537,7 +566,7 @@ export default function Matchday() {
           Fantasy <ArrowUpRight className="size-4 shrink-0 ml-auto" />
         </a>
       </nav>
-      <Results />
+      <MatchdaySponsor slot="mobile" />
     </>
   )
 }
