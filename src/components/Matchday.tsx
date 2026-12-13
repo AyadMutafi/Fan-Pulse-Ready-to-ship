@@ -390,7 +390,7 @@ function Results() {
   const results = useQuery({
     queryKey: ['results'],
     queryFn: async ({ signal }) => {
-      const data = await read('/api/recent-matches?limit=6', signal)
+      const data = await read('/api/recent-matches?limit=10', signal)
       if (!Array.isArray(data.matches)) throw new Error('Missing results')
       return completed(data.matches, Date.now())
     },
@@ -399,6 +399,9 @@ function Results() {
   return (
     <section>
       <h2 className="text-xl font-bold tracking-tight mb-3">Premier League results</h2>
+      {results.data?.[0]?.savedOnly && (
+        <p className="mb-3 text-sm text-muted-foreground">Showing saved results while the latest scores are unavailable.</p>
+      )}
       {results.isError ? (
         <Retry label="Results" retry={() => results.refetch()} />
       ) : !results.data?.length ? (
@@ -412,6 +415,7 @@ function Results() {
               <time dateTime={m.matchDate} className="text-xs text-slate-600 dark:text-slate-300">
                 {date(m.matchDate)}
               </time>
+              {m.provisional && <span className="ml-2 text-xs font-medium">Provisional</span>}
               <div className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-2 items-center text-center text-sm font-medium">
                 <span className="flex flex-col items-center gap-1">
                   <ClubLogo code={m.homeTeam.code} name={m.homeTeam.name} size={28} />

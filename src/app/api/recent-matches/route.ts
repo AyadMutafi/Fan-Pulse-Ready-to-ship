@@ -2,30 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { findEPLTeam } from '@/lib/epl-teams'
+import { fetchBootstrap, fetchFixtures, resolveTeamCodes } from '@/lib/fpl-api'
 
 export const runtime = 'nodejs'
-export const revalidate = 300 // 5-minute ISR cache
+export const dynamic = 'force-dynamic'
 
 /**
  * GET /api/recent-matches
  *
- * Returns a unified feed of recent completed matches from BOTH:
- *   - LeagueMatch (EPL) — the active season, shown FIRST
- *   - Match (World Cup) — archived, shown SECOND
- *
- * This solves the "time warp" problem where the home page showed only
- * WC matches even after EPL GW1 was complete. Now EPL matches appear
- * first because the season is active.
- *
- * Query params:
- *   ?limit=12   — max matches per league (default 12, max 50)
- *
- * Rate-limit: 20 req/min/IP.
- *
- * ANTI-HALLUCINATION: all data comes from real DB rows synced from the
- * FPL API (EPL) and verified WC data. No fabricated matches.
+ * Check FPL on the homepage refresh cadence. Preserve stored match IDs for
+ * fan discussions and serve saved results if the source is unavailable.
+ * The limit applies separately to EPL results and archived World Cup rows.
  */
-
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request)
   const rl = rateLimit(`recent-matches:${ip}`, 20, 60_000)
@@ -44,58 +32,94 @@ export async function GET(request: NextRequest) {
   const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.floor(rawLimit))) : 12
 
   try {
-    // ── 1. Fetch EPL matches (LeagueMatch table) ───────────────────────────
-    // Completed matches first (most recent kickoff), then upcoming (next 3).
-    const eplCompleted = await db.leagueMatch.findMany({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        status: 'completed',
-      },
-      orderBy: { kickoffAt: 'desc' },
-      take: limit,
-    })
-
-    const eplUpcoming = await db.leagueMatch.findMany({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        status: 'upcoming',
-      },
-      orderBy: { kickoffAt: 'asc' },
-      take: 3,
-    }).catch(() => [])
-
-    // Resolve team codes → names for EPL matches
-    const eplMatches = [...eplCompleted, ...eplUpcoming].map((m) => {
-      const homeTeam = findEPLTeam(m.homeTeamCode)
-      const awayTeam = findEPLTeam(m.awayTeamCode)
-      return {
-        id: m.id,
-        homeTeam: {
-          code: m.homeTeamCode,
-          name: homeTeam?.name ?? m.homeTeamCode,
-          flag: homeTeam?.badge ?? '⚽',
-          sentiment: null, // No fixture-specific sentiment exists on LeagueMatch.
-        },
-        awayTeam: {
-          code: m.awayTeamCode,
-          name: awayTeam?.name ?? m.awayTeamCode,
-          flag: awayTeam?.badge ?? '⚽',
-          sentiment: null,
-        },
-        homeScore: m.homeScore,
-        awayScore: m.awayScore,
-        score: m.homeScore !== null && m.awayScore !== null
-          ? `${m.homeScore} - ${m.awayScore}`
-          : 'vs',
-        status: m.status,
-        league: 'EPL',
-        group: `Matchweek ${m.matchweek}`,
-        minute: null,
-        matchDate: m.kickoffAt.toISOString(),
+    const [stored, fixtures, bootstrap] = await Promise.all([
+      db.leagueMatch.findMany({ where: { league: 'EPL', season: '2026-27' } })
+        .catch(() => null),
+      fetchFixtures(300_000),
+      fetchBootstrap(),
+    ])
+    const now = Date.now()
+    const results = new Map<string, {
+      id: string
+      homeTeamCode: string
+      awayTeamCode: string
+      homeScore: number | null
+      awayScore: number | null
+      kickoffAt: Date
+      matchweek: number
+      status: string
+      provisional: boolean
+    }>()
+    // Each home/away pairing occurs once per Premier League season.
+    const saved = new Map((stored ?? []).map(row => [row.homeTeamCode + ':' + row.awayTeamCode, row]))
+    const names = new Map<string, string>()
+    for (const [key, row] of saved) {
+      if (row.status === 'completed' && row.kickoffAt.getTime() <= now) {
+        results.set(key, { ...row, provisional: false })
       }
-    })
+    }
+
+    let checked = false
+    if (bootstrap && fixtures?.length && bootstrap.teams.every(team => typeof team?.name === 'string')) {
+      const teams = resolveTeamCodes(bootstrap.teams)
+      const ids = new Set(bootstrap.teams.map(team => team.id))
+      for (const fixture of fixtures) {
+        if (!fixture?.event || !fixture.kickoff_time || !Number.isInteger(fixture.id)) continue
+        if (!ids.has(fixture.team_h) || !ids.has(fixture.team_a)) continue
+        const kickoffAt = new Date(fixture.kickoff_time)
+        const time = kickoffAt.getTime()
+        if (!(time >= Date.UTC(2026, 6, 1) && time < Date.UTC(2027, 6, 1) && time <= now)) continue
+        const home = teams.get(fixture.team_h)
+        const away = teams.get(fixture.team_a)
+        if (!home || !away) continue
+        const key = home.code + ':' + away.code
+        const provisional = fixture.finished !== true && fixture.finished_provisional === true
+        if (fixture.finished !== true && !provisional) continue
+        const { team_h_score: homeScore, team_a_score: awayScore } = fixture
+        if (homeScore == null || awayScore == null || !Number.isInteger(homeScore) ||
+            !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) continue
+        checked = true
+        if (provisional && results.has(key)) continue
+        names.set(home.code, home.name)
+        names.set(away.code, away.name)
+        results.set(key, {
+          id: saved.get(key)?.id ?? `fpl:${fixture.id}`,
+          homeTeamCode: home.code, awayTeamCode: away.code,
+          homeScore, awayScore, kickoffAt, matchweek: fixture.event,
+          status: 'completed', provisional,
+        })
+      }
+    }
+    if (!stored && !checked) throw new Error('EPL results unavailable')
+
+    const recent = [...results.values()]
+      .sort((a, b) => b.kickoffAt.getTime() - a.kickoffAt.getTime())
+      .slice(0, limit)
+    const upcoming = [...saved.entries()]
+      .filter(([key, row]) => !results.has(key) && row.status === 'upcoming' && row.kickoffAt.getTime() > now)
+      .map(([, row]) => ({ ...row, provisional: false }))
+      .sort((a, b) => a.kickoffAt.getTime() - b.kickoffAt.getTime())
+      .slice(0, 3)
+
+    function team(code: string) {
+      const club = findEPLTeam(code)
+      return { code, name: club?.name ?? names.get(code) ?? code, flag: club?.badge ?? '⚽', sentiment: null }
+    }
+    const eplMatches = [...recent, ...upcoming].map(m => ({
+      id: m.id,
+      homeTeam: team(m.homeTeamCode),
+      awayTeam: team(m.awayTeamCode),
+      homeScore: m.homeScore,
+      awayScore: m.awayScore,
+      score: m.homeScore !== null && m.awayScore !== null ? `${m.homeScore} - ${m.awayScore}` : 'vs',
+      status: m.status,
+      provisional: m.provisional,
+      savedOnly: !checked,
+      league: 'EPL',
+      group: `Matchweek ${m.matchweek}`,
+      minute: null,
+      matchDate: m.kickoffAt.toISOString(),
+    }))
 
     // ── 2. Fetch WC matches (Match table) ───────────────────────────────────
     const wcMatchesRaw = await db.match.findMany({
@@ -140,7 +164,7 @@ export async function GET(request: NextRequest) {
       },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+          'Cache-Control': 'no-store',
         },
       },
     )
