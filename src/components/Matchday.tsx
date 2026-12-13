@@ -8,7 +8,6 @@ import ClubLogo from '@/components/common/ClubLogo'
 import Link from 'next/link'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
 import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
-import { playerMood, playerMoods } from '@/lib/totw-view'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
@@ -443,26 +442,7 @@ function Results() {
 
 const leaders = seasonLeaders(publishedEplWeeks)
 
-const sampleMoods = [
-  { key: 'positive', emoji: '😊', label: 'Mostly positive' },
-  { key: 'critical', emoji: '😟', label: 'Mostly critical' },
-]
-
-function sampleMood(player: typeof watchlist[number]) {
-  const posts = player.fixtures.flatMap(fixture => fixture.reactions)
-  if (!posts.length) return { emoji: '⏳', label: 'Awaiting enough fan reactions' }
-  return sampleMoods.find(mood =>
-    posts.filter(post => post.label === mood.key).length > posts.length / 2
-  ) ?? { emoji: '😐', label: 'Mixed reactions' }
-}
-
-const rows = leaders.length
-  ? leaders.map(({ rank, player, fanSentiment }) => ({
-      number: rank, name: player.name, href: player.evidenceUrl, mood: playerMood(fanSentiment),
-    }))
-  : [...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map((player, index) => ({
-      number: index + 1, name: player.name, href: `/epl/watchlist/mw14#${player.slug}`, mood: sampleMood(player),
-    }))
+const positionBadges = ['🥇', '🥈', '🥉', '🔥', '🚀'] as const
 
 export default function Matchday() {
   return (
@@ -473,41 +453,57 @@ export default function Matchday() {
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
           <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">Fans’ Choice · EPL Top 5</h2>
-          <table className="my-3 w-full text-left text-sm">
-            <caption className="sr-only">{leaders.length ? 'Season standings' : 'Alphabetical watchlist with sample reactions'}</caption>
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="w-8 py-2">{leaders.length ? 'Pos' : '#'}</th>
-                <th scope="col">{leaders.length ? 'Player' : 'Player · A–Z'}</th>
-                <th scope="col" className="text-right">{leaders.length ? 'Fan mood' : 'Sample mood'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ number, name, href, mood }) => (
-                <tr key={href} className="border-t">
-                  <td className="font-bold tabular-nums text-muted-foreground">{number}</td>
-                  <th scope="row" className="font-semibold">
-                    <Link className="inline-flex min-h-11 items-center hover:underline" href={href}>{name}</Link>
-                  </th>
-                  <td className="text-right text-xl">
-                    {mood && <span role="img" aria-label={mood.label} title={mood.label}>{mood.emoji}</span>}
-                  </td>
+          {leaders.length ? (
+            <table className="my-3 w-full text-left text-sm">
+              <caption className="pb-2 text-left text-xs text-muted-foreground">
+                Season standings · through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}
+              </caption>
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="w-10 py-2">Pos</th>
+                  <th scope="col">Player</th>
+                  <th scope="col" className="text-right">Badge</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {leaders.map(({ rank, player }) => (
+                  <tr key={player.playerId} className="border-t">
+                    <td className="font-bold tabular-nums">{rank}</td>
+                    <th scope="row" className="font-semibold">
+                      <a className="inline-flex min-h-11 items-center hover:underline" href={player.evidenceUrl}>{player.name}</a>
+                    </th>
+                    <td className="text-right text-xl">
+                      <span role="img" aria-label={`Season position ${rank}`}>{positionBadges[rank - 1]}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="my-3">
+              <ol aria-label="Season position badges" className="flex justify-between rounded-lg bg-muted px-3 py-2">
+                {positionBadges.map((badge, index) => (
+                  <li key={badge} className="flex items-center gap-1 text-xs font-semibold">
+                    {index + 1}<span className="text-lg">{badge}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-2 text-sm">Awaiting enough fan reactions</p>
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-semibold">Unranked watchlist · A–Z</summary>
+                <ul className="divide-y">
+                  {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
+                    <li key={player.slug}>
+                      <Link className="inline-flex min-h-11 items-center underline" href={`/epl/watchlist/mw14#${player.slug}`}>{player.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          )}
           <details className="border-t py-2 text-sm">
             <summary className="cursor-pointer font-semibold">How to read the ratings</summary>
-            {!leaders.length && (
-              <p className="my-2">Awaiting enough fan reactions for season rankings. Numbers show alphabetical order. Tap a player to read the archived posts. 😊 or 😟 means a majority were positive or critical. 😐 means mixed reactions.</p>
-            )}
-            <p className="my-2">Season positions add up each assessed week from Matchweek 1, weighted 70% fan sentiment and 30% independent match rating. Equal totals share rank.</p>
-            {leaders.length > 0 && (
-              <>
-                <p className="my-2">Emojis show average fan sentiment across assessed weeks through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}.</p>
-                <ul>{playerMoods.map(mood => <li key={mood.label}><span aria-hidden="true">{mood.emoji}</span> {mood.label}</li>)}</ul>
-              </>
-            )}
+            <p className="my-2">Badges show season position. From Matchweek 1, each assessed week adds 70% fan sentiment and 30% independent match rating to a player’s total. Tied players share the same position and badge.</p>
           </details>
           <Link href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
             See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
