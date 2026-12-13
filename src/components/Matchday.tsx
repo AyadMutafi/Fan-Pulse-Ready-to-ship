@@ -451,7 +451,7 @@ function Results() {
                     <FanTalkPanel
                       teamCodes={[m.homeTeam.code, m.awayTeam.code]}
                       matchId={m.id}
-                      matchLabel={`${m.homeTeam.name} vs ${m.awayTeam.name}`}
+                      kickoff={m.matchDate}
                     />
                   ) : (
                     <p className="text-xs mt-3">Awaiting enough fan reactions</p>
@@ -543,9 +543,9 @@ export default function Matchday() {
           </Link>
         </aside>
       </div>
+      <FansVsPerformance />
       <ClubBallot />
       <Results />
-      <FansVsPerformance />
       <MatchdaySponsor slot="standings" />
       <nav
         aria-label="Explore"
