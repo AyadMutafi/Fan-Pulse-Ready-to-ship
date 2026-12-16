@@ -1,3 +1,5 @@
+import { fanRating } from './fan-rating'
+
 /**
  * League Pulse Engine
  *
@@ -72,11 +74,7 @@ export function computeLeaguePulseScore(input: LeaguePulseInput): LeaguePulseRes
  * Same 5-level scale used throughout the app (🤩😊😐😟😡).
  */
 export function leaguePulseToEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
+  return fanRating(score)?.emoji ?? ''
 }
 
 /**

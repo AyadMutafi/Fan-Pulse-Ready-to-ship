@@ -7,7 +7,7 @@
  * Aggregates REAL FanVote rows from the database. The EPL club list below is
  * a static dictionary (codes + names) — we do NOT invent team names or
  * moods. When no votes exist for a club, we return voteCount: 0 with a
- * neutral mood (score 50 → 😐). When NO EPL votes exist at all, we return
+ * legacy score of 50 and no mood emoji. When NO EPL votes exist at all, we return
  * an empty array — the UI MUST render an honest "Be the first to vote"
  * empty state and never fabricate club moods.
  *
@@ -20,6 +20,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+import { fanRating } from './fan-rating'
 import { db } from '@/lib/db'
 import { EPL_CLUBS } from '@/lib/epl-clubs'
 
@@ -33,11 +34,7 @@ export interface EPLClubMood {
 
 /** 5-level fan mood emoji mapping (same scale as the rest of the app). */
 function scoreToMoodEmoji(score: number): string {
-  if (score >= 80) return '🤩'
-  if (score >= 65) return '😊'
-  if (score >= 45) return '😐'
-  if (score >= 25) return '😟'
-  return '😡'
+  return fanRating(score)?.emoji ?? ''
 }
 
 const MOOD_TTL_MS = 5 * 60 * 1000 // 5 minutes
@@ -101,7 +98,7 @@ export async function fetchEPLClubMood(): Promise<EPLClubMood[]> {
         teamName: club.name,
         avgScore,
         voteCount,
-        moodEmoji: scoreToMoodEmoji(avgScore),
+        moodEmoji: voteCount ? scoreToMoodEmoji(avgScore) : '',
       }
     })
       // Sort by voteCount desc (most-engaged clubs first), then by code asc.

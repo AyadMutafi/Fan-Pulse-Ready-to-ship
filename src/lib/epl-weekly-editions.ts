@@ -1,3 +1,5 @@
+import { hasEvidence } from './fan-rating.ts'
+
 // Published, reviewed EPL 2026/27 editions only. No edition is approved yet.
 // Upstream verifies eligibility, evidence coverage, independent ratings and XI slots
 // before publication. Unassessed player-weeks are omitted, including missed fixtures.
@@ -37,7 +39,7 @@ export function checkedEditions(editions: readonly WeeklyEdition[]) {
     for (const player of players) {
       if (!player.playerId.trim() || ids.has(player.playerId) ||
           !validBasisPoints(player.sentiment) || (player.matchRating !== null && !validBasisPoints(player.matchRating)) ||
-          !/^https:\/\/[^/]+\//.test(player.evidenceUrl)) {
+          !hasEvidence(player.evidenceUrl)) {
         throw new Error('Invalid assessed player-week')
       }
       ids.add(player.playerId)
