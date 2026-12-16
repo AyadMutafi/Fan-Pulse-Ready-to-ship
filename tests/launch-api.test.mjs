@@ -74,8 +74,8 @@ for (const path of ['captain-pulse', 'differentials']) {
     const route = load('app/api/fpl/' + path + '/route', {
       ...routes,
       '@/lib/db': { getDb: () => db },
-      '@/lib/captain-pulse': load('lib/captain-pulse', { './fan-mood': load('lib/fan-mood') }),
-      '@/lib/differential-finder': load('lib/differential-finder', { './fan-mood': load('lib/fan-mood') }),
+      '@/lib/captain-pulse': load('lib/captain-pulse', { './fan-mood': load('lib/fan-mood', { './fan-rating': load('lib/fan-rating') }) }),
+      '@/lib/differential-finder': load('lib/differential-finder', { './fan-mood': load('lib/fan-mood', { './fan-rating': load('lib/fan-rating') }) }),
     })
     const get = async () => (await route.GET(request())).json()
     assert.deepEqual((await get()).candidates, [])
@@ -118,7 +118,7 @@ test('scanner strings and feed objects both reach the scorer as actual text', as
 })
 
 test('43 stays worried on both Fantasy surfaces, even with excellent form', () => {
-  const mood = load('lib/fan-mood')
+  const mood = load('lib/fan-mood', { './fan-rating': load('lib/fan-rating') })
   const d = load('lib/differential-finder', { './fan-mood': mood })
   const c = load('lib/captain-pulse', { './fan-mood': mood })
   for (const [score, emoji] of [
