@@ -455,9 +455,7 @@ function Results() {
                       matchId={m.id}
                       kickoff={m.matchDate}
                     />
-                  ) : (
-                    <p className="text-xs mt-3">Awaiting enough fan reactions</p>
-                  )}
+                  ) : null}
                 </article>
                 {index === 5 && <MatchdaySponsor slot="results" />}
               </Fragment>
@@ -482,7 +480,7 @@ export default function Matchday() {
         <Fixtures />
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
-          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">Fans’ Choice · EPL Top 5</h2>
+          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">{leaders.length ? 'Fans’ Choice · EPL Top 5' : 'Fans’ Choice · Player watchlist'}</h2>
           {leaders.length ? (
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
@@ -508,7 +506,7 @@ export default function Matchday() {
                       </th>
                       <td className="text-right">
                         {rating ? <FanRatingDisplay rating={rating} /> : (
-                          <span className="text-xs text-muted-foreground">Awaiting enough fan reactions</span>
+                          <span className="text-xs text-muted-foreground">Unrated</span>
                         )}
                       </td>
                     </tr>
@@ -518,8 +516,7 @@ export default function Matchday() {
             </table>
           ) : (
             <div className="mt-3">
-              <p className="mb-1 text-xs font-medium text-muted-foreground">Unranked watchlist · A–Z</p>
-              <p className="my-2 text-sm">Awaiting enough fan reactions to rank these players.</p>
+              <p className="mb-2 text-xs text-muted-foreground">Unranked · A–Z · Linked posts through MW14</p>
               <ul aria-label="Unranked players" className="divide-y">
                 {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
                   <li key={player.slug}>
@@ -529,7 +526,10 @@ export default function Matchday() {
                     >
                       <ClubLogo code={player.clubCode} name={player.club} size={24} />
                       {player.name}
-                      <span className="ml-auto text-xs text-muted-foreground">{player.clubCode}</span>
+                      <span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">
+                        {player.fixtures.reduce((total, fixture) => total + fixture.reactions.length, 0)} posts
+                      </span>
+                      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
                     </Link>
                   </li>
                 ))}
@@ -537,7 +537,8 @@ export default function Matchday() {
             </div>
           )}
           <details className="border-t py-2 text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold">How to read the ratings</summary>
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
+            {!leaders.length && <p className="mb-2">Open a player to read individual posts. The Top 5 appears once a reviewed matchweek includes both a fan rating and an independent match rating. Post counts do not determine rank.</p>}
             <p>The emoji and score show the player’s average fan sentiment across assessed weeks this season. Each week’s contribution to the standings is 70% fan sentiment and 30% independent match rating. Tied players share the same position.</p>
           </details>
           <Link href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">

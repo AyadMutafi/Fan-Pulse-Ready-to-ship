@@ -20,6 +20,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
+import { clubDiscussions } from '@/lib/epl-discussions'
 import { formatClubResults, getClubResults } from '@/lib/totw-fixture-results'
 
 import { publishedEplWeeks, weeklyXI } from '@/lib/epl-weekly-editions'
@@ -121,11 +122,12 @@ async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
 
   if (published && published.players.length > 0) {
     // Older snapshots can contain season totals presented as individual match events.
-    const clubResults = getClubResults(await getDb().leagueMatch.findMany({
+    const fixtures = await getDb().leagueMatch.findMany({
       where: { league: 'EPL', season: '2026-27', matchweek, status: 'completed' },
       orderBy: [{ kickoffAt: 'asc' }, { id: 'asc' }],
-      select: { homeTeamCode: true, awayTeamCode: true, homeScore: true, awayScore: true },
-    }))
+      select: { kickoffAt: true, homeTeamCode: true, awayTeamCode: true, homeScore: true, awayScore: true },
+    })
+    const clubResults = getClubResults(fixtures)
     return {
       totw: {
         id: published.id,
@@ -141,6 +143,7 @@ async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
             position: p.position,
             pulseScore: null,
             sentiment: null,
+            discussions: clubDiscussions(fixtures, p.teamCode),
             matchInfo: formatClubResults(clubResults.get(p.teamCode)),
             photoUrl: p.photoUrl,
             order: p.order,

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { matchDiscussion } from '../src/lib/epl-discussions.ts'
+import { matchDiscussion, clubDiscussions, reviewedDiscussions } from '../src/lib/epl-discussions.ts'
 
 test('match summaries require the correct UTC date and ordered clubs', () => {
   const kickoff = '2026-12-13T14:00:00.000Z'
@@ -29,4 +29,16 @@ test('each reviewed discussion has a unique source and no rating fields', () => 
       sources.add(url.href)
     }
   }
+})
+
+test('lineup context stays with the exact fixture and does not become a player opinion', () => {
+  const fixture = { kickoffAt: new Date('2026-12-13T14:00Z'), homeTeamCode: 'ARS', awayTeamCode: 'BOU' }
+  const threads = clubDiscussions([fixture], 'ARS')
+  assert.equal(threads[0].source, 'r/Gunners')
+  assert.deepEqual(threads, clubDiscussions([fixture], 'BOU'))
+  assert.deepEqual(clubDiscussions([fixture], 'AVL'), [])
+  assert.deepEqual(clubDiscussions([{ ...fixture, kickoffAt: new Date('2026-12-14') }], 'ARS'), [])
+  assert.equal('sentiment' in threads[0], false)
+  const dates = reviewedDiscussions().map(d => d.date)
+  assert.deepEqual(dates, [...dates].sort().reverse())
 })

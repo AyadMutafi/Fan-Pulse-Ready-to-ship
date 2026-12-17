@@ -251,7 +251,7 @@ export function FanTalkPanel({ teamCodes, kickoff, matchId }: FanTalkPanelProps)
                     <Inbox className="size-4 text-[#6B7280] dark:text-gray-400" />
                   </div>
                   <p className="text-[11px] font-semibold text-[#666] dark:text-[#CCCCCC]">
-                    {unavailable ? 'Reactions temporarily unavailable. Try refreshing.' : 'Awaiting enough fan reactions'}
+                    {unavailable ? 'Reactions temporarily unavailable. Try refreshing.' : 'No linked posts for this match yet.'}
                   </p>
                 </div>
               )}

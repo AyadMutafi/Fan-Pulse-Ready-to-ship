@@ -21,6 +21,7 @@
  */
 
 import type { PrismaClient, FPLPlayer } from '@prisma/client'
+import { clubDiscussions } from './epl-discussions'
 import { formatClubResults, getClubResults, type ClubResult } from './totw-fixture-results'
 
 export interface TOTWSelection {
@@ -29,6 +30,7 @@ export interface TOTWSelection {
   position: string // "GK" | "RB" | "CB" | "LB" | "CM" | "CAM" | "RW" | "ST" | "LW"
   pulseScore: number
   sentiment: number
+  discussions?: ReturnType<typeof clubDiscussions>
   matchInfo: string
   photoUrl: string | null
   order: number
@@ -227,6 +229,7 @@ export async function generateTOTW(
         position: slot.pos,
         pulseScore: pick._derivedPulseScore,
         sentiment: pick._derivedSentiment,
+        discussions: clubDiscussions(matches, pick.teamCode),
         matchInfo,
         photoUrl: pick.photoUrl,
         order: slot.order,
@@ -251,6 +254,7 @@ export async function generateTOTW(
       position: slot.pos,
       pulseScore: pick._derivedPulseScore,
       sentiment: pick._derivedSentiment,
+      discussions: clubDiscussions(matches, pick.teamCode),
       matchInfo,
       photoUrl: pick.photoUrl,
       order: slot.order,

@@ -117,23 +117,22 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
   return (
     <div
       onClick={() => onClick(saga)}
-      className="group relative w-full text-left rounded-2xl border border-[#E0E0E0] dark:border-white/10 p-4 hover:shadow-lg transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#00A862] focus-visible:ring-offset-2"
-      style={{ background: '#FAFAF7' }}
+      className="group relative w-full bg-card text-card-foreground text-left rounded-2xl border border-[#E0E0E0] dark:border-white/10 p-4 hover:shadow-lg transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#00A862] focus-visible:ring-offset-2"
     >
       {/* Credibility label — top right */}
       <div className="absolute top-3 right-3 flex items-center gap-1.5">
         {sBadge && (
-          <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider ${sBadge.cls}`}>
+          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider ${sBadge.cls}`}>
             {sBadge.label}
           </span>
         )}
         {/* Credibility label: ✅ Confirmed / 📰 Reported / 💬 Rumour */}
-        <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold tracking-wider border ${
+        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider border ${
           saga.credibilityLabel === 'Confirmed'
-            ? 'bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20'
+            ? 'bg-[#10B981]/10 text-foreground border-[#10B981]/20'
             : saga.credibilityLabel === 'Debunked'
-            ? 'bg-[#EF4444]/10 text-[#EF4444] border-[#EF4444]/20'
-            : 'bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20'
+            ? 'bg-[#EF4444]/10 text-foreground border-[#EF4444]/20'
+            : 'bg-[#F59E0B]/10 text-foreground border-[#F59E0B]/20'
         }`}>
           {saga.credibilityLabel === 'Confirmed' ? '✅' : saga.credibilityLabel === 'Debunked' ? '❌' : '📰'} {saga.credibilityLabel ?? 'Reported'}
         </span>
@@ -141,10 +140,10 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
 
       {/* Player + move header */}
       <div className="pr-24">
-        <h3 className="text-[15px] font-bold text-[#1A1A1A] dark:text-white leading-tight">
+        <h3 className="text-base font-bold text-[#1A1A1A] dark:text-white leading-tight">
           {saga.playerName}
         </h3>
-        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-[#666] dark:text-gray-400">
+        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#666] dark:text-gray-400">
           <ClubLogo code={saga.fromClubCode} name={saga.fromClubName} size={18} />
           <span className="font-medium">{saga.fromClubName || '—'}</span>
           <ArrowRight className="size-3" style={{ color: '#00A862' }} />
@@ -162,8 +161,8 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
 
       {/* Tier 1 corroboration */}
       <div className="mt-3 flex items-center gap-1.5">
-        <BadgeCheck className="size-3.5 text-[#6C2BD9] dark:text-[#8B5CF6]" />
-        <span className="text-[10px] font-semibold text-[#6C2BD9] dark:text-[#8B5CF6]">
+        <BadgeCheck className="size-3.5 text-foreground" />
+        <span className="text-xs font-semibold text-foreground">
           <span className="brutalist-number">{saga.tier1Count}</span> Tier 1 {saga.tier1Count === 1 ? 'source' : 'sources'}
         </span>
         <span className="text-[10px] text-[#6B7280] dark:text-gray-400">
@@ -175,18 +174,24 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
 
       {/* Top Tier 1 source */}
       {topSrc && (
-        <div className="mt-2.5 text-[10px] text-[#6B7280] dark:text-gray-400">
-          <span className="font-semibold text-[#666] dark:text-gray-300">{topSrc.journalistName}</span>
-          <span className="mx-1">·</span>
-          <span>{topSrc.outlet}</span>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
+          <span className="min-w-0 break-words py-2">
+            {topSrc.journalistName}
+            {topSrc.outlet && topSrc.outlet !== topSrc.journalistName && <span> · {topSrc.outlet}</span>}
+          </span>
+          {topSrc.url?.startsWith('https://') && (
+            <a href={topSrc.url} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}
+              className="inline-flex min-h-11 items-center font-semibold text-foreground underline">
+              Read report
+            </a>
+          )}
         </div>
       )}
 
       {/* ── FAN VOTING SECTION ──────────────────────────────────────────── */}
-      {/* "Is this a good signing?" — the core of the transfer feedback loop */}
       <div className="mt-3 pt-3 border-t border-[#E0E0E0]/60 dark:border-white/5">
-        <p className="text-[11px] font-bold text-[#1A1A1A] dark:text-white text-center mb-2">
-          Is this a good signing?
+        <p className="text-sm font-bold text-card-foreground text-center mb-2">
+          {saga.status === 'debunked' ? 'Would this have been a good signing?' : `Good move for ${saga.toClubName || 'the club'}?`}
         </p>
 
         {/* Voting buttons */}
@@ -194,10 +199,11 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           <button
             onClick={(e) => handleVote('good', e)}
             disabled={voting}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
+            aria-pressed={userVote === 'good'}
+            className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'good'
-                ? 'bg-[#10B981] text-white'
-                : 'bg-[#10B981]/10 text-[#10B981] hover:bg-[#10B981]/20'
+                ? 'bg-foreground text-background'
+                : 'bg-[#10B981]/10 text-foreground hover:bg-[#10B981]/20'
             } disabled:opacity-50`}
           >
             <ThumbsUp className="size-3" />
@@ -206,10 +212,11 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           <button
             onClick={(e) => handleVote('mixed', e)}
             disabled={voting}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
+            aria-pressed={userVote === 'mixed'}
+            className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'mixed'
-                ? 'bg-[#F59E0B] text-white'
-                : 'bg-[#F59E0B]/10 text-[#F59E0B] hover:bg-[#F59E0B]/20'
+                ? 'bg-foreground text-background'
+                : 'bg-[#F59E0B]/10 text-foreground hover:bg-[#F59E0B]/20'
             } disabled:opacity-50`}
           >
             <Meh className="size-3" />
@@ -218,10 +225,11 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           <button
             onClick={(e) => handleVote('bad', e)}
             disabled={voting}
-            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
+            aria-pressed={userVote === 'bad'}
+            className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'bad'
-                ? 'bg-[#EF4444] text-white'
-                : 'bg-[#EF4444]/10 text-[#EF4444] hover:bg-[#EF4444]/20'
+                ? 'bg-foreground text-background'
+                : 'bg-[#EF4444]/10 text-foreground hover:bg-[#EF4444]/20'
             } disabled:opacity-50`}
           >
             <ThumbsDown className="size-3" />
@@ -256,7 +264,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
 
         {/* Call to vote (before voting) */}
         {total === 0 && (
-          <p className="text-[10px] text-center text-[#6B7280] dark:text-gray-400 mt-1.5">
+          <p className="text-xs text-center text-muted-foreground mt-1.5">
             Be the first to vote
           </p>
         )}
@@ -268,7 +276,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
               e.stopPropagation()
               setShowShareCard(true)
             }}
-            className="w-full mt-2 py-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full min-h-11 mt-2 py-1.5 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors"
             style={{
               background: 'rgba(0,168,98,0.1)',
               color: '#00A862',
