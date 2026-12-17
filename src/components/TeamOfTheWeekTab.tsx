@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, fetchTOTW, getInitials, TOTW_AWAITING_REACTIONS, xiMoodCaption, playerMoods, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
+import { FORMATION_ROWS, fetchTOTW, getInitials, playerMoods, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
 import { TOTWPulseDialog } from '@/components/TOTWPulseDialog'
 import { TOTWShareDialog } from '@/components/TOTWShareDialog'
 
@@ -55,6 +55,7 @@ export default function TeamOfTheWeekTab() {
     slots.set(player.order, { player, rating: evidencedRating(player.sentiment, player.evidenceUrl) })
   }
   const lineup = [...slots.values()].sort((a, b) => a.player.order - b.player.order)
+  const hasRatings = lineup.some(({ rating }) => rating)
   const returnFocus = () => trigger.current?.focus()
   function shareXI() {
     setSelected(null)
@@ -67,7 +68,7 @@ export default function TeamOfTheWeekTab() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h2>
-          <p className="text-sm text-muted-foreground">Fan emojis reflect this matchweek’s verified reactions.</p>
+          <p className="text-sm text-muted-foreground">{hasRatings ? 'Fan emojis reflect this matchweek’s verified reactions.' : 'Explore the lineup and tap a player for match details.'}</p>
         </div>
         <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
           <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
@@ -154,7 +155,7 @@ export default function TeamOfTheWeekTab() {
         <Card><CardContent className="space-y-3 p-6 text-center">
           <Clock className="mx-auto size-8 text-muted-foreground" />
           <p role="status">{error ?? (matchweek > 0 ? `No XI available for Matchweek ${matchweek} yet.` : 'Awaiting EPL match data.')}</p>
-          {!error && <p className="text-sm text-muted-foreground">{TOTW_AWAITING_REACTIONS}</p>}
+          {!error && request.week !== null && <Button variant="outline" className="min-h-11" onClick={() => setRequest({ week: null, type, retry: 0 })}>View latest XI</Button>}
           {error && <Button className="min-h-11" onClick={() => setRequest(previous => ({ ...previous, retry: previous.retry + 1 }))}>Retry</Button>}
         </CardContent></Card>
       ) : (
@@ -189,28 +190,24 @@ export default function TeamOfTheWeekTab() {
                   ))}
                 </div>
               </div>
-              <div className="mt-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-center">
-                <p className="text-sm font-semibold">{xiMoodCaption(data)}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{lineup.some(({ rating }) => rating) ? 'Tap a player for the matchweek evidence.' : 'This lineup has club context only. Fan verdicts are pending.'}</p>
-              </div>
             </CardContent>
           </Card>
           <Card data-testid="totw-ranking">
             <CardContent className="p-3 sm:p-5">
               <h3 className="text-lg font-bold">{isFlops ? 'Worst' : 'Best'} XI — Matchweek {matchweek}</h3>
-              <p className="mb-2 text-xs text-muted-foreground">Lineup in formation order</p>
+              <p className="mb-2 text-xs text-muted-foreground">{hasRatings ? 'Lineup in formation order · Fan ratings where verified' : 'Formation order · Club results only'}</p>
               <ul className="divide-y divide-border">
                 {lineup.map(({ player, rating }) => (
                   <li key={player.order}>
-                    <button type="button" aria-haspopup="dialog" aria-label={`View ${player.playerName} details${rating ? `. ${ratingLabel(rating)}` : ''}`} onClick={event => { trigger.current = event.currentTarget; setSelected(player) }} className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
+                    <button type="button" aria-haspopup="dialog" aria-label={`View ${player.playerName} details${rating ? `. ${ratingLabel(rating)}` : ''}`} aria-describedby={!rating && player.matchInfo ? `club-result-${player.order}` : undefined} onClick={event => { trigger.current = event.currentTarget; setSelected(player) }} className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
                       <ClubLogo key={player.teamCode} code={player.teamCode} size={24} />
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-semibold">{player.playerName}</span>
-                        <span className="block text-xs leading-relaxed text-muted-foreground">{player.teamCode} · {player.position}{player.matchInfo ? ` · ${player.matchInfo}` : ''}</span>
+                        <span className="block text-xs leading-relaxed text-muted-foreground">{player.teamCode} · {player.position}{rating && player.matchInfo ? ` · ${player.matchInfo}` : ''}</span>
                       </span>
                       <span className="w-32 shrink-0 text-right sm:w-36">
                         {rating ? <FanRatingDisplay rating={rating} /> : (
-                          <span className="block text-xs text-muted-foreground">{TOTW_AWAITING_REACTIONS}</span>
+                          <span id={`club-result-${player.order}`} className="block text-xs font-semibold tabular-nums">{player.matchInfo || 'Details'}</span>
                         )}
                       </span>
                       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

@@ -9,6 +9,7 @@ export interface TOTWPlayerData {
   pulseScore: number | null
   evidenceUrl?: string
   sentiment: number | null
+  discussions?: { home: string; away: string; source: string; url: string; summary: string }[]
   matchInfo: string
   photoUrl: string | null
   order: number
@@ -61,4 +62,4 @@ export async function fetchTOTW(week: number | null, type: 'totw' | 'flops', sig
   return payload
 }
 
-export const TOTW_AWAITING_REACTIONS = 'Awaiting enough fan reactions'
+export const TOTW_AWAITING_REACTIONS = 'Matchweek lineup · No fan ratings'

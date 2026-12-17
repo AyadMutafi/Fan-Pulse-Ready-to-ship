@@ -18,37 +18,32 @@ export default function TransferReactions({ sample }: { sample?: ReactionSample 
   const valid =
     windowKnown &&
     sample?.status === 'Fresh' &&
-    k &&
+    typeof k === 'number' && Number.isSafeInteger(k) &&
     k > 0 &&
     Array.isArray(counts) &&
     counts.length === labels.length &&
     counts.every((n) => Number.isSafeInteger(n) && n >= 0) &&
     counts.reduce((a, b) => a + b, 0) === k
+  // The card already offers the report and a direct fan ballot.
+  if (!valid) return null
   return (
-    <div className="mt-3 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-      {valid ? (
-        <>
-          <div aria-hidden className="flex rounded-full overflow-hidden h-2">
-            {counts.map((n, i) => (
-              <div key={labels[i]} className={colors[i]} style={{ width: `${(100 * n) / k}%` }} />
-            ))}
-          </div>
-          <p>
-            {counts
-              .map((n, i) => (n ? `${labels[i]} ${n}/${k}` : ''))
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </>
-      ) : (
-        <p>Awaiting enough fan reactions</p>
-      )}
-      <p>{windowKnown ? `${start} to ${end}` : 'Collection window unavailable'}</p>
+    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+      <p className="font-semibold">Social reactions</p>
+      <div aria-hidden className="flex rounded-full overflow-hidden h-2">
+        {counts.map((n, i) => (
+          <div key={labels[i]} className={colors[i]} style={{ width: `${(100 * n) / k}%` }} />
+        ))}
+      </div>
       <p>
-        {authors != null && Number.isSafeInteger(authors) && authors > 0
-          ? `${authors} distinct ${authors === 1 ? 'contributor' : 'contributors'}`
-          : 'Contributor count unavailable'}
+        {counts
+          .map((n, i) => (n ? `${labels[i]} ${n}/${k}` : ''))
+          .filter(Boolean)
+          .join(' · ')}
       </p>
+      <p>{start} to {end}</p>
+      {authors != null && Number.isSafeInteger(authors) && authors > 0 && authors <= k && (
+        <p>{authors} distinct {authors === 1 ? 'contributor' : 'contributors'}</p>
+      )}
     </div>
   )
 }

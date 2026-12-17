@@ -164,7 +164,7 @@ test('absent, zero, stale or inconsistent samples cannot express a transfer opin
     { ...sample, status: 'Stale' },
     { ...sample, k: 5 },
   ]) {
-    assert.match(render(input), /Awaiting enough fan reactions/)
+    assert.equal(render(input), '')
     assert.doesNotMatch(render(input), /bullish|bearish|excited|neutral|0%/i)
   }
 })
@@ -175,4 +175,12 @@ test('measured neutral displays an explicit total and known sample context', () 
   assert.match(text, /2026-12-04 to 2026-12-11/)
   assert.match(text, /2 distinct contributors/)
   assert.doesNotMatch(text, /Bullish|Bearish|Excited/)
+})
+
+test('unknown or impossible contributor counts stay hidden without losing measured reactions', () => {
+  for (const distinctContributors of [null, 0, 4]) {
+    const text = render({ ...sample, distinctContributors })
+    assert.match(text, /Neutral 3\/3/)
+    assert.doesNotMatch(text, /contributor|unavailable/i)
+  }
 })

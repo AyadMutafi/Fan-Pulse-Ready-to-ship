@@ -66,3 +66,21 @@ const discussions: Record<string, { source: string; url: string; summary: string
 export function matchDiscussion(kickoff: string, home: string, away: string) {
   return discussions[`${kickoff.slice(0, 10)}:${home}:${away}`]
 }
+
+/** Editorial excerpts are match context only. Never use them to score a player. */
+export function reviewedDiscussions() {
+  return Object.entries(discussions).map(([key, discussion]) => {
+    const [date, home, away] = key.split(':')
+    return { date, home, away, ...discussion }
+  }).sort((a, b) => b.date.localeCompare(a.date))
+}
+
+export function clubDiscussions(fixtures: readonly {
+  kickoffAt: Date; homeTeamCode: string; awayTeamCode: string
+}[], club: string) {
+  return fixtures.flatMap(({ kickoffAt, homeTeamCode: home, awayTeamCode: away }) => {
+    if (club !== home && club !== away) return []
+    const discussion = matchDiscussion(kickoffAt.toISOString(), home, away)
+    return discussion ? [{ home, away, ...discussion }] : []
+  })
+}

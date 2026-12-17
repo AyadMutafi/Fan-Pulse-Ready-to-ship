@@ -20,7 +20,7 @@ export default function WatchlistPage() {
         <p className="mt-2">Five pilot candidates selected using independent match ratings through <time dateTime="2026-12-07">7 December 2026</time>.</p>
       </header>
       <div className="rounded-xl border bg-muted/40 p-4">
-        <p className="font-semibold">Fans’ Choice · Awaiting enough fan reactions</p>
+        <p className="font-semibold">Fans’ Choice · Selected fan posts</p>
         <p className="mt-1 text-sm text-muted-foreground">
           The sample covers one or two fixtures per player. Each emoji below describes one linked reaction. A season verdict requires assessed matchweeks.
         </p>
