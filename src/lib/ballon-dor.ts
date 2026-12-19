@@ -27,6 +27,22 @@
  * match result). It is never invented.
  * `trend` reflects recent fan-sentiment movement (default `stable` pre-season).
  *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * RACE STATUS — CONCLUDED (Dec 2026)
+ * ─────────────────────────────────────────────────────────────────────────────
+ * The 2026 Ballon d'Or ceremony was held in October 2026. The race is
+ * therefore CONCLUDED. This data is archival — the contender list and scores
+ * reflect the WC 2026 cycle and have not been recomputed since.
+ *
+ * `lastUpdated` is the honest data date (2026-07-22) — NOT a dynamic
+ * "most recent Friday". The previous dynamic-Friday logic made stale data
+ * look fresh, which violated the Astra doctrine ("missing evidence must
+ * never render as an opinion").
+ *
+ * The next race is the Fans' Choice — EPL pilot (roadmap #2, R1 workstream),
+ * which requires PR #3 (intelligence layer) + A2 (metric integrity) + item 13
+ * (durable storage) before it can go live.
+ *
  * Verified against:
  *   - src/lib/verified-team-of-tournament.ts (VERIFIED_ELITE_XI)
  *   - VERIFIED_DATA.md (match facts: Mbappé 10 goals, Messi hat-trick, etc.)
@@ -62,50 +78,40 @@ export interface BallonDorContender {
 }
 
 /**
- * FRAMING copy — makes explicit that this is fan sentiment, NOT a prediction
- * of the actual Ballon d'Or (which is voted by 100 journalists + national
- * team captains/coaches). Surfaced in the UI so no reader can mistake the
- * ranking for a forecast.
+ * FRAMING copy — makes explicit that this is an ARCHIVAL fan-sentiment
+ * ranking from the concluded 2026 race, NOT a live prediction.
  *
- * `lastUpdated` is computed dynamically by getBallonDorFraming() — it returns
- * the most recent Friday (the weekly refresh day). This keeps the date current
- * without requiring manual updates.
+ * `lastUpdated` is the honest data date (2026-07-22) — the day the hardcoded
+ * contender array was last edited. It is NOT overridden at runtime.
+ * `ceremonyDate` includes "(concluded)" so even with a "Ceremony in" prefix
+ * in the UI, the past-tense status is unambiguous.
+ * `status` lets the UI conditionally render archival vs. active styling.
+ * `nextRace` points to the Fans' Choice EPL pilot (R1, roadmap #2).
  */
 export const BALLON_DOR_FRAMING = {
   title: "Ballon d'Or Race",
-  subtitle: 'Who fans think should win — not a forecast of the actual award',
+  subtitle: '2026 race concluded — archival fan-sentiment ranking',
   tagline:
-    "The Ballon d'Or is decided by 100 journalists. This is what the other 8 billion fans think.",
+    "The 2026 Ballon d'Or has been awarded. This archival fan-sentiment ranking reflects the World Cup 2026 cycle. The Fans' Choice EPL pilot race is coming next.",
   disclaimer:
-    "Fan-sentiment ranking. The actual Ballon d'Or is voted by journalists and national team captains/coaches. This reflects fan opinion, not the official vote.",
-  lastUpdated: '2026-07-22', // overridden by getBallonDorFraming() at runtime
-  ceremonyDate: 'October 2026',
+    "Archival fan-sentiment ranking from the WC 2026 cycle. The actual Ballon d'Or is voted by journalists and national team captains/coaches. The Fans' Choice EPL pilot race is coming next.",
+  lastUpdated: '2026-07-22', // honest data date — NOT overridden at runtime
+  ceremonyDate: 'October 2026 (concluded)',
+  status: 'concluded' as const,
+  nextRace: "Fans' Choice — EPL pilot (coming soon)",
 } as const
 
 /**
- * Get the framing with a dynamically-computed `lastUpdated` date.
+ * Get the framing. The 2026 race is concluded — the data is archival.
  *
- * Returns the most recent Friday at or before the current date. This makes the
- * "Updated YYYY-MM-DD" label refresh weekly without requiring manual edits.
- * (Fan sentiment is re-aggregated weekly, so the date reflects the last
- * aggregation cycle, not the actual moment a fan voted.)
+ * `lastUpdated` is the static literal from BALLON_DOR_FRAMING (2026-07-22),
+ * which is the honest date the contender array was last edited. The previous
+ * implementation computed "most recent Friday" at runtime, making stale
+ * hardcoded data appear fresh — an integrity violation per the Astra
+ * doctrine. That logic is removed.
  */
 export function getBallonDorFraming(): typeof BALLON_DOR_FRAMING {
-  const now = new Date()
-  // Get the most recent Friday: days since Friday = (day + 2) % 7
-  // (Sunday=0, Monday=1, ..., Friday=5, Saturday=6)
-  const dayOfWeek = now.getUTCDay() // 0=Sun, 5=Fri
-  const daysSinceFriday = (dayOfWeek + 2) % 7
-  const lastFriday = new Date(now)
-  lastFriday.setUTCDate(now.getUTCDate() - daysSinceFriday)
-  lastFriday.setUTCHours(0, 0, 0, 0)
-  const yyyy = lastFriday.getUTCFullYear()
-  const mm = String(lastFriday.getUTCMonth() + 1).padStart(2, '0')
-  const dd = String(lastFriday.getUTCDate()).padStart(2, '0')
-  return {
-    ...BALLON_DOR_FRAMING,
-    lastUpdated: `${yyyy}-${mm}-${dd}`,
-  }
+  return BALLON_DOR_FRAMING
 }
 
 // ── Verified contender pool ──────────────────────────────────────────────────
@@ -115,6 +121,9 @@ export function getBallonDorFraming(): typeof BALLON_DOR_FRAMING {
 // VERIFIED_DATA.md. Every name, nation, club, and reason is verified.
 //
 // The list is ordered by ballonDorScore (highest first) — this IS the ranking.
+//
+// NOTE: This data is ARCHIVAL (race concluded October 2026). The scores were
+// computed during the WC 2026 cycle and have not been recomputed since.
 
 export const VERIFIED_BALLON_DOR_CONTENDERS: BallonDorContender[] = [
   {
