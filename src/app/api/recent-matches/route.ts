@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { findEPLTeam } from '@/lib/epl-teams'
 import { fetchBootstrap, fetchFixtures, resolveTeamCodes } from '@/lib/fpl-api'
+import { fixtureResult } from '@/lib/fixture-result'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -77,13 +78,10 @@ export async function GET(request: NextRequest) {
         const away = teams.get(fixture.team_a)
         if (!home || !away) continue
         const key = home.code + ':' + away.code
-        const provisional = fixture.finished !== true && fixture.finished_provisional === true
-        if (fixture.finished !== true && !provisional) continue
-        const { team_h_score: homeScore, team_a_score: awayScore } = fixture
-        if (homeScore == null || awayScore == null || !Number.isInteger(homeScore) ||
-            !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) continue
+        const result = fixtureResult(fixture)
+        if (!result) continue
+        const { homeScore, awayScore, provisional } = result
         checked = true
-        if (provisional && results.has(key)) continue
         names.set(home.code, home.name)
         names.set(away.code, away.name)
         results.set(key, {
