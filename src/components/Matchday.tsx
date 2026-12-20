@@ -10,6 +10,7 @@ import ClubLogo from '@/components/common/ClubLogo'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
 import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
 import { FanCardButton } from '@/components/common/FanCardButton'
+import { PlayerBallot } from './PlayerBallot'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
@@ -439,6 +440,9 @@ function Results() {
                       {m.awayTeam.name}
                     </span>
                   </div>
+                  {m.fixtureId && !m.provisional && (
+                    <PlayerBallot fixture={m.fixtureId} home={m.homeTeam.code} away={m.awayTeam.code} />
+                  )}
                   {m.preview && (
                     <blockquote className="mt-3 border-l-2 border-emerald-500 pl-3 text-sm">
                       <p className="line-clamp-3 break-words">{m.preview.excerpt}</p>
