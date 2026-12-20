@@ -1,3 +1,4 @@
+import { voteDb } from '@/lib/vote-store'
 /**
  * EPL Club Fan Mood Aggregator
  *
@@ -21,7 +22,6 @@
  */
 
 import { fanRating } from './fan-rating'
-import { db } from '@/lib/db'
 import { EPL_CLUBS } from '@/lib/epl-clubs'
 
 export interface EPLClubMood {
@@ -70,7 +70,7 @@ export async function fetchEPLClubMood(): Promise<EPLClubMood[]> {
     // Prisma doesn't support groupBy + avg in a single typed call on SQLite
     // for our schema; we read all rows and aggregate in JS. The table is
     // small (votes table never exceeds a few thousand rows in practice).
-    const votes = await db.fanVote.findMany({
+    const votes = await voteDb().fanVote.findMany({
       where: { teamCode: { in: clubCodes } },
       select: { teamCode: true, score: true },
     })

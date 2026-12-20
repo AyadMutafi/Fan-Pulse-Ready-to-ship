@@ -1,5 +1,6 @@
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { NextResponse } from 'next/server'
+import { voteDb } from '@/lib/vote-store'
 import { db } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
@@ -23,14 +24,21 @@ export async function GET(request: Request) {
   try {
     // Cheapest possible DB round-trip — just a count.
     await db.wCStage.count()
+    const votes = voteDb()
+    if (votes !== db) {
+      await votes.$queryRaw`SELECT
+        EXISTS(SELECT 1 FROM FanVote), EXISTS(SELECT 1 FROM TransferVote),
+        EXISTS(SELECT 1 FROM PlayerBallot)`
+    }
     return NextResponse.json({
+      voteStorage: votes === db ? 'local' : 'turso',
       status: 'ok',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       dbLatencyMs: Date.now() - started,
     })
-  } catch (err) {
-    console.error('[health] DB check failed:', err)
+  } catch {
+    console.error('[health] Database check failed')
     return NextResponse.json(
       {
         status: 'degraded',

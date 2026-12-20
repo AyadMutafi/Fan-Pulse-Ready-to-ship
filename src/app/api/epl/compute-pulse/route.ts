@@ -1,3 +1,4 @@
+import { voteDb } from '@/lib/vote-store'
 /**
  * POST /api/epl/compute-pulse (admin-protected)
  *
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
 
     // 3. Aggregate FanVote sentiment per team
     const teamSentiments = new Map<string, { avg: number; count: number }>()
-    const votes = await getDb().fanVote.findMany({
+    const votes = await voteDb().fanVote.findMany({
       where: { teamCode: { in: [...new Set(players.map((p) => p.teamCode))] } },
       select: { teamCode: true, score: true },
     })

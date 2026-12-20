@@ -1,3 +1,4 @@
+import { voteDb } from '@/lib/vote-store'
 /**
  * Pulse Score Engine — the REAL weighted formula.
  *
@@ -263,7 +264,7 @@ export async function computeAllPulseScores(
       where: { teamCode: { in: teamCodes }, platform: 'all', period: '24h' },
       select: { teamCode: true, avgSentiment: true, postCount: true },
     }),
-    database.fanVote.findMany({
+    voteDb().fanVote.findMany({
       where: { teamCode: { in: teamCodes } },
       select: { teamCode: true, score: true },
     }),
@@ -360,7 +361,7 @@ export async function computePlayerPulseScore(
       where: { teamCode: player.nationCode, platform: 'all', period: '24h' },
       select: { avgSentiment: true, postCount: true },
     }),
-    database.fanVote.findMany({
+    voteDb().fanVote.findMany({
       where: { teamCode: player.nationCode },
       select: { score: true },
     }),

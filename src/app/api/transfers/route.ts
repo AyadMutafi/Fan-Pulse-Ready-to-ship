@@ -1,3 +1,5 @@
+import { voteDb } from '@/lib/vote-store'
+import { transferKey } from '@/lib/vote-config'
 /**
  * GET /api/transfers — list active transfer sagas, sorted by buzz volume.
  *
@@ -79,16 +81,20 @@ export async function GET(request: NextRequest) {
         sources: {
           orderBy: { reportedAt: 'desc' },
         },
-        votes: {
-          select: { vote: true, sessionId: true },
-        },
       },
     })
 
     const verifiedSagas = sagas.map(s => ({ ...s, sources: publicSources(s.sources) }))
       .filter(s => s.sources.length > 0).slice(0, limit)
+    const ballots = voteDb()
+    const key = (s: typeof verifiedSagas[number]) => ballots === db ? s.id : transferKey(s)
+    const counts = verifiedSagas.length ? await ballots.transferVote.groupBy({
+      by: ['sagaId','vote'], where: { sagaId: { in: verifiedSagas.map(key) } }, _count: { _all: true },
+    }) : []
     const res = NextResponse.json({
       sagas: verifiedSagas.map((s) => {
+        const rows = counts.filter(row => row.sagaId === key(s))
+        const count = (vote: string) => rows.find(row => row.vote === vote)?._count._all ?? 0
         return {
           id: s.id,
           playerName: s.playerName,
@@ -130,10 +136,8 @@ export async function GET(request: NextRequest) {
           // ── Fan vote aggregation ──
           // "Is this a good signing?" — live approval percentage
           voteCounts: {
-            good: (s as { votes?: { vote: string }[] }).votes?.filter((v) => v.vote === 'good').length ?? 0,
-            mixed: (s as { votes?: { vote: string }[] }).votes?.filter((v) => v.vote === 'mixed').length ?? 0,
-            bad: (s as { votes?: { vote: string }[] }).votes?.filter((v) => v.vote === 'bad').length ?? 0,
-            total: (s as { votes?: { vote: string }[] }).votes?.length ?? 0,
+            good: count('good'), mixed: count('mixed'), bad: count('bad'),
+            total: rows.reduce((total, row) => total + row._count._all, 0),
           },
           // Credibility label: completed → "Confirmed", active → "Reported", debunked → "Debunked"
           credibilityLabel:
