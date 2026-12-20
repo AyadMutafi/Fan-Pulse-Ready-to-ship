@@ -37,6 +37,13 @@ export function weeklyMood(player: TOTWPlayerData) {
   return hasEvidence(player.evidenceUrl) ? playerMood(player.sentiment) : undefined
 }
 
+export function completeFanXI(players: readonly TOTWPlayerData[]) {
+  return players.length === 11 && new Set(players.map(p => p.order)).size === 11 &&
+    new Set(players.map(p => [p.teamCode, p.playerName.trim().toLowerCase()].join('|'))).size === 11 &&
+    players.every(p => Number.isInteger(p.order) && p.order >= 0 && p.order < 11 &&
+      p.playerName.trim() && p.teamCode.trim() && weeklyMood(p))
+}
+
 export function xiMoodCaption(data: TOTWData) {
   return data.players.some(player => weeklyMood(player)) ? 'Matchweek fan reactions' : TOTW_AWAITING_REACTIONS
 }

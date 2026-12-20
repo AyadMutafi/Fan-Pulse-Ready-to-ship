@@ -1,5 +1,13 @@
 # FanPulse retest
 
+## Updated all-player design
+
+[Pulse Elite mobile](elite390d.png) · [desktop](elite1440l.png) · [Crisis Radar mobile](crisis390l.png) · [desktop](crisis1440d.png)
+
+These four screenshots supersede the mixed-initial design below. The revised pitch requires 11 verified ratings and keeps the goalkeeper at the bottom. Browser fixtures exercised all 11 accessible emoji ratings per side, including zero, in both themes at 390 and 1440 pixels. Unassessed fixtures showed a preview list instead. The revised suite passed 35 Node tests. [Windows and WSL pilot](../../x-pilot.md).
+
+## Earlier iteration
+
 These screenshots use synthetic players and locally intercepted responses. They demonstrate visual states only. No Matchweek 15 assessment is claimed.
 
 | State | Mobile | Desktop |

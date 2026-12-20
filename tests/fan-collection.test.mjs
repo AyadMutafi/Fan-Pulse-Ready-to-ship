@@ -82,3 +82,45 @@ test('five old unresolved games cannot displace future fixtures or exhaust a sma
   assert.equal(list[0].id,'fpl:6')
   clearFixturesCache()
 })
+
+import { completeFanXI } from '../src/lib/totw-view.ts'
+test('a fan pitch requires eleven distinct evidenced players, with zero eligible', () => {
+  const players = Array.from({length:11},(_,order)=>({order,playerName:'Name '+order,teamCode:'ARS',
+    evidenceUrl:'https://example.org/player/'+order,sentiment:order*10}))
+  assert.equal(completeFanXI(players),true)
+  assert.equal(completeFanXI(players.slice(1)),false)
+  for (const override of [{order:1},{order:11},{playerName:'Name 1'},{sentiment:null},{evidenceUrl:''}])
+    assert.equal(completeFanXI([{...players[0],...override},...players.slice(1)]),false)
+})
+
+import { probe, batch } from '../scripts/x-pilot.mjs'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+test('one probe page only, no automatic follow-up or missing-token request', async () => {
+  let calls = 0
+  const request = async url => {
+    calls++
+    assert.equal(new URL(url).searchParams.get('max_results'),'10')
+    return page(rows.slice(0,10),'more')
+  }
+  await assert.rejects(probe('', request))
+  assert.equal(await probe('mock',request),10)
+  assert.equal(calls,1)
+  await assert.rejects(probe('mock',async()=>new Response(null,{status:403})),/403/)
+})
+test('Hermes runs resume completed slots and persist the request budget',async ctx=>{
+  const dir=mkdtempSync(join(tmpdir(),'fan-test-'))
+  ctx.after(()=>rmSync(dir,{recursive:true,force:true}))
+  writeFileSync(join(dir,'one.assignment'),JSON.stringify(a))
+  let calls=0
+  const request=async()=>{calls++;return page()}
+  const run=limit=>batch(dir,'mock',limit,request,t+2*day)
+  await assert.rejects(run(0))
+  await assert.rejects(run(1),/cap reached/)
+  await assert.rejects(run(1),/cap reached/)
+  assert.equal(calls,1)
+  assert.equal((await run(2)).completed,1)
+  assert.equal((await run(2)).completed,0)
+  assert.equal(calls,2)
+})

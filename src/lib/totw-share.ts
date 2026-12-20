@@ -1,5 +1,6 @@
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, getInitials, weeklyMood, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
+import { evidencedRating } from './fan-rating'
+import { completeFanXI, FORMATION_ROWS, getInitials, weeklyMood, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
 
 function loadCrest(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
@@ -53,7 +54,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
   ctx.fillText('FAN PULSE / THE WEEKLY XI', 64, 72)
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 62px sans-serif'
-  ctx.fillText(isFlops ? 'Worst XI' : 'Best XI', 64, 154)
+  ctx.fillText(completeFanXI(data.players) ? (isFlops ? 'Crisis Radar' : 'Pulse Elite') : 'Matchweek preview', 64, 154)
   ctx.font = '30px sans-serif'
   ctx.fillStyle = '#b1c8bf'
   ctx.fillText(`Matchweek ${data.matchweek} · ${data.formation}`, 64, 210)
@@ -70,14 +71,20 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
     for (let col = 0; col < row.length; col++) {
       const p = slots.get(row[col])
       const x = 64 + 952 * (col + 0.5) / row.length
-      const y = 370 + rowIndex * 216
+      const y = 370 + (FORMATION_ROWS.length - rowIndex - 1) * 216
       ctx.textAlign = 'center'
       if (!p) { ctx.fillStyle = '#b1c8bf'; ctx.font = '22px sans-serif'; ctx.fillText('Awaiting', x, y); continue }
       ctx.fillStyle = '#112b23'; ctx.strokeStyle = accent
       ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
       const crest = crests.get(p.teamCode)
-      const mood = weeklyMood(p)
-      if (mood) { ctx.font = '60px sans-serif'; ctx.fillText(mood.emoji, x, y + 20) }
+      const mood = evidencedRating(p.sentiment, p.evidenceUrl)
+      if (mood) {
+        ctx.font = '60px sans-serif'
+        ctx.fillText(mood.emoji, x, y + 20)
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 22px sans-serif'
+        ctx.fillText(String(mood.score), x - 51, y - 32)
+      }
       else { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(getInitials(p.playerName), x, y + 8) }
       ctx.fillStyle = '#ffffff'
       ctx.font = 'bold 24px sans-serif'
