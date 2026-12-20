@@ -426,7 +426,7 @@ function Results() {
               <Fragment key={m.id}>
                 <article className="bg-card rounded-2xl border p-4">
                   <time dateTime={m.matchDate} className="text-xs text-slate-600 dark:text-slate-300">
-                    {date(m.matchDate)}
+                    {m.group && m.group + ' · '}{date(m.matchDate)}
                   </time>
                   {m.provisional && <span className="ml-2 text-xs font-medium">Provisional</span>}
                   <div className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-2 items-center text-center text-sm font-medium">
@@ -440,7 +440,7 @@ function Results() {
                       {m.awayTeam.name}
                     </span>
                   </div>
-                  {m.fixtureId && !m.provisional && (
+                  {m.fixtureId && (
                     <PlayerBallot fixture={m.fixtureId} home={m.homeTeam.code} away={m.awayTeam.code} />
                   )}
                   {m.preview && (

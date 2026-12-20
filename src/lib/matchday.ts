@@ -10,6 +10,7 @@ interface Fixture {
 }
 
 interface Result {
+  group?: string
   fixtureId?: number | null
   provisional?: boolean
   savedOnly?: boolean

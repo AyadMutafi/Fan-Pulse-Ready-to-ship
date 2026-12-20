@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client'
 import * as next from 'next/server.js'
 import * as crypto from 'node:crypto'
 import * as ballot from '../src/lib/player-ballot.ts'
+import * as result from '../src/lib/fixture-result.ts'
 import * as rate from '../src/lib/rate-limit.ts'
 
 const appearance = (id, fixture, value) => ({id,explain:[{fixture,stats:[{identifier:'minutes',value}]}]})
@@ -22,9 +23,9 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   t.after(async()=>{await db.$disconnect();rmSync(dir,{recursive:true,force:true})})
   const now = Date.UTC(2026,11,20)
   t.mock.method(Date,'now',()=>now)
-  const match = { id:7,finished:true,event:16,kickoff_time:new Date(now-86400000).toISOString(),team_h:1,team_a:2 }
+  const match = { id:7,finished:false,finished_provisional:true,team_h_score:2,team_a_score:1,event:16,kickoff_time:new Date(now-86400000).toISOString(),team_h:1,team_a:2 }
   const imports = {
-    'next/server':next, 'node:crypto':crypto, '@/lib/db':{db}, '@/lib/player-ballot':ballot, '@/lib/rate-limit':rate,
+    '@/lib/fixture-result':result, 'next/server':next, 'node:crypto':crypto, '@/lib/db':{db}, '@/lib/player-ballot':ballot, '@/lib/rate-limit':rate,
     '@/lib/fpl-api':{
       fetchFixtures:async()=>[match],
       resolveTeamCodes:()=>new Map([[1,{code:'ARS'}],[2,{code:'AVL'}]]),
@@ -54,6 +55,10 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   assert.equal((await (await get(cookie)).json()).players[0].mine,'Pleased')
   const summary=async()=> (await get('','&summary=1')).json()
   assert.equal((await summary()).players[0].distribution,null)
+  assert.equal((await summary()).provisional,true)
+  match.finished=true
+  assert.equal((await summary()).provisional,false)
+  assert.equal((await summary()).players[0].ballots,1)
   for(let i=0;i<19;i++){
     const other=await get()
     assert.equal((await other.json()).players[0].mine,null)
@@ -63,6 +68,11 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   assert.deepEqual(report.players[0].distribution,{Pleased:1,Balanced:19})
   assert.doesNotMatch(JSON.stringify(report),/voter|cookie|mine|session|score/i)
   match.finished=false
+  match.team_h_score=null
+  assert.equal((await get()).status,409)
+  match.team_h_score=2
+  match.finished_provisional=false
+  assert.equal((await get()).status,409)
   assert.equal((await write(cookie,'Thrilled')).status,409)
   match.finished=true
   match.kickoff_time=new Date(now-ballot.windowMs).toISOString()

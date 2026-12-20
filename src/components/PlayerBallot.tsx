@@ -62,7 +62,7 @@ export function PlayerBallot({ fixture, home, away }: Props) {
       </DialogTrigger>
       <DialogContent mobileSheet>
         <DialogTitle className="pr-10 text-xl font-bold">Rate the players</DialogTitle>
-        <DialogDescription>{home} v {away} · Your vote is about this match only. One vote per player in this browser. You can change it while voting is open.</DialogDescription>
+        <DialogDescription>{home} v {away} · {ballot?.provisional && 'Provisional result. '}Your vote is about this match only. One vote per player in this browser. You can change it while voting is open.</DialogDescription>
         {query.isError ? <button className="min-h-11 text-sm underline" onClick={() => query.refetch()}>Lineups unavailable · Retry</button>
           : !ballot ? <p role="status">Checking who played…</p>
           : !ballot.open ? <p>Voting has closed for this match.</p> : (

@@ -4,7 +4,7 @@ export const ballotSeason = '2026-27'
 export const windowMs = 7 * 86400000
 export type Choice = typeof playerMoods[number]['label']
 export type BallotRow = { id: number; name: string; club: string; minutes: number; mine: Choice | null }
-export type Ballot = { fixture: number; closesAt: string; open: boolean; players: BallotRow[] }
+export type Ballot = { provisional?: boolean; fixture: number; closesAt: string; open: boolean; players: BallotRow[] }
 
 export function isChoice(value: unknown): value is Choice {
   return playerMoods.some(m => m.label === value)

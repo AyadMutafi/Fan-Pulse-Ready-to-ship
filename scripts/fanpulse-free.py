@@ -1,6 +1,8 @@
 """Read FanPulse's public aggregate ballots. No API keys or third-party requests."""
 from datetime import datetime, timezone
 import json
+from time import sleep
+from urllib.error import HTTPError
 from pathlib import Path
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
@@ -14,6 +16,20 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def get(path):
+    sleep(1.1)
+    try:
+        return request_json(path)
+    except HTTPError as error:
+        if error.code != 429:
+            raise
+        delay = int(error.headers.get("Retry-After", "60"))
+        if not 1 <= delay <= 60:
+            raise
+        sleep(delay + 1)
+        return request_json(path)
+
+
+def request_json(path):
     request = Request(BASE + path, headers={"Accept": "application/json"})
     with build_opener(NoRedirect).open(request, timeout=20) as res:
         if res.headers.get_content_type() != "application/json":
@@ -26,7 +42,7 @@ def snapshot(fixture, read=get):
     data = read(path)
     if (data.get("source") != "FanPulse browser ballots" or data.get("fixture") != fixture
             or data.get("reviewed") is not False or data.get("season") != "2026-27"
-            or not data.get("players")):
+            or type(data.get("provisional")) is not bool or not data.get("players")):
         raise ValueError("Unexpected source or season")
     rows = []
     for p in data["players"]:
@@ -43,16 +59,16 @@ def snapshot(fixture, read=get):
     if len({p["id"] for p in rows}) != len(rows):
         raise ValueError("Duplicate player")
     return {"sourceUrl": BASE + path, "retrievedAt": datetime.now(timezone.utc).isoformat(),
-            **{k: data[k] for k in ("source", "season", "week", "fixture", "kickoff", "closesAt", "open", "reviewed")},
+            **{k: data[k] for k in ("source", "season", "week", "fixture", "kickoff", "closesAt", "open", "reviewed", "provisional")},
             "players": rows}
 
 
 def collect(folder, read=get):
     recent = read("/api/recent-matches?limit=50")
-    fixtures = sorted({m["fixtureId"] for m in recent["matches"]
+    fixtures = list(dict.fromkeys(m["fixtureId"] for m in recent["matches"]
                        if m.get("league") == "EPL" and m.get("status") == "completed"
-                       and m.get("provisional") is False and type(m.get("fixtureId")) is int
-                       and m["fixtureId"] > 0}, reverse=True)
+                       and type(m.get("provisional")) is bool and type(m.get("fixtureId")) is int
+                       and m["fixtureId"] > 0))
     if not fixtures:
         print("No eligible fixtures or ballots not deployed. Nothing collected.")
         return
@@ -66,10 +82,15 @@ def collect(folder, read=get):
             temp.write_text(json.dumps(row, ensure_ascii=False), encoding="utf-8")
             temp.replace(target)
             updated += 1
+        except HTTPError as error:
+            failures += 1
+            print(f"Fixture {fixture}: HTTP {error.code}")
+            if error.code == 429:
+                break
         except (OSError, KeyError, TypeError, ValueError):
             failures += 1
-            if failures >= 3:
-                break
+        if failures >= 3:
+            break
     print(f"Updated {updated}/{len(fixtures)} unreviewed fixture summaries. Errors: {failures}.")
     if failures:
         raise SystemExit(1)

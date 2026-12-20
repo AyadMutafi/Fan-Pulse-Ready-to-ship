@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { fetchBootstrap, fetchFixtures, resolveTeamCodes } from '@/lib/fpl-api'
 import { appearanceMinutes, ballotSeason as season, isChoice, windowMs } from '@/lib/player-ballot'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { fixtureResult } from '@/lib/fixture-result'
 
 export const runtime = 'nodejs'
 const cookie = 'fp-player-ballot'
@@ -39,8 +40,12 @@ async function appearances(week: number) {
 
 async function handle(req: NextRequest, write: boolean) {
   try {
-    if (!rateLimit('player-ballot:' + write + ':' + getClientIp(req), write ? 40 : 60, 60000).ok)
-      return problem('Please slow down', 429)
+    const limit = rateLimit('player-ballot:' + write + ':' + getClientIp(req), write ? 40 : 60, 60000)
+    if (!limit.ok) {
+      const res = problem('Please slow down', 429)
+      res.headers.set('Retry-After', String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))))
+      return res
+    }
     if (write && (req.headers.get('x-fanpulse-ballot') !== '1' ||
         !req.headers.get('content-type')?.startsWith('application/json') ||
         req.headers.get('sec-fetch-site') === 'cross-site')) return problem('Invalid request', 403)
@@ -56,10 +61,11 @@ async function handle(req: NextRequest, write: boolean) {
     const [matches, roster] = await Promise.all([fetchFixtures(300000), fetchBootstrap()])
     if (!matches || !roster) return problem('Fixture verification unavailable', 503)
     const match = matches.find(m => m.id === fixture)
+    const result = match && fixtureResult(match)
     const kickoff = Date.parse(match?.kickoff_time ?? '')
     if (!match || !match.event || !Number.isInteger(match.event) || match.event < 1 || match.event > 38 ||
-        match.finished !== true || !(kickoff >= Date.UTC(2026,6,1) && kickoff < Date.UTC(2027,6,1) && kickoff <= Date.now()))
-      return problem('A final 2026/27 result is required', 409)
+        !result || !(kickoff >= Date.UTC(2026,6,1) && kickoff < Date.UTC(2027,6,1) && kickoff <= Date.now()))
+      return problem('A 2026/27 full-time result is required', 409)
     const week = match.event
     const closesAt = new Date(kickoff + windowMs)
     if (write && Date.now() >= closesAt.getTime()) return problem('Ballot closed', 410)
@@ -74,7 +80,7 @@ async function handle(req: NextRequest, write: boolean) {
     })
     if (new Set(players.map(p => p.club)).size !== 2) return problem('Lineups unavailable', 503)
     await storage()
-    const meta = { season, fixture, week, kickoff: new Date(kickoff), closesAt, open: Date.now() < closesAt.getTime() }
+    const meta = { season, fixture, week, provisional: result.provisional, kickoff: new Date(kickoff), closesAt, open: Date.now() < closesAt.getTime() }
     if (summary) {
       const grouped = await db.playerBallot.groupBy({
         where: { season, fixture }, by: ['player','mood'], _count: { _all: true },
