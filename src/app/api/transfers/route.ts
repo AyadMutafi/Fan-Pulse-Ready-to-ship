@@ -21,7 +21,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { setCorsHeaders, handleOptions } from '@/lib/cors'
-import { sanitizeXPostUrl, sanitizeXPostUrlBatch } from '@/lib/validate-x-url'
+import { publicSources, reporterCount, reviewed } from '@/lib/transfer-pulse/public-sources'
+import { sanitizeXPostUrl } from '@/lib/validate-x-url'
 import { isTransferDataStale, maybeStartBackgroundRefresh } from '@/lib/transfer-pulse/auto-refresh'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
     const statusParam = url.searchParams.get('status') || 'active'
     const limit = Math.min(
       50,
-      Math.max(1, parseInt(url.searchParams.get('limit') || '30', 10)),
+      Math.max(1, parseInt(url.searchParams.get('limit') || '30', 10) || 30),
     )
 
     // When status is 'all' (or omitted on the "All" filter), return sagas of
@@ -71,13 +72,12 @@ export async function GET(request: NextRequest) {
       statusParam === 'all' ? {} : { status: statusParam }
 
     const sagas = await db.transferSaga.findMany({
-      where,
+      where: { ...where, sources: { some: { url: { in: [...reviewed] } } } },
       orderBy: [{ buzzVolume: 'desc' }, { lastUpdatedAt: 'desc' }],
-      take: limit,
+
       include: {
         sources: {
           orderBy: { reportedAt: 'desc' },
-          take: 3, // top 3 Tier 1 sources for the card
         },
         votes: {
           select: { vote: true, sessionId: true },
@@ -85,22 +85,10 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    // ANTI-HALLUCINATION: Filter out sagas where the sources array is empty
-    // but tier1Count > 0 (the hallucination pattern). A saga must have at
-    // least 1 real source URL to appear in the API response.
-    const verifiedSagas = sagas.filter(s => s.sources.length > 0 || s.tier1Count === 0)
-
-
+    const verifiedSagas = sagas.map(s => ({ ...s, sources: publicSources(s.sources) }))
+      .filter(s => s.sources.length > 0).slice(0, limit)
     const res = NextResponse.json({
       sagas: verifiedSagas.map((s) => {
-        // Anti-hallucination: batch-sanitize source URLs. The seed script
-        // generates all journalist source URLs with a shared "2059000000"
-        // snowflake prefix — the batch check detects this clustering and
-        // nulls out ALL X URLs in the batch. Individual snowflake validation
-        // (future date, invalid ID) is also applied per-URL.
-        const safeSourceUrls = sanitizeXPostUrlBatch(
-          s.sources.map((src) => src.url),
-        )
         return {
           id: s.id,
           playerName: s.playerName,
@@ -111,7 +99,7 @@ export async function GET(request: NextRequest) {
           toClubName: s.toClubName,
           status: s.status,
           feeReported: s.feeReported,
-          tier1Count: s.tier1Count,
+          tier1Count: reporterCount(s.sources),
           fanReadLikelihood: s.fanReadLikelihood,
           buzzVolume: s.buzzVolume,
           buzzTrend: s.buzzTrend,
@@ -131,11 +119,11 @@ export async function GET(request: NextRequest) {
           // NULL when no photo → UI shows initials fallback.
           // Always https://upload.wikimedia.org/ when set.
           playerPhotoUrl: s.playerPhotoUrl,
-          topSources: s.sources.map((src, i) => ({
+          topSources: s.sources.slice(0, 3).map((src) => ({
             journalistName: src.journalistName,
             journalistHandle: src.journalistHandle,
             outlet: src.outlet,
-            url: safeSourceUrls[i],
+            url: src.url,
             headline: src.headline,
             reportedAt: src.reportedAt,
           })),
@@ -154,7 +142,7 @@ export async function GET(request: NextRequest) {
             : 'Reported',
         }
       }),
-      count: sagas.length,
+      count: verifiedSagas.length,
     })
     setCorsHeaders(res, request)
     return res

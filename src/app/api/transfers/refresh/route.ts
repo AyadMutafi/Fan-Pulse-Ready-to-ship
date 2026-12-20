@@ -24,6 +24,8 @@
  * the existing discovery + feed-scan pipelines, which only create sagas from
  * verified Tier 1 journalist X posts with real URLs and decoded dates.
  */
+import { publicSources, reporterCount, reviewed } from '@/lib/transfer-pulse/public-sources'
+import { sanitizeXPostUrl } from '@/lib/validate-x-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { setCorsHeaders, handleOptions } from '@/lib/cors'
@@ -122,18 +124,18 @@ export async function POST(request: NextRequest) {
 
   // ── Return the freshly refreshed active sagas ──────────────────────────
   try {
-    const sagas = await db.transferSaga.findMany({
-      where: { status: 'active' },
+    const candidates = await db.transferSaga.findMany({
+      where: { status: 'active', sources: { some: { url: { in: [...reviewed] } } } },
       orderBy: [{ buzzVolume: 'desc' }, { lastUpdatedAt: 'desc' }],
       take: 30,
       include: {
         sources: {
           orderBy: { reportedAt: 'desc' },
-          take: 3,
         },
       },
     })
 
+    const sagas = candidates.map(s => ({ ...s, sources: publicSources(s.sources) })).filter(s => s.sources.length)
     const res = NextResponse.json({
       ok: true,
       refreshed: true,
@@ -149,7 +151,7 @@ export async function POST(request: NextRequest) {
         toClubName: s.toClubName,
         status: s.status,
         feeReported: s.feeReported,
-        tier1Count: s.tier1Count,
+        tier1Count: reporterCount(s.sources),
         fanReadLikelihood: s.fanReadLikelihood,
         buzzVolume: s.buzzVolume,
         buzzTrend: s.buzzTrend,
@@ -160,9 +162,9 @@ export async function POST(request: NextRequest) {
         firstReportedAt: s.firstReportedAt,
         lastUpdatedAt: s.lastUpdatedAt,
         resolvedAt: s.resolvedAt,
-        resolutionUrl: s.resolutionUrl,
+        resolutionUrl: sanitizeXPostUrl(s.resolutionUrl),
         playerPhotoUrl: s.playerPhotoUrl,
-        topSources: s.sources.map((src) => ({
+        topSources: s.sources.slice(0, 3).map((src) => ({
           journalistName: src.journalistName,
           journalistHandle: src.journalistHandle,
           outlet: src.outlet,

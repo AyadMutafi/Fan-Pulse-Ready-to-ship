@@ -1,3 +1,5 @@
+import { sanitizeXPostUrl } from './validate-x-url.ts'
+
 export function validScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
 }
@@ -26,7 +28,7 @@ export function hasEvidence(url: unknown): url is string {
   if (typeof url !== 'string' || !/^https:\/\/[^/]+\//.test(url)) return false
   try {
     const parsed = new URL(url)
-    return !!parsed.hostname && !parsed.username && !parsed.password
+    return !!parsed.hostname && sanitizeXPostUrl(url) !== null
   } catch {
     return false
   }

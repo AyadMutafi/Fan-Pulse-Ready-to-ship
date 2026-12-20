@@ -1,3 +1,4 @@
+import { publicSources } from '@/lib/transfer-pulse/public-sources'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
@@ -61,10 +62,10 @@ export async function POST(
     // Check the saga exists
     const saga = await db.transferSaga.findUnique({
       where: { id: sagaId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, sources: true },
     })
 
-    if (!saga) {
+    if (!saga || !publicSources(saga.sources).length) {
       return NextResponse.json({ error: 'Transfer saga not found' }, { status: 404 })
     }
 

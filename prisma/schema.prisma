@@ -899,3 +899,21 @@ model PulseSnapshot {
 
   @@index([scope, takenAt])
 }
+
+/// Private first-party match ballots. Browser keys are scoped to a fixture.
+/// No row is a verified social post or an approved weekly assessment.
+model PlayerBallot {
+  season    String
+  fixture   Int
+  player    Int
+  voter     String
+  week      Int
+  club      String
+  name      String
+  mood      String
+  kickoff   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([season, fixture, player, voter])
+}

@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
 
 async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
   const edition = publishedEplWeeks.find(week => week.matchweek === matchweek)
-  if (edition) {
+  if (edition && weeklyXI(edition, type).length) {
     const players = weeklyXI(edition, type)
     return {
       totw: { formation: '4-3-3', matchweek, type, players, publishedAt: edition.publishedAt },

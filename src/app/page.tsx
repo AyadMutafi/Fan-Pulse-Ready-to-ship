@@ -25,12 +25,6 @@ import type { PlayerCardData } from '@/lib/player-card-data'
 import { fromSentimentPlayer } from '@/lib/player-card-data'
 import { useCardCollection } from '@/hooks/use-card-collection'
 
-function getSentimentColor(score: number) {
-  if (score >= 80) return 'text-[#10B981]'
-  if (score >= 50) return 'text-[#FF6B35]'
-  return 'text-[#EF4444]'
-}
-
 interface BallonDorContender {
   name: string
   nationCode: string
@@ -320,9 +314,9 @@ function SentimentsTab() {
         className="space-y-1"
       >
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-2xl font-bold tracking-tight text-[#1A1A1A] dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] dark:text-white">
             World Cup 2026 archive
-          </h2>
+          </h1>
           {!loading && !error && (
             <span className="text-xs font-semibold text-[#666] dark:text-[#CCCCCC]">
               {filtered.length} {filtered.length === 1 ? 'player' : 'players'}
@@ -341,10 +335,10 @@ function SentimentsTab() {
               key={mood.id}
               onClick={() => setFilter(mood.id)}
               className={`
-                shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2
+                min-h-11 shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2
                 ${isActive
-                  ? 'bg-[#6C2BD9] text-white shadow-md shadow-[#6C2BD9]/20'
-                  : 'bg-[#F8F9FA] dark:bg-[#2D2D2D] text-[#666] dark:text-[#CCCCCC] border border-[#E0E0E0] dark:border-white/10 hover:border-[#6C2BD9]/30'
+                  ? 'bg-emerald-800 text-white shadow-md'
+                  : 'bg-card text-foreground border border-[#E0E0E0] dark:border-white/10 hover:border-[#6C2BD9]/30'
                 }
               `}
             >
@@ -423,13 +417,7 @@ function SentimentsTab() {
                   >
                     <PlayerCard data={cardData} archival size="compact" onView={markCardSeen} />
                     <div className="flex items-center gap-1.5">
-                      <div className="sentiment-bar w-20">
-                        <div
-                          className={`sentiment-bar-fill ${player.pulseScore >= 80 ? 'sentiment-positive' : player.pulseScore >= 50 ? 'sentiment-neutral' : 'sentiment-negative'}`}
-                          style={{ width: `${player.sentiment}%` }}
-                        />
-                      </div>
-                      <span className={`text-[10px] font-semibold ${getSentimentColor(player.pulseScore)}`}>
+                      <span className="text-xs font-semibold text-foreground">
                         {t(labelKey)}
                       </span>
                     </div>
@@ -447,7 +435,9 @@ function SentimentsTab() {
 function subscribeToTab(update: () => void) {
   const change = () => {
     update()
-    window.scrollTo(0, 0)
+    if (window.location.hash === "#club-vote") {
+      requestAnimationFrame(() => document.getElementById("club-vote")?.scrollIntoView({ block: "center" }))
+    } else window.scrollTo(0, 0)
   }
   window.addEventListener('hashchange', change)
   return () => window.removeEventListener('hashchange', change)

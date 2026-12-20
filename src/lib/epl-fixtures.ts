@@ -16,14 +16,7 @@
  *       FPL season. This handles promotion/relegation automatically — we
  *       don't hardcode team IDs.
  *
- *   Fallback source: Wikipedia via webSearch
- *     - Queries "Premier League fixtures {Month Year}" and parses the search
- *       result snippets for fixture-like patterns. This is best-effort and
- *       may return empty results. We NEVER fabricate kickoff times.
- *
- *   Honest empty state: if both sources fail (off-season, network down,
- *     FPL API redesigned, etc.), we return an EMPTY array. The UI renders
- *       "EPL fixtures loading — season kicks off soon" — never fake data.
+ * Return no fixtures when the structured feed is unavailable.
  *
  * Caching: results are cached in-process for 30 minutes (FIXTURES_TTL_MS).
  * Fixtures don't change minute-to-minute; the cache drastically cuts FPL
@@ -34,7 +27,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { webSearch } from '@/lib/ai'
+
 
 /** A single EPL fixture, normalized to our app's shape. */
 export interface EPLFixture {
@@ -197,22 +190,6 @@ function formatKickoffLabel(date: Date): string {
   return `${monthNames[kickoff.getMonth()]} ${kickoff.getDate()}, ${timeStr}`
 }
 
-/** Derive the fixture status (upcoming/live/completed) from FPL fields. */
-function deriveStatus(
-  finished: boolean,
-  kickoff: Date,
-  now: Date,
-): 'upcoming' | 'live' | 'completed' {
-  if (finished) return 'completed'
-  // Live window: kickoff was in the past 2 hours and not yet finished.
-  // FPL doesn't expose a "started" flag, so we use a 2-hour window heuristic.
-  const twoHoursMs = 2 * 60 * 60 * 1000
-  if (kickoff.getTime() <= now.getTime() && now.getTime() - kickoff.getTime() < twoHoursMs) {
-    return 'live'
-  }
-  return 'upcoming'
-}
-
 /** Fetch with a 6-second timeout. */
 async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController()
@@ -253,8 +230,7 @@ interface FPLFixture {
 
 /**
  * Resolve FPL team IDs to { code, name } pairs via the bootstrap-static
- * endpoint. Falls back to the static FPL_ID_TO_CODE map + nameToCode when
- * the bootstrap endpoint is unreachable.
+ * endpoint. Missing team data cannot reliably identify a fixture.
  */
 async function resolveTeams(): Promise<Map<number, { code: string; name: string }>> {
   const out = new Map<number, { code: string; name: string }>()
@@ -282,10 +258,6 @@ async function resolveTeams(): Promise<Map<number, { code: string; name: string 
     console.warn('[epl-fixtures] bootstrap-static failed:', err)
   }
 
-  // Fallback: use the static map. Limited to the well-known clubs.
-  for (const [id, code] of Object.entries(FPL_ID_TO_CODE)) {
-    out.set(Number(id), { code, name: code })
-  }
   return out
 }
 
@@ -295,7 +267,7 @@ async function resolveTeams(): Promise<Map<number, { code: string; name: string 
  * Returns fixtures sorted by kickoff time ascending. The caller may slice
  * the result to the desired limit (default 8).
  */
-async function fetchFromFPL(limit: number): Promise<EPLFixture[]> {
+async function fetchFromFPL(): Promise<EPLFixture[]> {
   const teams = await resolveTeams()
   if (teams.size === 0) return []
 
@@ -317,7 +289,7 @@ async function fetchFromFPL(limit: number): Promise<EPLFixture[]> {
     const kickoff = new Date(f.kickoff_time)
     if (Number.isNaN(kickoff.getTime())) continue
 
-    const status = deriveStatus(f.finished, kickoff, now)
+    if (f.finished || f.started || kickoff <= now) continue
 
     mapped.push({
       id: `fpl:${f.id}`,
@@ -332,96 +304,31 @@ async function fetchFromFPL(limit: number): Promise<EPLFixture[]> {
       competition: 'Premier League',
       matchweek: f.event ?? 0,
       venue: f.venue,
-      status,
+      status: 'upcoming',
       homeScore: f.team_h_score ?? undefined,
       awayScore: f.team_a_score ?? undefined,
     })
   }
 
-  // Sort by kickoff ascending. Include completed (recently finished) and
-  // upcoming — the UI will visually distinguish them. Limit after sort.
   mapped.sort((a, b) => a.kickoffAt.getTime() - b.kickoffAt.getTime())
 
-  // Prefer upcoming fixtures first; if none upcoming (off-season), show the
-  // most recent completed fixtures so the section isn't empty.
-  const upcoming = mapped.filter((f) => f.status !== 'completed')
-  const recentCompleted = mapped
-    .filter((f) => f.status === 'completed')
-    .slice(-4) // last 4 completed
-    .reverse()
-
-  const ordered = upcoming.length > 0 ? upcoming : recentCompleted
-  return ordered.slice(0, Math.max(1, limit))
+  return mapped
 }
 
-/**
- * Fallback: parse Wikipedia search snippets for fixture-like patterns.
- *
- * Best-effort. The web search returns snippets like:
- *   "Arsenal vs Chelsea — Premier League, August 15, 2026 at 20:00"
- *
- * We extract team names + dates when possible. When parsing fails or the
- * search returns no useful results, we return an empty array (honest empty
- * state). We NEVER fabricate fixtures.
- */
-async function fetchFromWebSearch(limit: number): Promise<EPLFixture[]> {
-  const now = new Date()
-  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-  const query = `Premier League fixtures ${monthNames[now.getMonth()]} ${now.getFullYear()} site:wikipedia.org`
-
-  try {
-    const result = await webSearch(query, { maxResults: 6 })
-    if (!result.ok || result.items.length === 0) return []
-
-    // We don't have a reliable parser for arbitrary search snippets.
-    // Returning an empty array triggers the UI's honest empty state.
-    // (Parsing free-text fixture lists is fragile and risks hallucination.)
-    void limit
-    return []
-  } catch (err) {
-    console.warn('[epl-fixtures] webSearch fallback failed:', err)
-    return []
-  }
-}
-
-/**
- * Fetch upcoming EPL fixtures.
- *
- * Tries the FPL API first (real, structured data). Falls back to a Wikipedia
- * web search. If both fail, returns an empty array — the caller MUST render
- * an honest empty state and never fabricate fixtures.
- *
- * @param limit  Max fixtures to return (default 8). The featured match is
- *               the first upcoming fixture (or the most recent completed
- *               fixture during the off-season).
- */
-export async function fetchUpcomingEPLFixtures(
-  limit = 8,
-): Promise<EPLFixture[]> {
-  // Cache hit?
-  if (fixturesCache && Date.now() - fixturesCache.fetchedAt < FIXTURES_TTL_MS) {
-    return fixturesCache.fixtures.slice(0, limit)
-  }
-
-  let fixtures: EPLFixture[] = []
-  try {
-    fixtures = await fetchFromFPL(limit)
-  } catch (err) {
-    console.warn('[epl-fixtures] FPL fetch threw:', err)
-    fixtures = []
-  }
-
-  if (fixtures.length === 0) {
+// The cache holds the full schedule so a kickoff or larger request can refill the list.
+export async function fetchUpcomingEPLFixtures(limit = 8): Promise<EPLFixture[]> {
+  if (!fixturesCache || Date.now() - fixturesCache.fetchedAt >= FIXTURES_TTL_MS) {
     try {
-      fixtures = await fetchFromWebSearch(limit)
+      const fixtures = await fetchFromFPL()
+      if (!fixtures.length) return []
+      fixturesCache = { fixtures, fetchedAt: Date.now() }
     } catch (err) {
-      console.warn('[epl-fixtures] webSearch fallback threw:', err)
+      console.warn('[epl-fixtures] FPL fetch failed', err)
+      return []
     }
   }
-
-  // Cache the result (even if empty — saves re-trying FPL on every request).
-  fixturesCache = { fixtures, fetchedAt: Date.now() }
-  return fixtures.slice(0, limit)
+  const now = Date.now()
+  return fixturesCache.fixtures.filter(f => f.kickoffAt.getTime() > now).slice(0, limit)
 }
 
 /**

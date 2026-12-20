@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
     const now = Date.now()
     const results = new Map<string, {
       id: string
+      fplFixtureId?: number | null
       homeTeamCode: string
       awayTeamCode: string
       homeScore: number | null
@@ -87,6 +88,7 @@ export async function GET(request: NextRequest) {
         names.set(away.code, away.name)
         results.set(key, {
           id: saved.get(key)?.id ?? `fpl:${fixture.id}`,
+          fplFixtureId: fixture.id,
           homeTeamCode: home.code, awayTeamCode: away.code,
           homeScore, awayScore, kickoffAt, matchweek: fixture.event,
           status: 'completed', provisional,
@@ -139,6 +141,7 @@ export async function GET(request: NextRequest) {
     }
     const eplMatches = [...recent, ...upcoming].map(m => ({
       id: m.id,
+      fixtureId: m.fplFixtureId ?? null,
       homeTeam: team(m.homeTeamCode),
       awayTeam: team(m.awayTeamCode),
       homeScore: m.homeScore,
