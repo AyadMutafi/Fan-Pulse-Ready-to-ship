@@ -1,24 +1,21 @@
 /**
  * POST /api/epl/totw/publish (admin-protected)
  *
- * Generates and publishes a Team of the Week (or Flops of the Week) for a
- * given matchweek. Persists it to the TeamOfTheWeek + TOTWPlayer tables so
- * subsequent GET /api/epl/totw requests return the published version.
+ * Snapshot an already approved XI for a given matchweek.
  *
  *   Body: { matchweek: number, type: "totw" | "flops" }
  *
  * Rate-limit: 1 req/min/IP (admin-only).
  *
- * ANTI-HALLUCINATION: the TOTW is generated from real LeaguePlayer + LeagueMatch
- * data using generateTOTW(). When no completed matches exist, the publish fails
- * with a clear error — we NEVER publish a fabricated XI.
+ * Only a complete reviewed edition may be copied to a database snapshot.
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '@/lib/db'
 import { isAdminAuthorized, unauthorizedResponse } from '@/lib/admin-auth'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
-import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
+import { publishedEplWeeks, weeklyXI } from '@/lib/epl-weekly-editions'
+import { getLatestMatchweek } from '@/lib/totw-generator'
 
 export const runtime = 'nodejs'
 
@@ -56,54 +53,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Generate the TOTW
-    const generated = await generateTOTW(getDb(), matchweek, type)
-    if (!generated.hasMatchData || generated.players.length === 0) {
-      return NextResponse.json(
-        {
-          error: `No match data for matchweek ${matchweek} — cannot generate TOTW`,
-        },
-        { status: 400 },
-      )
+    const edition = publishedEplWeeks.find(e => e.matchweek === matchweek)
+    const players = edition ? weeklyXI(edition, type) : []
+    if (!edition || players.length !== 11) {
+      return NextResponse.json({ error: 'A complete reviewed XI is required' }, { status: 409 })
     }
-
-    // Upsert the TOTW record + players
-    const existing = await getDb().teamOfTheWeek.findFirst({
-      where: {
-        league: 'EPL',
-        season: '2026-27',
-        matchweek,
-        type,
-      },
-    })
-
-    if (existing) {
-      // Delete old players + TOTW, recreate
-      await getDb().tOTWPlayer.deleteMany({ where: { totwId: existing.id } })
-      await getDb().teamOfTheWeek.delete({ where: { id: existing.id } })
-    }
-
-    const totw = await getDb().teamOfTheWeek.create({
-      data: {
-        league: 'EPL',
-        season: '2026-27',
-        matchweek,
-        type,
-        formation: generated.formation,
-        publishedAt: new Date(),
-        players: {
-          create: generated.players.map((p) => ({
-            playerName: p.playerName,
-            teamCode: p.teamCode,
-            position: p.position,
-            pulseScore: p.pulseScore,
-            sentiment: p.sentiment,
-            matchInfo: p.matchInfo,
-            photoUrl: p.photoUrl,
-            order: p.order,
-          })),
-        },
-      },
+    const key = { league: 'EPL', season: '2026-27', matchweek, type }
+    const publishedAt = new Date(edition.publishedAt)
+    const create = players.map(({ playerName, teamCode, position, sentiment, order }) =>
+      ({ playerName, teamCode, position, sentiment, order }))
+    const totw = await getDb().teamOfTheWeek.upsert({
+      where: { league_season_matchweek_type: key },
+      create: { ...key, publishedAt, players: { create } },
+      update: { publishedAt, formation: '4-3-3', players: { deleteMany: {}, create } },
       include: { players: true },
     })
 

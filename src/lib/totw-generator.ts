@@ -7,7 +7,7 @@
  * Selection logic:
  *   1. Find all completed LeagueMatches for the given matchweek.
  *   2. For each LeaguePlayer, compute a matchweek score:
- *      pulseScore (60%) + sentiment (30%) + match result bonus (10%)
+ *      Provisional selection uses FPL data and team results only.
  *   3. Pick the top-scoring player for each position in a 4-3-3 formation:
  *      GK × 1, RB × 1 (or DEF), CB × 2, LB × 1 (or DEF), CM × 2, CAM × 1, RW × 1, ST × 1, LW × 1
  *   4. For "flops", pick the LOWEST-scoring players instead.
@@ -28,13 +28,13 @@ export interface TOTWSelection {
   playerName: string
   teamCode: string
   position: string // "GK" | "RB" | "CB" | "LB" | "CM" | "CAM" | "RW" | "ST" | "LW"
-  pulseScore: number
-  sentiment: number
+  pulseScore: null
+  sentiment: null
   discussions?: ReturnType<typeof clubDiscussions>
   matchInfo: string
   photoUrl: string | null
   order: number
-  /** Fan sentiment trend — derived from match result: W=rising, L=falling, D=stable */
+  /** Club result trend — derived from match result: W=rising, L=falling, D=stable */
   trend: 'rising' | 'stable' | 'falling'
 }
 
@@ -130,7 +130,7 @@ export async function generateTOTW(
     }
   }
 
-  // 2b. Fetch FPLPlayer data for derived sentiment/pulseScore computation.
+  // 2b. Fetch FPLPlayer data for provisional selection.
   const fplIds = rawPlayers.map((p) => p.fplId).filter((id): id is number => id !== null)
   const fplPlayers = await db.fPLPlayer.findMany({
     where: { fplId: { in: fplIds } },
@@ -139,54 +139,24 @@ export async function generateTOTW(
 
   const clubResults = getClubResults(matches)
 
-  // 3b. Compute derived pulseScore for ALL players and sort in-memory.
+  // 3b. Compute selection score for ALL players and sort in-memory.
   // This is the critical fix: when LeaguePlayer.pulseScore = 0 for everyone
   // (no fan votes), the DB orderBy returns the same order for both 'desc'
   // (TOTW) and 'asc' (FLOPS) — so both pick the same Arsenal players.
   // By computing derived scores from FPL form/goals/assists + match result,
   // we ensure TOTW picks big WINNERS and FLOPS picks big LOSERS.
-  const playersWithDerived = rawPlayers.map((p) => {
+  const playersWithDerived = rawPlayers.filter(p => clubResults.has(p.teamCode)).map((p) => {
     const results = clubResults.get(p.teamCode)
     // The ranking can use a single fixture result. A double gameweek has no single result.
     const matchResult = results?.length === 1 ? results[0] : undefined
     const fplData = p.fplId ? fplPlayerMap.get(p.fplId) : undefined
 
-    const hasRealSentiment = p.sentiment !== 50
-    const hasRealPulse = p.pulseScore > 0
-
-    const derivedSentiment = hasRealSentiment
-      ? p.sentiment
-      : computeDerivedSentiment(fplData, matchResult?.result, p.position)
-
-    const derivedPulseScore = hasRealPulse
-      ? p.pulseScore
-      : computeDerivedPulseScore(fplData, matchResult, p.position)
-
-    return {
-      ...p,
-      _derivedPulseScore: derivedPulseScore,
-      _derivedSentiment: derivedSentiment,
-      _matchResult: matchResult,
-    }
+    return { ...p, selectionScore: computeSelectionScore(fplData, matchResult, p.position), _matchResult: matchResult }
   })
 
-  // Sort by fan sentiment (from X.com via xAI) when available, otherwise by
-  // derived pulseScore. TOTW = highest sentiment first, FLOPS = lowest first.
-  // The user wants TOTW selections to "primarily rely on the feedback and
-  // opinions gathered from fans on X.com" — so real fan sentiment takes
-  // priority over match stats.
-  playersWithDerived.sort((a, b) => {
-    // Use real sentiment if it's not the default 50 (i.e., scan has run)
-    const aHasReal = a.sentiment !== 50
-    const bHasReal = b.sentiment !== 50
-    if (aHasReal && bHasReal) {
-      return type === 'totw' ? b.sentiment - a.sentiment : a.sentiment - b.sentiment
-    }
-    // Fall back to derived pulseScore when real sentiment isn't available
-    return type === 'totw'
-      ? b._derivedPulseScore - a._derivedPulseScore
-      : a._derivedPulseScore - b._derivedPulseScore
-  })
+  // Provisional ordering only. A default value or a historic scan is not a weekly observation.
+  playersWithDerived.sort((a, b) => type === 'totw'
+    ? b.selectionScore - a.selectionScore : a.selectionScore - b.selectionScore)
 
   // 4. Assign each player to their best formation slot
   // For each formation slot, pick the top-scoring eligible player
@@ -227,8 +197,8 @@ export async function generateTOTW(
         playerName: pick.name,
         teamCode: pick.teamCode,
         position: slot.pos,
-        pulseScore: pick._derivedPulseScore,
-        sentiment: pick._derivedSentiment,
+        pulseScore: null,
+        sentiment: null,
         discussions: clubDiscussions(matches, pick.teamCode),
         matchInfo,
         photoUrl: pick.photoUrl,
@@ -238,7 +208,7 @@ export async function generateTOTW(
       continue
     }
 
-    // Pick the top player for this slot (already sorted by derived pulseScore)
+    // Pick the top player for this slot (already sorted by selection score)
     const pick = eligible[0]
     usedPlayerIds.add(pick.id)
     teamPickCount.set(pick.teamCode, (teamPickCount.get(pick.teamCode) ?? 0) + 1)
@@ -252,8 +222,8 @@ export async function generateTOTW(
       playerName: pick.name,
       teamCode: pick.teamCode,
       position: slot.pos,
-      pulseScore: pick._derivedPulseScore,
-      sentiment: pick._derivedSentiment,
+      pulseScore: null,
+      sentiment: null,
       discussions: clubDiscussions(matches, pick.teamCode),
       matchInfo,
       photoUrl: pick.photoUrl,
@@ -267,7 +237,7 @@ export async function generateTOTW(
     players: selections,
     matchweek,
     type,
-    hasMatchData: true,
+    hasMatchData: selections.length > 0,
   }
 }
 
@@ -313,71 +283,8 @@ export async function getCurrentMatchweek(
   return latest?.matchweek ?? 1
 }
 
-// ─── Derived Sentiment + PulseScore (FIX-02) ─────────────────────────────────
-//
-// When fan votes = 0, LeaguePlayer.sentiment defaults to 50 (neutral 😐) and
-// pulseScore defaults to 0. This makes the TOTW look "dead" — all players show
-// the same neutral mood and 0 PULSE. We derive both values from FPL player
-// stats (form, goals, assists, clean sheets) + match result so the TOTW is
-// visually meaningful even before fans start voting.
-//
-// Once real FanVote data comes in, /api/epl/compute-pulse overwrites
-// LeaguePlayer.sentiment and pulseScore with real values — the derived
-// fallback is only used when no real data exists.
-
 /**
- * Compute a derived sentiment score (0-100) from FPL player stats.
- *
- * Formula:
- *   base = 50 (neutral)
- *   + form bonus: (form - 3) × 4, clamped to [-20, +40]
- *   + goals bonus: +8 per goal (max +24)
- *   + assists bonus: +5 per assist (max +15)
- *   + clean sheet bonus (DEF/GK only): +10
- *   + match result bonus: W=+10, D=+0, L=-10
- *   Final clamp: [15, 95]
- *
- * This produces a realistic distribution:
- *   - A GK with a clean sheet + win → ~75 (😊)
- *   - A ST with 2 goals + win → ~85 (🤩)
- *   - A MID with 0 goals in a loss → ~30 (😟)
- */
-function computeDerivedSentiment(
-  fplData: FPLPlayer | undefined,
-  matchResult: 'W' | 'D' | 'L' | undefined,
-  position: string,
-): number {
-  if (!fplData) return 50 // No FPL data → truly neutral
-
-  let score = 50
-
-  // Form bonus (FPL form is 0-10, typical range 2-8)
-  const form = Number(fplData.form) || 0
-  score += Math.max(-20, Math.min(40, (form - 3) * 4))
-
-  // Goals bonus
-  const goals = fplData.goals || 0
-  score += Math.min(24, goals * 8)
-
-  // Assists bonus
-  const assists = fplData.assists || 0
-  score += Math.min(15, assists * 5)
-
-  // Clean sheet bonus (only for DEF/GK)
-  if (position === 'GK' || position === 'RB' || position === 'CB' || position === 'LB') {
-    const cleanSheets = fplData.cleanSheets || 0
-    if (cleanSheets > 0) score += 10
-  }
-
-  // Match result bonus
-  if (matchResult === 'W') score += 10
-  else if (matchResult === 'L') score -= 10
-
-  return Math.max(15, Math.min(95, Math.round(score)))
-}
-
-/**
- * Compute a derived pulse score (0-100) from FPL player stats + match result.
+ * Internal ordering for provisional lineups only.
  *
  * Formula:
  *   base = 40
@@ -395,7 +302,7 @@ function computeDerivedSentiment(
  *   - A solid performer (form 5, clean sheet, win 1-0) → ~75
  *   - A bench player (form 2, 0 goals, draw 0-0) → ~50
  */
-function computeDerivedPulseScore(
+function computeSelectionScore(
   fplData: FPLPlayer | undefined,
   matchResult: ClubResult | undefined,
   position: string,

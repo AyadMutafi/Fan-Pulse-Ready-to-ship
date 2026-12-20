@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { evidencedRating, ratingLabel, type FanRating } from '@/lib/fan-rating'
+import { evidencedRating, type FanRating } from '@/lib/fan-rating'
 import { FanRatingDisplay } from '@/components/FanRatingDisplay'
 import { Trophy, Clock, ChevronLeft, ChevronRight, Calendar, Share2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -67,8 +67,8 @@ export default function TeamOfTheWeekTab() {
     <section className="min-w-0 space-y-6" aria-label="Team of the Week">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h2>
-          <p className="text-sm text-muted-foreground">{hasRatings ? 'Fan emojis reflect this matchweek’s verified reactions.' : 'Explore the lineup and tap a player for match details.'}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h1>
+          <p className="text-sm text-muted-foreground">{hasRatings ? 'Fan emojis reflect this matchweek’s verified reactions.' : 'Provisional lineup based on club results and FPL data. Tap a player for details.'}</p>
         </div>
         <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
           <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
@@ -95,7 +95,7 @@ export default function TeamOfTheWeekTab() {
           onClick={() => select(matchweek, 'totw')}
           aria-pressed={type === 'totw'}
           className={`flex min-h-11 items-center gap-1.5 ${type === 'totw' ? 'text-white' : 'border-[#E0E0E0] dark:border-white/10'}`}
-          style={type === 'totw' ? { backgroundColor: '#00A862' } : undefined}
+          style={type === 'totw' ? { backgroundColor: '#073e2d' } : undefined}
         >
           <Trophy className="size-3.5" />
           Team of the Week
@@ -108,7 +108,7 @@ export default function TeamOfTheWeekTab() {
           aria-pressed={type === 'flops'}
           className={`flex min-h-11 items-center gap-1.5 ${
             type === 'flops'
-              ? 'bg-[#EF4444] text-white hover:bg-[#DC2626]'
+              ? 'bg-red-700 text-white hover:bg-[#DC2626]'
               : 'border-[#E0E0E0] dark:border-white/10'
           }`}
         >
@@ -175,11 +175,10 @@ export default function TeamOfTheWeekTab() {
                         if (!slot) return <div key={order} className="flex w-[72px] items-center justify-center text-xs text-white/60">Awaiting</div>
                         const { player, rating } = slot
                         return (
-                          <button key={order} type="button" aria-label={`View pulse breakdown for ${player.playerName}${rating ? `. ${ratingLabel(rating)}` : ''}`} aria-haspopup="dialog" className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
+                          <button key={order} type="button" aria-haspopup="dialog" className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
                             <span className={`relative flex size-12 items-center justify-center rounded-full border-2 bg-[#102e26] text-sm font-bold sm:size-14 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
-                              <span className="absolute" aria-hidden="true">{getInitials(player.playerName)}</span>
-                              {player.photoUrl ? <img src={player.photoUrl} alt="" className="relative size-full rounded-full object-cover" onError={event => { event.currentTarget.hidden = true }} /> : null}
-                              {rating && <FanRatingDisplay rating={rating} corner />}
+                              {rating ? <FanRatingDisplay rating={rating} avatar /> :
+                                <span aria-hidden="true">{getInitials(player.playerName)}</span>}
                             </span>
                             <span className="w-[72px] truncate text-center text-[11px] font-semibold" title={player.playerName}>{player.playerName}</span>
                             <span className="flex items-center gap-1 text-[10px] text-white/80"><ClubLogo key={player.teamCode} code={player.teamCode} size={16} />{player.position}</span>
@@ -199,7 +198,7 @@ export default function TeamOfTheWeekTab() {
               <ul className="divide-y divide-border">
                 {lineup.map(({ player, rating }) => (
                   <li key={player.order}>
-                    <button type="button" aria-haspopup="dialog" aria-label={`View ${player.playerName} details${rating ? `. ${ratingLabel(rating)}` : ''}`} aria-describedby={!rating && player.matchInfo ? `club-result-${player.order}` : undefined} onClick={event => { trigger.current = event.currentTarget; setSelected(player) }} className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
+                    <button type="button" aria-haspopup="dialog" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }} className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-1 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
                       <ClubLogo key={player.teamCode} code={player.teamCode} size={24} />
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-sm font-semibold">{player.playerName}</span>

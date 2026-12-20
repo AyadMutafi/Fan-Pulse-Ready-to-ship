@@ -10,7 +10,7 @@
  * cache without hitting the FPL API.
  *
  * ANTI-HALLUCINATION: when no EPL fixtures are available (off-season, FPL
- * API down, webSearch fallback empty), the response returns an empty array
+ * API down), the response returns an empty array
  * and `available: false`. The UI MUST render the honest empty state — never
  * fabricate kickoff times.
  */
@@ -20,7 +20,7 @@ import { fetchUpcomingEPLFixtures } from '@/lib/epl-fixtures'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
-export const revalidate = 1800 // 30 minutes — Next.js ISR cache for the route
+export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   // ── Rate limit: 20 req/min/IP ──
@@ -51,9 +51,7 @@ export async function GET(request: NextRequest) {
       },
       {
         headers: {
-          // CDN + browser cache for 5 minutes — keeps the route fast even
-          // when the server-side in-memory cache is fresh.
-          'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+          'Cache-Control': 'no-store',
         },
       },
     )

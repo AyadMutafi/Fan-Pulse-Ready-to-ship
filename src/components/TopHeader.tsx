@@ -8,7 +8,7 @@ export default function TopHeader({ children }: { children: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 px-4 py-1.5 md:py-2.5">
-        <a href="#home" aria-label="Fan Pulse home" className="inline-flex min-h-11 items-center gap-2">
+        <a href="#home" aria-label="FanPulse home" className="inline-flex min-h-11 items-center gap-2">
           <span className="bg-emerald-700 dark:bg-emerald-400 text-white dark:text-emerald-950 rounded-xl size-8 grid place-items-center">
             <Zap className="size-5 fill-current" aria-hidden />
           </span>

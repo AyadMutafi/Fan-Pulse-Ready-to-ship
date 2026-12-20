@@ -81,7 +81,7 @@ export default function TransfersTab() {
       }
       const json = await res.json()
       if (json.error || !Array.isArray(json.sagas)) throw new Error('Refresh unavailable')
-      setSagas(statusFilter === 'active' ? json.sagas : await fetchReports(statusFilter, controller.signal))
+      setSagas(await fetchReports(statusFilter, controller.signal))
       setLastRefreshAt(new Date())
       setRefreshProgress('Checked for new reports.')
     } catch (e) {
@@ -128,12 +128,12 @@ export default function TransfersTab() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center justify-center size-8 rounded-lg" style={{ background: '#00A862', boxShadow: '0 2px 8px rgba(0,168,98,0.2)' }}>
+            <div className="flex items-center justify-center size-8 rounded-lg" style={{ background: '#073e2d', boxShadow: '0 2px 8px rgba(0,168,98,0.2)' }}>
               <ArrowLeftRight className="size-4 text-white" />
             </div>
-            <h2 className="text-xl font-extrabold text-[#1A1A1A] dark:text-white">
+            <h1 className="text-xl font-extrabold text-[#1A1A1A] dark:text-white">
               Transfer Pulse
-            </h2>
+            </h1>
           </div>
           <p className="mt-1 text-xs text-[#666] dark:text-gray-400">
             Transfer reports and club discussions. Check the date and source of each report.
@@ -144,8 +144,8 @@ export default function TransfersTab() {
             onClick={deepRefresh}
             disabled={loading || refreshing || retryAfter > 0}
             title={retryAfter > 0 ? `Rate limited — wait ${retryAfter}s` : 'Scan Tier 1 journalists for fresh transfer rumors'}
-            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white shadow-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            style={{ background: '#00A862', boxShadow: '0 2px 8px rgba(0,168,98,0.2)' }}
+            className="min-h-11 shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white shadow-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            style={{ background: '#073e2d', boxShadow: '0 2px 8px rgba(0,168,98,0.2)' }}
           >
             <RefreshCw className={`size-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Scanning…' : retryAfter > 0 ? `Wait ${retryAfter}s` : 'Refresh'}
@@ -195,12 +195,12 @@ export default function TransfersTab() {
                 setLoading(true)
                 setStatusFilter(p.id)
               }}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`min-h-11 min-w-11 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                 statusFilter === p.id
-                  ? 'bg-white dark:bg-[#2D2D2D] shadow-sm'
-                  : 'text-[#6B7280] dark:text-gray-400 hover:text-[#666] dark:hover:text-gray-300'
+                  ? 'bg-white dark:bg-[#2D2D2D] text-emerald-800 dark:text-emerald-300 shadow-sm'
+                  : 'text-[#666] dark:text-gray-400 hover:text-[#666] dark:hover:text-gray-300'
               }`}
-              style={statusFilter === p.id ? { color: '#00A862' } : {}}
+              aria-pressed={statusFilter === p.id}
             >
               {p.label}
             </button>
@@ -211,12 +211,12 @@ export default function TransfersTab() {
             <button
               key={s.id}
               onClick={() => setSortKey(s.id)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+              className={`min-h-11 min-w-11 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                 sortKey === s.id
-                  ? 'bg-white dark:bg-[#2D2D2D] shadow-sm'
-                  : 'text-[#6B7280] dark:text-gray-400 hover:text-[#666] dark:hover:text-gray-300'
+                  ? 'bg-white dark:bg-[#2D2D2D] text-emerald-800 dark:text-emerald-300 shadow-sm'
+                  : 'text-[#666] dark:text-gray-400 hover:text-[#666] dark:hover:text-gray-300'
               }`}
-              style={sortKey === s.id ? { color: '#00A862' } : {}}
+              aria-pressed={sortKey === s.id}
             >
               {s.label}
             </button>
@@ -260,15 +260,13 @@ function EmptyState({ statusFilter }: { statusFilter: StatusFilter }) {
   return (
     <div className="rounded-2xl border border-dashed border-[#E0E0E0] dark:border-white/10 p-8 text-center">
       <div className="mx-auto size-12 rounded-full bg-[#F0F0F0] dark:bg-white/5 flex items-center justify-center mb-3">
-        <ShieldCheck className="size-6 text-[#6B7280] dark:text-gray-400" />
+        <ShieldCheck className="size-6 text-[#666] dark:text-gray-400" />
       </div>
       <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-white">
         {isDebunked ? 'No debunked rumors archived yet' : 'No transfer rumors verified yet'}
       </h3>
       <p className="mt-1.5 text-xs text-[#666] dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
-        Rumors only appear here when a Tier 1 journalist reports them. The
-        discovery pipeline runs automatically once the live data feed is
-        configured — we never show fabricated or templated rumors.
+        Reports appear after we check the original source. <a href="#home" className="inline-flex items-center min-h-11 underline">Explore matchday discussions</a>
       </p>
     </div>
   )

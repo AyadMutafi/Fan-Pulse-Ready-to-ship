@@ -40,3 +40,21 @@ test('missing or invalid evidence has no mood; a real zero remains a zero', () =
   expect(scoreToMoodEmoji(0)).toBe('😡')
   expect(scoreToMoodEmoji(50)).toBe('😐')
 })
+
+test('provisional selection never converts FPL results or old pulse fields into opinions', async () => {
+  const { generateTOTW } = await import('../src/lib/totw-generator')
+  const db = {
+    leagueMatch: { findMany: async () => [{ homeTeamCode: 'ARS', awayTeamCode: 'BRE', homeScore: 2, awayScore: 1, kickoffAt: new Date() }] },
+    leaguePlayer: { findMany: async () => ['MCI','ARS','BRE'].map((teamCode,i) => ({
+      name: teamCode, teamCode, id: String(i), fplId: i+1, position: 'GK', sentiment: i*50, pulseScore: 100,
+    })) },
+    fPLPlayer: { findMany: async () => [1,2,3].map(fplId => ({ fplId, form: 5 })) },
+  } as unknown as Parameters<typeof generateTOTW>[0]
+  for (const type of ['totw','flops'] as const) {
+    const result = await generateTOTW(db, 15, type)
+    expect(result.players.length).toBe(1)
+    expect(result.players[0].teamCode).toBe(type === 'totw' ? 'ARS' : 'BRE')
+    expect(result.players[0].sentiment).toBeNull()
+    expect(result.players[0].pulseScore).toBeNull()
+  }
+})

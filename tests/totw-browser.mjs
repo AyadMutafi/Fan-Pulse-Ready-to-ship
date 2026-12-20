@@ -64,7 +64,7 @@ async function main() {
     await page.screenshot({ path: `${evidence}/desktop.png`, fullPage: true })
     checks.push('Desktop latest MW32, pitch before ranked list, required terminology')
 
-    const player = page.getByRole('button', { name: 'View pulse breakdown for QA Keeper', exact: true })
+    const player = pitch.getByRole('button', { name: /QA Keeper/ })
     await player.focus(); await page.keyboard.press('Enter')
     const detail = page.getByRole('dialog', { name: 'QA Keeper' })
     await detail.getByText(/This player has no verified fan rating for Matchweek/).waitFor()
@@ -80,7 +80,7 @@ async function main() {
     await page.keyboard.press('Escape')
     checks.push('Enter and Space open; Escape closes and returns focus; clear evidence state and both club results')
 
-    await page.getByRole('button', { name: 'View QA Keeper details', exact: true }).click()
+    await ranking.getByRole('button', { name: /QA Keeper/ }).click()
     await detail.getByRole('button', { name: 'Share this XI' }).click()
     await page.getByText('Your card is ready.', { exact: true }).waitFor()
     const preview = page.getByRole('img', { name: /Fan Pulse Best XI card for Matchweek 32.*Matchweek lineup · No fan ratings/ })
@@ -111,7 +111,7 @@ async function main() {
     await page.getByRole('button', { name: 'Copy text' }).click()
     assert((await page.evaluate(() => window.__copied)).includes('Best XI — Matchweek 32'))
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'View QA Keeper details', exact: true }).and(page.locator(':focus')).waitFor()
+    await ranking.getByRole('button', { name: /QA Keeper/ }).and(page.locator(':focus')).waitFor()
     checks.push('Player to share flow restores focus; 1080×1350 PNG, Web Share payload, download and copy (browser APIs stubbed)')
 
     await page.getByRole('button', { name: 'Next', exact: true }).click()

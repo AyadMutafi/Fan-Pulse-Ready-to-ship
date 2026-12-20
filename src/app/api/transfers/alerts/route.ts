@@ -1,3 +1,4 @@
+import { publicSources, reporterCount, reviewed } from '@/lib/transfer-pulse/public-sources'
 /**
  * GET  /api/transfers/alerts — returns active sagas that breach the alert
  *         threshold (a "popping off" view for the hot-rumors widget).
@@ -56,12 +57,14 @@ export async function GET(request: NextRequest) {
     // Fetch active sagas, then filter by threshold in JS (keeps the query
     // simple and lets us apply the OR logic cleanly).
     const candidates = await db.transferSaga.findMany({
-      where: { status: 'active' },
+      where: { status: 'active', sources: { some: { url: { in: [...reviewed] } } } },
+      include: { sources: true },
       orderBy: [{ buzzVolume: 'desc' }, { lastUpdatedAt: 'desc' }],
       take: 50,
     })
 
     const triggered = candidates.filter((s) => {
+      if (!publicSources(s.sources).length) return false
       if (s.buzzVolume < cfg.minBuzz) return false
       if (cfg.trendOnly && s.buzzTrend !== 'rising') return false
       return s.buzzTrend === 'rising' || s.fanReadLikelihood >= cfg.minLikelihood
@@ -80,7 +83,7 @@ export async function GET(request: NextRequest) {
         excitedPct: s.excitedPct,
         skepticalPct: s.skepticalPct,
         dreadingPct: s.dreadingPct,
-        tier1Count: s.tier1Count,
+        tier1Count: reporterCount(publicSources(s.sources)),
         lastUpdatedAt: s.lastUpdatedAt,
       })),
       count: triggered.length,

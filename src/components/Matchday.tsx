@@ -7,7 +7,6 @@ import { evidencedRating } from '@/lib/fan-rating'
 import { FanRatingDisplay } from '@/components/FanRatingDisplay'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
-import Link from 'next/link'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
 import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
 import { FanCardButton } from '@/components/common/FanCardButton'
@@ -149,7 +148,6 @@ function ClubBallot() {
           return (
             <button
               key={club.code}
-              aria-label={`${mine ? 'Update vote for' : 'Vote for'} ${club.name}`}
               disabled={!session || saving}
               onClick={(event) => {
                 opener.current = event.currentTarget
@@ -157,7 +155,7 @@ function ClubBallot() {
                 select(club)
                 setOpen(true)
               }}
-              aria-describedby={`total-${club.code}`}
+              title={`${mine ? 'Update vote for' : 'Vote for'} ${club.name}`}
               className="relative flex flex-col items-center justify-start gap-1 bg-card border rounded-2xl px-1 py-3 hover:border-emerald-600 active:bg-emerald-500/10"
             >
               {mine && (
@@ -520,7 +518,7 @@ export default function Matchday() {
               <ul aria-label="Unranked players" className="divide-y">
                 {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
                   <li key={player.slug}>
-                    <Link
+                    <a
                       className="flex min-h-11 items-center gap-3 rounded-sm text-sm font-semibold hover:underline"
                       href={`/epl/watchlist/mw14#${player.slug}`}
                     >
@@ -530,7 +528,7 @@ export default function Matchday() {
                         {player.fixtures.reduce((total, fixture) => total + fixture.reactions.length, 0)} posts
                       </span>
                       <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                    </Link>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -541,9 +539,9 @@ export default function Matchday() {
             {!leaders.length && <p className="mb-2">Open a player to read individual posts. The Top 5 appears once a reviewed matchweek includes both a fan rating and an independent match rating. Post counts do not determine rank.</p>}
             <p>The emoji and score show the player’s average fan sentiment across assessed weeks this season. Each week’s contribution to the standings is 70% fan sentiment and 30% independent match rating. Tied players share the same position.</p>
           </details>
-          <Link href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
+          <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
             See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
-          </Link>
+          </a>
         </aside>
       </div>
       <FansVsPerformance />

@@ -41,7 +41,7 @@
 const TWITTER_EPOCH_MS = 1288834974657
 
 /** Real X post URL shape. */
-const X_URL_RE = /^https:\/\/(?:x\.com|twitter\.com)\/[^/]+\/status\/(\d+)/i
+const X_URL_RE = /^https:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\/[a-z0-9_]{1,15}\/status\/([1-9]\d{17,18})\/?(?:[?#].*)?$/i
 
 /** Reject posts older than this (days). Transfer rumors stale after 1 year. */
 const MAX_AGE_DAYS = 365
@@ -50,7 +50,7 @@ const MAX_AGE_DAYS = 365
 const FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000
 
 export interface XUrlValidation {
-  /** True if the URL is a real, verifiable X post URL. */
+  /** True for plausible syntax and date only. This does not prove existence. */
   valid: boolean
   /** Why validation failed (when valid=false). */
   reason?: string
@@ -74,9 +74,9 @@ export function decodeSnowflakeDate(statusId: string | number | bigint): Date | 
     return null
   }
   // Valid Snowflake IDs are > 2^22 (the timestamp bits must be non-zero)
-  if (id < 1n << 22n) return null
+  if (id < BigInt(1) << BigInt(22)) return null
   // Top 42 bits = ms since Twitter epoch
-  const timestampMs = Number(id >> 22n) + TWITTER_EPOCH_MS
+  const timestampMs = Number(id >> BigInt(22)) + TWITTER_EPOCH_MS
   // Guard against overflow / NaN
   if (!Number.isFinite(timestampMs)) return null
   const d = new Date(timestampMs)
@@ -109,7 +109,7 @@ export function extractStatusIdFromXUrl(url: string): string | null {
  * own validation; this function is specifically for X post URL gate-keeping.
  *
  * @example
- *   validateXPostUrl('https://x.com/FabrizioRomano/status/2059000000125056427')
+ *   validateXPostUrl('https://x.com/FabrizioRomano/status/2059123456125056427')
  *     // → { valid: true, decodedDate: 2026-05-25T... } (realistic 2026 date)
  *
  *   validateXPostUrl('https://x.com/TransferOracle/status/7416444269138177598')
@@ -127,6 +127,7 @@ export function validateXPostUrl(url: string | null | undefined): XUrlValidation
     return { valid: false, reason: 'not-an-x-url' }
   }
 
+  if (statusId.startsWith('2059000000')) return { valid: false, reason: 'known-seed' }
   const decodedDate = decodeSnowflakeDate(statusId)
   if (!decodedDate) {
     return { valid: false, reason: 'invalid-snowflake' }
@@ -172,8 +173,11 @@ export function validateXPostUrl(url: string | null | undefined): XUrlValidation
  */
 export function sanitizeXPostUrl(url: string | null | undefined): string | null {
   if (!url) return null
-  // Non-X URLs pass through (not this validator's job)
-  if (!X_URL_RE.test(url)) return url
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:' || u.username || u.password) return null
+    if (!/(^|\.)(x|twitter)\.com\.?$/i.test(u.hostname)) return url
+  } catch { return null }
   const result = validateXPostUrl(url)
   return result.valid ? url : null
 }
@@ -207,11 +211,7 @@ export function sanitizeXPostUrlBatch(
   if (urls.length === 0) return []
 
   // First pass: per-URL validation
-  const individuallyValid = urls.map((u) => {
-    if (!u) return null
-    if (!X_URL_RE.test(u)) return u // non-X URL — pass through
-    return validateXPostUrl(u).valid ? u : null
-  })
+  const individuallyValid = urls.map(sanitizeXPostUrl)
 
   // Second pass: batch-level synthetic-prefix clustering check
   // Collect the 10-char prefixes of all X post URLs that passed individual

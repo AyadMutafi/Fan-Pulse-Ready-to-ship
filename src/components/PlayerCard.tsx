@@ -46,8 +46,9 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
   // When data.photoUrl is null/undefined (static-data players like Ballon
   // d'Or / Tournament Retro), the hook fetches from /api/player-photo on
   // first render and caches in localStorage so subsequent renders are instant.
-  const onDemandPhotoUrl = usePlayerPhoto(data.name, data.photoUrl)
-  const onDemandLoading = usePlayerPhotoLoading(data.name, data.photoUrl)
+  const initialsOnly = archival && !data.photoUrl
+  const onDemandPhotoUrl = usePlayerPhoto(initialsOnly ? "" : data.name, data.photoUrl)
+  const onDemandLoading = usePlayerPhotoLoading(initialsOnly ? "" : data.name, data.photoUrl)
 
   const photoLoaded = loadedUrl === onDemandPhotoUrl
 
@@ -142,7 +143,8 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
         onClick={handleFlip}
         role="button"
         tabIndex={0}
-        aria-label={`${data.name} player card — click to flip`}
+        aria-pressed={flipped}
+        title="Flip player card"
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -152,6 +154,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
       >
         {/* ── CARD FRONT ── */}
         <div
+          aria-hidden={flipped}
           className="glass-card absolute inset-0 rounded-2xl overflow-hidden"
           style={{
             backfaceVisibility: 'hidden',
@@ -188,7 +191,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
           <div className="absolute top-2 left-2 z-10">
             <span
               className={`brutalist-number ${labelSize} font-black tracking-[0.12em]`}
-              style={{ color: tier.accent, textShadow: '0 1px 2px rgba(0,0,0,0.25)' }}
+              style={{ color: archival ? 'inherit' : tier.accent, textShadow: '0 1px 2px rgba(0,0,0,0.25)' }}
             >
               {tier.label}
             </span>
@@ -216,7 +219,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
               {/* Skeleton shimmer — shows until the photo loads (either from
                   the on-demand hook OR the <Image> onLoad). Same size as the
                   photo so there's NO layout shift when it swaps in. */}
-              {(onDemandLoading || !photoLoaded) && (
+              {!initialsOnly && (onDemandLoading || !photoLoaded) && (
                 <div
                   className="absolute inset-0 rounded-full"
                   style={{
@@ -227,7 +230,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                   aria-hidden
                 />
               )}
-              <Image
+              {initialsOnly ? <span className="absolute inset-0 grid place-items-center font-bold" aria-hidden>{data.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("")}</span> : <Image
                 src={photoSrc}
                 alt={`${data.name} — player photo${isWikipediaPhoto ? '' : ' (initials fallback)'}`}
                 fill
@@ -239,7 +242,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                 }}
                 onLoad={() => setLoadedUrl(photoSrc)}
                 onError={() => setLoadedUrl(photoSrc)}
-              />
+              />}
             </div>
           </div>
 
@@ -253,7 +256,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
             </p>
             {/* Flag + position */}
             <div className="flex items-center gap-1.5 mt-1">
-              <FlagImage nationCode={data.nationCode} size={size === 'full' ? 24 : 18} fallbackEmoji={flagEmoji} />
+              {archival ? <span>{data.nationCode}</span> : <FlagImage nationCode={data.nationCode} size={size === 'full' ? 24 : 18} fallbackEmoji={flagEmoji} />}
               <span
                 className={`brutalist-number ${size === 'full' ? 'text-[10px]' : 'text-[8px]'} font-black px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-[#1A1A1A] dark:text-white`}
               >
@@ -270,7 +273,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
             >
               {data.pulseScore}
             </span>
-            <span className={`mt-0.5 ${size === 'full' ? 'text-[9px]' : 'text-[7px]'} font-bold uppercase tracking-wider text-[#666] dark:text-[#CCCCCC]`}>
+            <span className={`mt-0.5 ${size === 'full' ? 'text-[9px]' : 'text-[7px]'} font-bold uppercase tracking-wider text-foreground`}>
               {data.scoreLabel}
             </span>
           </div>
@@ -286,7 +289,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                     size={size === 'full' ? 16 : 12}
                   />
                 )}
-                <span className="truncate font-semibold text-[#666] dark:text-[#CCCCCC]">
+                <span className="truncate font-semibold text-foreground">
                   {data.clubName ?? '—'}
                 </span>
               </span>
@@ -296,6 +299,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Share button (bottom-right corner) */}
           <button
+            tabIndex={flipped ? -1 : 0}
             onClick={handleShare}
             aria-label={`Share ${data.name} card`}
             className={`absolute bottom-1.5 right-1.5 flex items-center justify-center rounded-full glass-card hover:scale-110 transition-transform focus-visible:ring-2 focus-visible:ring-[#6C2BD9] ${
@@ -309,6 +313,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
         {/* ── CARD BACK ── */}
         <div
+          aria-hidden={!flipped}
           className="glass-card absolute inset-0 rounded-2xl overflow-hidden p-3 flex flex-col"
           style={{
             backfaceVisibility: 'hidden',
@@ -322,7 +327,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
 
           {/* Back header — tier emoji stays visible on the back too */}
           <div className="relative flex items-center justify-between mb-2">
-            <span className={`brutalist-number ${size === 'full' ? 'text-[11px]' : 'text-[8px]'} font-black tracking-wider`} style={{ color: tier.accent }}>
+            <span className={`brutalist-number ${size === 'full' ? 'text-[11px]' : 'text-[8px]'} font-black tracking-wider`} style={{ color: archival ? 'inherit' : tier.accent }}>
               {tier.emoji} {tier.label}
             </span>
             <span className={`brutalist-number ${size === 'full' ? 'text-[20px]' : 'text-[14px]'} font-black text-[#1A1A1A] dark:text-white`}>
@@ -333,7 +338,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
           {/* Formula breakdown — 4 bars */}
           <div className="relative flex-1 flex flex-col gap-1.5 justify-center">
             {archival ? (
-              <p className="text-[10px] leading-relaxed text-[#666] dark:text-[#CCCCCC]">
+              <p className="text-[10px] leading-relaxed text-foreground">
                 Archived app-internal composite. Not an official statistic, prediction, or current fan assessment.
               </p>
             ) : PULSE_FORMULA.map((comp) => (
@@ -342,7 +347,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                   <span className={`${size === 'full' ? 'text-[9px]' : 'text-[7px]'} font-bold text-[#1A1A1A] dark:text-white`}>
                     {comp.label}
                   </span>
-                  <span className={`brutalist-number ${size === 'full' ? 'text-[10px]' : 'text-[8px]'} font-black`} style={{ color: tier.accent }}>
+                  <span className={`brutalist-number ${size === 'full' ? 'text-[10px]' : 'text-[8px]'} font-black`} style={{ color: archival ? 'inherit' : tier.accent }}>
                     {comp.weight}%
                   </span>
                 </div>
@@ -353,7 +358,7 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
                   />
                 </div>
                 {size === 'full' && (
-                  <p className="text-[7px] text-[#666] dark:text-[#CCCCCC] mt-0.5 leading-tight">{comp.note}</p>
+                  <p className="text-[7px] text-foreground mt-0.5 leading-tight">{comp.note}</p>
                 )}
               </div>
             ))}
@@ -362,14 +367,14 @@ export default function PlayerCard({ data, size = 'full', onView, onShare, class
           {/* Verified data badge */}
           <div className="relative flex items-center gap-1 mt-2 pt-1.5 border-t border-black/10 dark:border-white/10">
             {!archival && <BadgeCheck className={size === 'full' ? 'size-3.5' : 'size-2.5'} style={{ color: tier.accent }} />}
-            <span className={`${size === 'full' ? 'text-[8px]' : 'text-[6px]'} font-bold text-[#666] dark:text-[#CCCCCC]`}>
+            <span className={`${size === 'full' ? 'text-[8px]' : 'text-[6px]'} font-bold text-foreground`}>
               {archival ? 'Archive' : 'Verified'} · {data.source}
             </span>
           </div>
 
           {/* Flip-back hint */}
           <div className="relative flex items-center justify-center mt-1">
-            <span className={`flex items-center gap-1 ${size === 'full' ? 'text-[8px]' : 'text-[6px]'} text-[#999] dark:text-[#999]`}>
+            <span className={`flex items-center gap-1 ${size === 'full' ? 'text-[8px]' : 'text-[6px]'} text-foreground`}>
               <RotateCcw className={size === 'full' ? 'size-2.5' : 'size-2'} /> tap to flip back
             </span>
           </div>

@@ -76,7 +76,8 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       ctx.fillStyle = '#112b23'; ctx.strokeStyle = accent
       ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
       const crest = crests.get(p.teamCode)
-      if (crest) ctx.drawImage(crest, x - 32, y - 32, 64, 64)
+      const mood = weeklyMood(p)
+      if (mood) { ctx.font = '60px sans-serif'; ctx.fillText(mood.emoji, x, y + 20) }
       else { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(getInitials(p.playerName), x, y + 8) }
       ctx.fillStyle = '#ffffff'
       ctx.font = 'bold 24px sans-serif'
@@ -91,7 +92,8 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       }
       lines.forEach((line, index) => ctx.fillText(line, x, y + 78 + index * 29, 218))
       ctx.fillStyle = '#b1c8bf'; ctx.font = '20px sans-serif'
-      ctx.fillText(`${weeklyMood(p)?.emoji ?? ''} ${p.teamCode} · ${p.position}`.trim(), x, y + 134)
+      if (crest) ctx.drawImage(crest, x - 79, y + 113, 24, 24)
+      ctx.fillText(`${p.teamCode} · ${p.position}`, x, y + 134)
       const matchLines = p.matchInfo ? p.matchInfo.split(' · ') : []
       ctx.font = '18px sans-serif'
       if (matchLines[0]) ctx.fillText(matchLines[0], x, y + 157, 220)

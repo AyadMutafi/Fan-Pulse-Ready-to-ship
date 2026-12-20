@@ -53,6 +53,7 @@ function Community({ captain = false }: { captain?: boolean }) {
         fanMood(c.fanSentiment) !== null &&
         Number.isFinite(captain ? c.captainPulseScore : c.differentialScore),
     ) ?? []
+  if (!query.isPending && !query.isError && !rows.length) return null
   return (
     <section className="rounded-2xl border bg-card p-5">
       <h3 className="font-bold text-lg">{captain ? 'Captain shortlist' : 'Club mood and ownership'}</h3>
@@ -66,7 +67,7 @@ function Community({ captain = false }: { captain?: boolean }) {
           Unavailable · Retry
         </button>
       ) : !rows.length ? (
-        <p className="text-sm">{query.isPending ? 'Checking votes…' : 'Awaiting enough fan reactions'}</p>
+        <p className="text-sm">Checking votes…</p>
       ) : (
         <ol className="divide-y">
           {rows.map((c) => (
@@ -244,7 +245,7 @@ export default function FPLTab() {
       )}
       <h2 className="font-bold text-xl">Community view</h2>
       <p className="text-sm text-muted-foreground">
-        Votes reflect how people feel about a club. They don’t rate individual players or predict points.
+        Club votes help build the community shortlists. They don’t rate players or predict points. <a className="inline-flex min-h-11 items-center font-semibold underline" href="#club-vote">Vote for your club on Matchday</a>
       </p>
       <div className="grid gap-4 md:grid-cols-2 items-start">
         <Community captain />

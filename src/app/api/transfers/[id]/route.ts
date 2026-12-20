@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { setCorsHeaders, handleOptions } from '@/lib/cors'
+import { publicSources, reporterCount } from '@/lib/transfer-pulse/public-sources'
 import { sanitizeXPostUrl, sanitizeXPostUrlBatch } from '@/lib/validate-x-url'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,8 @@ export async function GET(
       },
     })
 
-    if (!saga) {
+    const sources = publicSources(saga?.sources ?? [])
+    if (!saga || !sources.length) {
       const res = NextResponse.json(
         { error: 'Saga not found' },
         { status: 404 },
@@ -51,15 +53,6 @@ export async function GET(
       return res
     }
 
-    // Anti-hallucination: batch-sanitize source + post URLs. The seed script
-    // generates all journalist source URLs with a shared "2059000000" snowflake
-    // prefix and all fan post URLs with sagaIdHash IDs that decode to 2066
-    // (future). The batch check detects prefix clustering; per-URL validation
-    // catches future-dated/invalid snowflakes. Fabricated URLs become null and
-    // the frontend renders them as non-clickable cards.
-    const safeSourceUrls = sanitizeXPostUrlBatch(
-      saga.sources.map((s) => s.url),
-    )
     const safePostUrls = sanitizeXPostUrlBatch(
       saga.posts.map((p) => p.url),
     )
@@ -75,7 +68,7 @@ export async function GET(
         toClubName: saga.toClubName,
         status: saga.status,
         feeReported: saga.feeReported,
-        tier1Count: saga.tier1Count,
+        tier1Count: reporterCount(sources),
         fanReadLikelihood: saga.fanReadLikelihood,
         buzzVolume: saga.buzzVolume,
         buzzTrend: saga.buzzTrend,
@@ -90,12 +83,12 @@ export async function GET(
         resolutionUrl: sanitizeXPostUrl(saga.resolutionUrl),
         resolutionNotes: saga.resolutionNotes,
       },
-      sources: saga.sources.map((s, i) => ({
+      sources: sources.map((s) => ({
         id: s.id,
         journalistName: s.journalistName,
         journalistHandle: s.journalistHandle,
         outlet: s.outlet,
-        url: safeSourceUrls[i],
+        url: s.url,
         headline: s.headline,
         reportedAt: s.reportedAt,
       })),
@@ -108,7 +101,7 @@ export async function GET(
         sentimentScore: p.sentimentScore,
         sentimentLabel: p.sentimentLabel,
         postedAt: p.postedAt,
-      })),
+      })).filter(p => p.url),
       timeline: saga.timeline.map((t) => ({
         date: t.date,
         excitedPct: t.excitedPct,
