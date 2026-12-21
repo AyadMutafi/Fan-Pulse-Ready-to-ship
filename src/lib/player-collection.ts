@@ -1,3 +1,4 @@
+import { minimumPlayerPosts } from './player-evaluation.ts'
 // Editorial tool only. Never called from a browser request.
 import { createHash } from 'node:crypto'
 import { decodeSnowflakeDate } from './validate-x-url.ts'
@@ -98,10 +99,9 @@ export function assess(a: Assignment, slots: Slot[], decisions: Record<string, u
     authors.set(p.author, [...scores, stance])
     retained.push(p.url)
   }
-  const eligible = cleared && now >= cutoff && 4 * complete.length >= 3 * windows.length &&
-    retained.length >= 20 && authors.size >= 10
+  const eligible = cleared && now >= cutoff && retained.length >= minimumPlayerPosts
   // Means in sixths keep the 1, 2 and 3 post denominators exact.
   const sum = [...authors.values()].reduce((n, xs) => n + xs.reduce((x,y) => x+y, 0) * (6 / xs.length), 0)
-  return { completed: complete.length, scheduled: windows.length, authors: authors.size, retained,
+  return { completed: complete.length, scheduled: windows.length, authors: authors.size, playerPosts: retained.length, retained,
     sentiment: eligible ? Math.round(5000 * (6 * authors.size + sum) / (6 * authors.size)) : null }
 }

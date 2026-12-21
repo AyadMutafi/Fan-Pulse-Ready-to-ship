@@ -4,9 +4,9 @@ import { playerMood } from '@/lib/totw-view'
 
 export function FansVsPerformance() {
   const latest = [...publishedEplWeeks].sort((a, b) => b.matchweek - a.matchweek)
-    .find(week => week.players.some(player => player.matchRating !== null))
+    .find(week => week.players.some(player => player.matchRating !== null && player.playerPosts >= 2 && player.sentiment !== null))
   const comparisons = latest?.players.flatMap(player => {
-    if (player.matchRating === null) return []
+    if (player.matchRating === null || player.playerPosts < 2 || player.sentiment === null) return []
     return [{
       player,
       gap: player.sentiment - player.matchRating,

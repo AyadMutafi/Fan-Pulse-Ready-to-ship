@@ -18,7 +18,7 @@ const rows = Array.from({length:20}, (_,i) => ({
   id:id(t+i), author_id:String(1+i%10), created_at:iso(t+i), text:'fixture opinion ' + i,
 }))
 
-test('pagination, replay, two closed slots, all three gates and real zero', async () => {
+test('pagination, replay, two distinct posts, review and real zero', async () => {
   let calls = 0
   const one = await run(first, async url => {
     calls++
@@ -31,15 +31,17 @@ test('pagination, replay, two closed slots, all three gates and real zero', asyn
   const score = (slots, votes=labels, cleared=true, now=t+3*day) => assess(a,slots,votes,cleared,now).sentiment
   assert.equal(score([one,two]),0)
   assert.equal(score([two,one]),0)
-  assert.equal(score([one]),null)
+  assert.equal(score([one]),0)
   assert.equal(score([one,two],labels,false),null)
   assert.equal(score([one,two],labels,true,t+2*day),null)
   assert.equal(score([one,two],{}),null)
-  assert.equal(score([one,two],{...labels,[rows[0].id]:'exclude'}),null)
+  assert.equal(score([one,two],{...labels,[rows[0].id]:'exclude'}),0)
   for (const field of ['author','fingerprint']) {
     const posts = one.posts.map(p => ({...p,[field]:'1'}))
-    assert.equal(score([{...one,posts},two]),null)
+    assert.equal(score([{...one,posts},two]),field === 'author' ? 0 : null)
   }
+  assert.equal(score([{...one, posts:one.posts.slice(0,1)}]),null)
+  assert.equal(score([{...one, posts:one.posts.slice(0,2)}]),0)
   const extra = Array.from({length:6},(_,i)=>({...one.posts[0],id:'extra'+i,url:'extra'+i,fingerprint:'extra'+i,at:iso(t+200+i)}))
   const result = assess(a,[{...one,posts:[...one.posts,...extra]},two],
     {...labels,...Object.fromEntries(extra.map(p=>[p.id,1]))},true,t+3*day)
@@ -86,10 +88,10 @@ test('five old unresolved games cannot displace future fixtures or exhaust a sma
 import { completeFanXI } from '../src/lib/totw-view.ts'
 test('a fan pitch requires eleven distinct evidenced players, with zero eligible', () => {
   const players = Array.from({length:11},(_,order)=>({order,playerName:'Name '+order,teamCode:'ARS',
-    evidenceUrl:'https://example.org/player/'+order,sentiment:order*10}))
+    evidenceUrl:'https://example.org/player/'+order,ratingScore:order*10,method:'player',playerPosts:2}))
   assert.equal(completeFanXI(players),true)
   assert.equal(completeFanXI(players.slice(1)),false)
-  for (const override of [{order:1},{order:11},{playerName:'Name 1'},{sentiment:null},{evidenceUrl:''}])
+  for (const override of [{order:1},{order:11},{playerName:'Name 1'},{ratingScore:null},{evidenceUrl:''}])
     assert.equal(completeFanXI([{...players[0],...override},...players.slice(1)]),false)
 })
 

@@ -17,6 +17,9 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
+import { pilotWeeks, rateLineup } from '@/lib/pilot-assessments'
+import { voteDb } from '@/lib/vote-store'
+import type { Votes } from '@/lib/matchday'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
@@ -81,6 +84,25 @@ export async function GET(request: NextRequest) {
     // Only latest discovery skips empty weeks. Explicit history requests stay put.
     while (searchParams.get('latest') === '1' && !payload.hasMatchData && matchweek > 1) {
       payload = await loadMatchweek(--matchweek, type)
+    }
+    const team = payload.totw
+    if (team) {
+      let clubs: Votes | undefined
+      try {
+        const rows = await voteDb().fanVote.groupBy({
+          by: ['teamCode'], where: { teamCode: { in: team.players.map(p => p.teamCode) } },
+          _avg: { score: true }, _count: { score: true },
+        })
+        clubs = { myVotes: [], votes: rows.flatMap(r => r._avg.score === null ? [] : [{
+          teamCode: r.teamCode, score: Math.round(r._avg.score), count: r._count.score,
+        }]) }
+      } catch {
+        console.warn('[api/epl/totw] Club sentiment unavailable')
+      }
+      const players = rateLineup([...team.players], matchweek, pilotWeeks(clubs, publishedEplWeeks))
+      return NextResponse.json({ ...payload, totw: { ...team, players } }, {
+        headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
+      })
     }
     return NextResponse.json(payload, {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },

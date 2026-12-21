@@ -3,7 +3,8 @@
 import { Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
-import { evidencedRating } from '@/lib/fan-rating'
+import { ratingLevel, ratingRule, ratingLevels } from '@/lib/player-evaluation'
+import { pilotWeeks } from '@/lib/pilot-assessments'
 import { FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
@@ -504,11 +505,9 @@ function WeeklyPreview() {
   )
 }
 
-const leaders = seasonLeaders(publishedEplWeeks)
-
-function SeasonMood({ leader }: { leader: typeof leaders[number] }) {
-  const { player, fanSentiment, weeks } = leader
-  const rating = evidencedRating(fanSentiment, player.evidenceUrl)
+function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[number] }) {
+  const { player, ratingScore, weeks } = leader
+  const rating = ratingLevel(ratingScore)
   const [open, setOpen] = useState(false)
   if (!rating) return <span className="text-xs text-muted-foreground">Unrated</span>
   return (
@@ -524,16 +523,20 @@ function SeasonMood({ leader }: { leader: typeof leaders[number] }) {
           {player.clubCode} · {player.position} · EPL Top 5
         </DialogDescription>
         <p className="text-center font-bold">{rating.label} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
-        <p className="text-sm text-muted-foreground">The emoji reflects average fan sentiment. Season position also includes independent match ratings.</p>
+        <p className="text-sm text-muted-foreground">The emoji shows the average weighted rating. {leader.fallbackWeeks} of {weeks} weeks used overall club sentiment. Season rank uses the cumulative total.</p>
         <a className="inline-flex min-h-11 items-center justify-center gap-1 font-semibold underline" href={player.evidenceUrl}>
-          Latest matchweek evidence <ArrowUpRight className="size-4" aria-hidden="true" />
+          Latest match rating <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
+        {player.postsUrl && <a className="min-h-11 text-center underline" href={player.postsUrl}>Read player posts</a>}
       </DialogContent>
     </Dialog>
   )
 }
 
 export default function Matchday() {
+  const { ballot } = useClubBallot()
+  const weeks = pilotWeeks(ballot.data, publishedEplWeeks)
+  const leaders = seasonLeaders(weeks)
   return (
     <>
       <h1 className="sr-only">Matchday</h1>
@@ -545,19 +548,19 @@ export default function Matchday() {
           {leaders.length ? (
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
-                Through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))} · Tap a face for details
+                Pilot · Through MW {Math.max(...weeks.map(week => week.matchweek))} · Tap an emoji for details
               </caption>
               <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" className="w-8 py-2">Pos</th>
                   <th scope="col">Player</th>
-                  <th scope="col" className="w-16 text-right">Fan rating</th>
+                  <th scope="col" className="w-16 text-right">Rating</th>
                 </tr>
               </thead>
               <tbody>
                 {leaders.map(leader => {
-                  const { rank, player, fanSentiment } = leader
-                  const rating = evidencedRating(fanSentiment, player.evidenceUrl)
+                  const { rank, player, ratingScore } = leader
+                  const rating = ratingLevel(ratingScore)
                   return (
                     <tr key={player.playerId} className="border-t">
                       <td className="text-2xl">
@@ -607,8 +610,11 @@ export default function Matchday() {
           )}
           <details className="border-t py-2 text-sm">
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
-            {!leaders.length && <p className="mb-2">Open a player to read individual posts. The Top 5 appears once a reviewed matchweek includes both a fan rating and an independent match rating. Post counts do not determine rank.</p>}
-            <p>The rating emoji shows the player’s average fan sentiment across assessed weeks this season. Each week’s contribution to the standings is 70% fan sentiment and 30% independent match rating. Tied players share the same position.</p>
+            {!leaders.length && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
+            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. The standings add assessed weeks. Emojis show their average. Tied players share the same position.</p>
+            <ol className="mt-3 grid grid-cols-2 gap-2">{ratingLevels.map(level => (
+              <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
+            ))}</ol>
           </details>
           <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
             See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
