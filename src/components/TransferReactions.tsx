@@ -12,7 +12,7 @@ export interface ReactionSample {
 const labels = ['Excited', 'Skeptical', 'Dreading', 'Neutral']
 const colors = ['bg-emerald-500', 'bg-amber-500', 'bg-red-500', 'bg-slate-400']
 
-export default function TransferReactions({ sample }: { sample?: ReactionSample }) {
+export function verifiedSample(sample?: ReactionSample) {
   const { start, end, counts, k, distinctContributors: authors } = sample ?? {}
   const windowKnown = start && end && Date.parse(start) < Date.parse(end)
   const valid =
@@ -24,8 +24,13 @@ export default function TransferReactions({ sample }: { sample?: ReactionSample 
     counts.length === labels.length &&
     counts.every((n) => Number.isSafeInteger(n) && n >= 0) &&
     counts.reduce((a, b) => a + b, 0) === k
-  // The card already offers the report and a direct fan ballot.
+  return valid ? { k, counts, start, end, authors } : null
+}
+
+export default function TransferReactions({ sample }: { sample?: ReactionSample }) {
+  const valid = verifiedSample(sample)
   if (!valid) return null
+  const { k, counts, start, end, authors } = valid
   return (
     <div className="mt-3 space-y-1 text-xs text-muted-foreground">
       <p className="font-semibold">Social reactions</p>
