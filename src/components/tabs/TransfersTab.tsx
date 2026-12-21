@@ -5,8 +5,10 @@ import { motion } from 'framer-motion'
 import { ArrowLeftRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import TransferPulseCard, { type TransferSagaSummary } from '@/components/TransferPulseCard'
 import TransferSagaDetail from '@/components/TransferSagaDetail'
+import { verifiedSample } from '@/components/TransferReactions'
+
 type StatusFilter = 'active' | 'completed' | 'debunked' | 'all'
-type SortKey = 'recent' | 'votes'
+type SortKey = 'recent' | 'votes' | 'posts'
 
 const STATUS_PILLS: { id: StatusFilter; label: string }[] = [
   { id: 'active', label: 'Active' },
@@ -18,6 +20,7 @@ const STATUS_PILLS: { id: StatusFilter; label: string }[] = [
 const SORT_OPTIONS: { id: SortKey; label: string }[] = [
   { id: 'votes', label: 'Most votes' },
   { id: 'recent', label: 'Recent' },
+  { id: 'posts', label: 'Most posts' },
 ]
 
 async function fetchReports(status: StatusFilter, signal: AbortSignal): Promise<TransferSagaSummary[]> {
@@ -118,14 +121,20 @@ export default function TransfersTab() {
     return () => controller.abort()
   }, [statusFilter])
 
-  const sorted = [...sagas].sort((a, b) => sortKey === 'votes'
-    ? (b.voteCounts?.total ?? 0) - (a.voteCounts?.total ?? 0)
-    : Date.parse(b.firstReportedAt) - Date.parse(a.firstReportedAt))
+  const postCounts = new Map(sagas.map(s => [s.id, verifiedSample(s.social)?.k]))
+  const hasPosts = sagas.some(s => postCounts.get(s.id) !== undefined)
+  const activeSort = !hasPosts && sortKey === 'posts' ? 'recent' : sortKey
+  const sorted = [...sagas].sort((a, b) => {
+    const recent = Date.parse(b.firstReportedAt) - Date.parse(a.firstReportedAt)
+    if (activeSort === 'votes') return (b.voteCounts?.total ?? 0) - (a.voteCounts?.total ?? 0) || recent
+    if (activeSort === 'posts') return (postCounts.get(b.id) ?? -1) - (postCounts.get(a.id) ?? -1) || recent
+    return recent
+  })
 
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <div className="flex items-center justify-center size-8 rounded-lg" style={{ background: '#073e2d', boxShadow: '0 2px 8px rgba(0,168,98,0.2)' }}>
@@ -184,7 +193,7 @@ export default function TransfersTab() {
 
       {/* Filter pills + sort */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
           {STATUS_PILLS.map((p) => (
             <button
               key={p.id}
@@ -206,17 +215,17 @@ export default function TransfersTab() {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
-          {SORT_OPTIONS.map((s) => (
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
+          {SORT_OPTIONS.filter(s => s.id !== 'posts' || hasPosts).map((s) => (
             <button
               key={s.id}
               onClick={() => setSortKey(s.id)}
               className={`min-h-11 min-w-11 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                sortKey === s.id
+                activeSort === s.id
                   ? 'bg-white dark:bg-[#2D2D2D] text-emerald-800 dark:text-emerald-300 shadow-sm'
                   : 'text-[#666] dark:text-gray-400 hover:text-[#666] dark:hover:text-gray-300'
               }`}
-              aria-pressed={sortKey === s.id}
+              aria-pressed={activeSort === s.id}
             >
               {s.label}
             </button>

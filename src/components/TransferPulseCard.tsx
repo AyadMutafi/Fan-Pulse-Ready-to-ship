@@ -66,6 +66,7 @@ function subscribeToVotes(change: () => void) {
 }
 
 export default function TransferPulseCard({ saga, onClick }: TransferPulseCardProps) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
   const sBadge = statusBadge(saga.status)
   const topSrc = saga.topSources?.[0]
 
@@ -117,10 +118,10 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
   return (
     <div
       onClick={() => onClick(saga)}
-      className="group relative w-full bg-card text-card-foreground text-left rounded-2xl border border-[#E0E0E0] dark:border-white/10 p-4 hover:shadow-lg transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#00A862] focus-visible:ring-offset-2"
+      className="group relative flex min-w-0 flex-col w-full bg-card text-card-foreground text-left rounded-2xl border border-[#E0E0E0] dark:border-white/10 p-4 hover:shadow-lg transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#00A862] focus-visible:ring-offset-2"
     >
-      {/* Credibility label — top right */}
-      <div className="absolute top-3 right-3 flex items-center gap-1.5">
+      {/* Report status */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
         {sBadge && (
           <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider ${sBadge.cls}`}>
             {sBadge.label}
@@ -139,17 +140,26 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
       </div>
 
       {/* Player + move header */}
-      <div className="pr-24">
-        <h3 className="text-base font-bold text-[#1A1A1A] dark:text-white leading-tight">
-          {saga.playerName}
+      <div>
+        <h3 className="text-lg font-extrabold leading-tight">
+          <button type="button" aria-haspopup="dialog" className="flex min-h-11 w-full items-center gap-3 rounded-xl text-left hover:underline focus-visible:outline-2">
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border bg-muted text-base">
+              {saga.playerPhotoUrl && failedPhoto !== saga.playerPhotoUrl && /^(?:https:\/\/upload\.wikimedia\.org\/|\/[a-zA-Z0-9])/.test(saga.playerPhotoUrl) ? (
+                <img src={saga.playerPhotoUrl} alt="" className="size-full object-cover object-top" onError={() => setFailedPhoto(saga.playerPhotoUrl ?? null)} />
+              ) : saga.playerName.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+            </span>
+            <span className="min-w-0 break-words">{saga.playerName}<span className="sr-only"> transfer details</span></span>
+          </button>
         </h3>
-        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#666] dark:text-gray-400">
-          <ClubLogo code={saga.fromClubCode} name={saga.fromClubName} size={18} />
-          <span className="font-medium">{saga.fromClubName || '—'}</span>
-          <ArrowRight className="size-3" style={{ color: '#00A862' }} />
-          <ClubLogo code={saga.toClubCode} name={saga.toClubName} size={18} />
-          <span className="font-semibold text-[#1A1A1A] dark:text-gray-200">
-            {saga.toClubName}
+        <div className="my-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border bg-muted/40 py-3 text-center text-xs">
+          <span className="flex min-w-0 flex-col items-center gap-2 px-1">
+            <ClubLogo code={saga.fromClubCode} name={saga.fromClubName} size={32} />
+            <span className="[overflow-wrap:anywhere]">{saga.fromClubName || '—'}</span>
+          </span>
+          <ArrowRight className="size-4" aria-label="to" />
+          <span className="flex min-w-0 flex-col items-center gap-2 px-1 font-bold">
+            <ClubLogo code={saga.toClubCode} name={saga.toClubName} size={32} />
+            <span className="[overflow-wrap:anywhere]">{saga.toClubName || '—'}</span>
           </span>
         </div>
         {saga.feeReported && (
