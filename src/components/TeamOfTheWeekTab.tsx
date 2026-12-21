@@ -55,7 +55,13 @@ export default function TeamOfTheWeekTab() {
         setResult({ key, payload: null, error: 'Team of the Week is temporarily unavailable. Please retry.' })
       }
     })
-    return () => controller.abort()
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      fetchTOTW(request.week, request.type, controller.signal).then(payload => {
+        if (!controller.signal.aborted) setResult({ key, payload, error: null })
+      }).catch(() => { /* Retain last good lineup on a transient failure. */ })
+    }, 300_000)
+    return () => { clearInterval(timer); controller.abort() }
   }, [key, request.week, request.type])
 
   // First record wins: duplicate slots must never duplicate a player on the pitch.

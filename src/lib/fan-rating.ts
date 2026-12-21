@@ -25,6 +25,7 @@ export function fanRating(value: unknown) {
 export type FanRating = NonNullable<ReturnType<typeof fanRating>>
 
 export function hasEvidence(url: unknown): url is string {
+  if (typeof url === "string" && /^\/epl\/ratings\?fixture=\d+#player-\d+$/.test(url)) return true
   if (typeof url !== 'string' || !/^https:\/\/[^/]+\//.test(url)) return false
   try {
     const parsed = new URL(url)

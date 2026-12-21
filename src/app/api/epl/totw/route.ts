@@ -18,8 +18,8 @@
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { pilotWeeks, rateLineup } from '@/lib/pilot-assessments'
-import { voteDb } from '@/lib/vote-store'
-import type { Votes } from '@/lib/matchday'
+import { ratingsSummary } from '@/lib/epl-rating-store'
+import { rankedXI } from '@/lib/epl-live'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
@@ -49,9 +49,11 @@ export async function GET(request: NextRequest) {
   const type = (searchParams.get('type') ?? 'totw') as 'totw' | 'flops'
 
   try {
+    const summary = await ratingsSummary().catch(() => null)
+    const weeks = summary?.weeks ?? pilotWeeks(undefined,publishedEplWeeks)
     let matchweek = rawMatchweek
     if (searchParams.get('latest') === '1' || !matchweek || matchweek < 1) {
-      matchweek = await getLatestMatchweek(getDb())
+      matchweek = Math.max(await getLatestMatchweek(getDb()),summary?.coverage.through ?? 0)
       if (searchParams.get('latest') === '1') {
         const published = await getDb().teamOfTheWeek.findFirst({
           where: { league: 'EPL', season: '2026-27', type, players: { some: {} } },
@@ -80,26 +82,25 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    let payload = await loadMatchweek(matchweek, type)
-    // Only latest discovery skips empty weeks. Explicit history requests stay put.
+    const readWeek = async (week:number) => {
+      const live = weeks.find(e=>e.matchweek===week)
+      if (live && summary?.fixtures.some(f=>f.week===week) &&
+          !publishedEplWeeks.some(e=>e.matchweek===week && weeklyXI(e,type).length)) {
+        const players = rankedXI(live,type)
+        if (players.length===11) return {
+          totw:{formation:'4-3-3',matchweek:week,type,players,publishedAt:live.publishedAt},
+          matchweek:week,type,hasMatchData:true,
+        }
+      }
+      return loadMatchweek(week,type)
+    }
+    let payload = await readWeek(matchweek)
     while (searchParams.get('latest') === '1' && !payload.hasMatchData && matchweek > 1) {
-      payload = await loadMatchweek(--matchweek, type)
+      payload = await readWeek(--matchweek)
     }
     const team = payload.totw
     if (team) {
-      let clubs: Votes | undefined
-      try {
-        const rows = await voteDb().fanVote.groupBy({
-          by: ['teamCode'], where: { teamCode: { in: team.players.map(p => p.teamCode) } },
-          _avg: { score: true }, _count: { score: true },
-        })
-        clubs = { myVotes: [], votes: rows.flatMap(r => r._avg.score === null ? [] : [{
-          teamCode: r.teamCode, score: Math.round(r._avg.score), count: r._count.score,
-        }]) }
-      } catch {
-        console.warn('[api/epl/totw] Club sentiment unavailable')
-      }
-      const players = rateLineup([...team.players], matchweek, pilotWeeks(clubs, publishedEplWeeks))
+      const players = rateLineup([...team.players], matchweek, weeks)
       return NextResponse.json({ ...payload, totw: { ...team, players } }, {
         headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
       })

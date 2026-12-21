@@ -477,7 +477,7 @@ function WeeklyPreview() {
   const { data } = useQuery<TOTWResponse>({
     queryKey: ['matchday', 'weekly-preview'],
     queryFn: ({ signal }) => read('/api/epl/totw?latest=1&type=totw', signal),
-    staleTime: 300_000,
+    staleTime: 300_000, refetchInterval: 300_000,
     retry: false,
   })
   const team = data?.totw
@@ -536,7 +536,15 @@ function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[numbe
 export default function Matchday() {
   const { ballot } = useClubBallot()
   const weeks = pilotWeeks(ballot.data, publishedEplWeeks)
-  const leaders = seasonLeaders(weeks)
+  const { data: feed } = useQuery<{
+    coverage: { fixtures:number; players:number; rated:number; weighted:number; through:number }
+    leaders: ReturnType<typeof seasonLeaders>
+  }>({
+    queryKey: ['epl','ratings'], queryFn: ({signal})=>read('/api/epl/ratings',signal),
+    refetchInterval: 300_000, retry: false,
+  })
+  const coverage = feed?.coverage
+  const leaders = coverage?.fixtures && feed ? feed.leaders : seasonLeaders(weeks)
   return (
     <>
       <h1 className="sr-only">Matchday</h1>
@@ -545,10 +553,13 @@ export default function Matchday() {
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
           <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">{leaders.length ? 'Fans’ Choice · EPL Top 5' : 'Fans’ Choice · Player watchlist'}</h2>
+          {!!coverage?.fixtures && <a className="block py-2 text-sm underline" href="/epl/ratings">
+            {coverage.fixtures} matches · {coverage.rated} of {coverage.players} players with external ratings · {coverage.weighted} with fan ratings
+          </a>}
           {leaders.length ? (
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
-                Pilot · Through MW {Math.max(...weeks.map(week => week.matchweek))} · Tap an emoji for details
+                {coverage?.fixtures ? 'Through MW '+coverage.through : 'Archive · Through MW '+Math.max(...weeks.map(week => week.matchweek))} · Tap an emoji for details
               </caption>
               <thead className="text-xs text-muted-foreground">
                 <tr>
@@ -583,6 +594,8 @@ export default function Matchday() {
                 })}
               </tbody>
             </table>
+          ) : coverage?.fixtures ? (
+            <p className="my-3 text-sm">Waiting for club votes or reviewed player posts. Browse the match ratings above.</p>
           ) : (
             <div className="mt-3">
               <p className="mb-2 text-xs text-muted-foreground">Unranked · A–Z · Linked posts through MW14</p>
@@ -617,7 +630,7 @@ export default function Matchday() {
             ))}</ol>
           </details>
           <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
-            See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
+            View the original FotMob archive <ArrowUpRight aria-hidden="true" className="size-4" />
           </a>
         </aside>
       </div>
