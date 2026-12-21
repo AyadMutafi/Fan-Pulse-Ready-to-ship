@@ -21,7 +21,8 @@ try {
       const players = 'GK RB CB CB LB CM CAM CM RW ST LW'.split(' ').map((position, order) => ({
         order, position, teamCode: 'ARS', playerName: 'Fixture Player ' + order,
         matchInfo: '', photoUrl: null, pulseScore: null, trend: 'stable',
-        sentiment: order < verified ? 80 : null,
+        sentiment: order < verified ? 80 : null, method: 'player', playerPosts: 2,
+        ratingScore: order < verified ? 80 : null,
         evidenceUrl: order < verified ? 'https://example.org/test' : undefined,
       }))
       return route.fulfill({ json: {
