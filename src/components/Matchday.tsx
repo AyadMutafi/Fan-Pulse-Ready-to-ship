@@ -12,7 +12,7 @@ import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { PlayerBallot } from './PlayerBallot'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
-import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
+import { Dialog, DialogTrigger, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
 import { FansVsPerformance } from './FansVsPerformance'
@@ -506,6 +506,33 @@ function WeeklyPreview() {
 
 const leaders = seasonLeaders(publishedEplWeeks)
 
+function SeasonMood({ leader }: { leader: typeof leaders[number] }) {
+  const { player, fanSentiment, weeks } = leader
+  const rating = evidencedRating(fanSentiment, player.evidenceUrl)
+  const [open, setOpen] = useState(false)
+  if (!rating) return <span className="text-xs text-muted-foreground">Unrated</span>
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger aria-label={`${player.name} · ${rating.label} · View fan rating`}
+        className="my-1 inline-grid size-14 place-items-center rounded-2xl border bg-muted/40 text-4xl leading-none hover:bg-muted motion-safe:transition-transform motion-safe:active:scale-95">
+        {rating.emoji}
+      </DialogTrigger>
+      <DialogContent mobileSheet>
+        <div aria-hidden="true" className="text-center text-6xl">{rating.emoji}</div>
+        <DialogTitle className="text-center text-2xl font-extrabold">{player.name}</DialogTitle>
+        <DialogDescription className="text-center">
+          {player.clubCode} · {player.position} · EPL Top 5
+        </DialogDescription>
+        <p className="text-center font-bold">{rating.label} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
+        <p className="text-sm text-muted-foreground">The emoji reflects average fan sentiment. Season position also includes independent match ratings.</p>
+        <a className="inline-flex min-h-11 items-center justify-center gap-1 font-semibold underline" href={player.evidenceUrl}>
+          Latest matchweek evidence <ArrowUpRight className="size-4" aria-hidden="true" />
+        </a>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export default function Matchday() {
   return (
     <>
@@ -518,7 +545,7 @@ export default function Matchday() {
           {leaders.length ? (
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
-                Season standings · through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))}
+                Through Matchweek {Math.max(...publishedEplWeeks.map(week => week.matchweek))} · Tap a face for details
               </caption>
               <thead className="text-xs text-muted-foreground">
                 <tr>
@@ -528,11 +555,12 @@ export default function Matchday() {
                 </tr>
               </thead>
               <tbody>
-                {leaders.map(({ rank, player, fanSentiment }) => {
+                {leaders.map(leader => {
+                  const { rank, player, fanSentiment } = leader
                   const rating = evidencedRating(fanSentiment, player.evidenceUrl)
                   return (
                     <tr key={player.playerId} className="border-t">
-                      <td className="font-bold tabular-nums">
+                      <td className="text-2xl">
                         <span className="sr-only">Rank {rank}</span>
                         <span aria-hidden="true">{['🥇', '🥈', '🥉', '🔥', '🚀'][rank - 1]}</span>
                       </td>
@@ -545,9 +573,7 @@ export default function Matchday() {
                         ) : player.name}
                       </th>
                       <td className="text-right">
-                        {rating ? <span role="img" aria-label={rating.label} title={rating.label} className="text-xl">{rating.emoji}</span> : (
-                          <span className="text-xs text-muted-foreground">Unrated</span>
-                        )}
+                        <SeasonMood leader={leader} />
                       </td>
                     </tr>
                   )
