@@ -29,13 +29,14 @@ function Portrait({ player }: { player: TOTWPlayerData }) {
 }
 
 function Mood({ rating }: { rating: FanRating }) {
-  return <span role="img" aria-label={rating.label} title={rating.label} className="text-xl leading-none">{rating.emoji}</span>
+  return <span role="img" aria-label={rating.label} title={rating.label} className="text-3xl leading-none">{rating.emoji}</span>
 }
 
 export default function TeamOfTheWeekTab() {
   const [request, setRequest] = useState<{ week: number | null; type: 'totw' | 'flops'; retry: number }>({ week: null, type: 'totw', retry: 0 })
   const [result, setResult] = useState<{ key: string; payload: TOTWResponse | null; error: string | null } | null>(null)
   const [selected, setSelected] = useState<TOTWPlayerData | null>(null)
+  const [guide, setGuide] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const key = `${request.week}:${request.type}:${request.retry}`
@@ -79,30 +80,40 @@ export default function TeamOfTheWeekTab() {
   }
 
 
+  const emojiGuide = (
+    <section aria-label="Fan emoji guide" className="rounded-2xl border bg-card px-3 py-2">
+
+      <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+        {playerMoods.map(({ emoji, label }) => (
+          <button type="button" key={label} aria-label={label} aria-pressed={guide === label}
+            className="min-h-12 rounded-xl text-3xl hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-1"
+            onClick={() => setGuide(previous => previous === label ? null : label)}>
+            {emoji}
+          </button>
+        ))}
+      </div>
+      <p role="status" className="mt-1 text-center text-xs text-muted-foreground">
+        {guide ? `${guide} · ${ratedCount ? lineup.filter(slot => slot.rating?.label === guide).length + ' of ' + ratedCount + ' verified ratings' : 'No verified ratings yet'}` : 'Emoji guide · Tap a face to explore fan reactions.'}
+      </p>
+      <details className="mt-1 text-xs text-muted-foreground">
+        <summary className="min-h-11 cursor-pointer py-3 text-center font-semibold">How ratings qualify</summary>
+        Each player needs 20 eligible posts from at least 10 authors and 75% coverage of scheduled collection windows. Match results and individual votes never determine a mood.
+      </details>
+    </section>
+  )
+
   return (
     <section className="min-w-0 space-y-6" aria-label="Team of the Week">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h1>
-          <p className="text-sm text-muted-foreground">{rated ? 'Eleven fan ratings. Tap a player to see the evidence.' : 'Tap a player for match details. Only verified fan ratings show an emoji.'}</p>
+          <p className="text-sm text-muted-foreground">{rated ? 'Tap a reaction for evidence and available votes.' : 'Tap a player for match details and available votes.'}</p>
         </div>
         <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || !ready} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
           <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
         </Button>
       </header>
       {/* Toggle: TOTW / Flops */}
-      <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer py-3 font-medium">Fan emoji guide</summary>
-        <p>Each rating reflects verified fan reactions to a player this matchweek, on a scale of 0–100.</p>
-        <ul className="mt-2 flex flex-wrap gap-3">
-          {playerMoods.map(({ floor, emoji, label }, index) => (
-            <li key={label}>
-              <span role="img" aria-label={label}>{emoji}</span> {floor}–{index ? playerMoods[index - 1].floor - 1 : 100} · {label}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2">Each player needs 20 eligible posts from at least 10 authors and 75% coverage of scheduled collection windows. Match results never determine a mood.</p>
-      </details>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={type === 'totw' ? 'default' : 'outline'}
@@ -176,10 +187,11 @@ export default function TeamOfTheWeekTab() {
         </CardContent></Card>
       ) : (
         <>
+          {!rated && emojiGuide}
           {ready && <Card data-testid="totw-pitch" className={`-mx-4 overflow-hidden border sm:mx-0 ${isFlops ? 'border-red-500/40 shadow-[0_8px_32px_-12px_#EF4444]' : 'border-emerald-500/40 shadow-[0_8px_32px_-12px_#00A862]'}`}>
             <CardContent className="p-2 sm:p-5">
-              <div className="mb-3 flex items-center justify-between px-2 text-xs font-semibold">
-                <div><h2 className={`text-2xl font-black uppercase italic tracking-tight ${isFlops ? 'text-red-700 dark:text-red-400' : 'text-emerald-800 dark:text-emerald-300'}`}>{title}</h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-1 px-2 text-xs font-semibold">
+                <div><h2 className={`text-[clamp(1.4rem,6vw,2.3rem)] font-black uppercase italic leading-tight tracking-tight ${isFlops ? 'text-red-700 dark:text-red-400' : 'text-emerald-800 dark:text-emerald-300'}`}>{title}</h2>
                   <p className="text-muted-foreground">{isFlops ? 'Flops' : 'Team'} of the Week · Matchweek {matchweek}</p>
                 </div><span>{data.formation}</span>
               </div>
@@ -188,6 +200,8 @@ export default function TeamOfTheWeekTab() {
               </p>}
               <div className={`relative rounded-xl border border-white/20 py-7 text-white ${isFlops ? 'bg-red-950' : 'bg-[#073e2d]'}`}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded border border-white/15"><div className="absolute inset-x-0 top-1/2 border-t border-white/15" /><div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15" /></div>
+                <div className="pointer-events-none absolute inset-x-1/3 top-3 h-[12%] rounded-b-lg border border-white/15" aria-hidden="true" />
+                <div className="pointer-events-none absolute inset-x-1/3 bottom-3 h-[12%] rounded-t-lg border border-white/15" aria-hidden="true" />
                 <div className="relative space-y-5 sm:space-y-7">
                   {[...FORMATION_ROWS].reverse().map((row, ri) => (
                     <div key={ri} className="flex justify-evenly gap-0">
@@ -197,16 +211,19 @@ export default function TeamOfTheWeekTab() {
                         const { player, rating } = slot
                         return (
                           <button key={order} type="button" aria-haspopup="dialog" className="group flex min-h-11 w-1/4 max-w-32 min-w-0 flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
-                            <span className={`relative mb-1 grid size-12 place-items-center rounded-2xl border-2 bg-white shadow-md sm:size-16 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
-                              <span aria-hidden="true" className="grid size-full place-items-center overflow-hidden rounded-xl">
-                                <Portrait key={player.photoUrl} player={player} />
-                              </span>
-                              {rating && <span className="absolute -left-2 -top-2 rounded-full bg-white p-0.5"><Mood rating={rating} /></span>}
-                              <span className="absolute -bottom-2 -right-2 grid min-h-6 min-w-6 place-items-center rounded-full bg-white p-0.5 text-[#102e26] shadow">
+                            <span className={`relative mb-1 grid ${guide && rating?.label === guide ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : ''} size-[clamp(3.25rem,15vw,4.75rem)] place-items-center rounded-2xl border-2 bg-white shadow-md motion-safe:transition-transform motion-safe:group-hover:scale-105 motion-safe:group-active:scale-95 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
+                              {rating ? (
+                                <span role="img" aria-label={rating.label} title={rating.label} className="text-[clamp(2.25rem,10.5vw,3.25rem)] leading-none">{rating.emoji}</span>
+                              ) : (
+                                <span aria-hidden="true" className="grid size-full place-items-center overflow-hidden rounded-xl">
+                                  <Portrait key={player.photoUrl} player={player} />
+                                </span>
+                              )}
+                              <span className="absolute -bottom-2 -right-1.5 grid min-h-6 min-w-6 place-items-center rounded-full bg-white p-0.5 text-[#102e26] shadow">
                                 <ClubLogo key={player.teamCode} code={player.teamCode} size={20} />
                               </span>
                             </span>
-                            <span className="max-w-full truncate rounded-full sm:text-sm bg-white px-2 py-0.5 text-[11px] font-bold text-[#102e26]" title={player.playerName}>
+                            <span className="max-w-[96%] truncate rounded-full sm:text-sm bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#102e26]" title={player.playerName}>
                               <span className="sr-only">{player.playerName} · {player.position}</span>
                               <span aria-hidden="true">{player.playerName.trim().split(/\s+/).at(-1)}</span>
                             </span>
@@ -220,6 +237,7 @@ export default function TeamOfTheWeekTab() {
               </div>
             </CardContent>
           </Card>}
+          {rated && emojiGuide}
           <Card data-testid="totw-ranking">
             <CardContent className="p-3 sm:p-5">
               <h3 className="text-lg font-bold">{rated ? (isFlops ? 'Worst XI' : 'Best XI') : (isFlops ? 'Flops preview' : 'Team preview')} — Matchweek {matchweek}</h3>

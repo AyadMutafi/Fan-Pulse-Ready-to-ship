@@ -5,18 +5,74 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { playerMoods } from '@/lib/fan-rating'
+import { weeklyPlayer, type WeeklyTarget } from '@/lib/weekly-ballot'
 import type { Ballot, Choice } from '@/lib/player-ballot'
 
 type Props = { fixture: number; home: string; away: string }
 
 export function PlayerBallot({ fixture, home, away }: Props) {
   const [open, setOpen] = useState(false)
-  const [player, select] = useState(0)
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger className="mt-3 min-h-11 w-full rounded-xl bg-emerald-800 text-sm font-bold text-white hover:bg-emerald-900">
+        Rate the players<span className="sr-only"> · {home} v {away}</span>
+      </DialogTrigger>
+      <DialogContent mobileSheet>
+        <DialogTitle className="pr-10 text-xl font-bold">Rate the players</DialogTitle>
+        <DialogDescription>{home} v {away} · Your vote is about this match only. One vote per player in this browser. You can change it while voting is open.</DialogDescription>
+        {open && <BallotForm fixture={fixture} home={home} away={away} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+type Recent = {
+  fixtureId: number
+  league: string
+  status: string
+  group: string
+  homeTeam: { code: string }
+  awayTeam: { code: string }
+}
+
+// Resolve the match first. A club may have played twice in a single week.
+export function WeeklyBallot(target: WeeklyTarget) {
+  const query = useQuery<Recent[]>({
+    queryKey: ['weekly-ballot-fixtures'], staleTime: 60_000, retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api/recent-matches?limit=30', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      })
+      if (!response.ok) throw Error('No fixtures')
+      const data = await response.json()
+      if (!Array.isArray(data.matches)) throw Error('No results')
+      return data.matches
+    },
+  })
+  const fixtures = query.data?.filter(m => m.league === 'EPL' && m.status === 'completed' &&
+    m.group === 'Matchweek ' + target.week && Number.isSafeInteger(m.fixtureId) && m.fixtureId > 0 &&
+    [m.homeTeam.code, m.awayTeam.code].includes(target.club)) ?? []
+  if (query.isError || !fixtures.length) return null
+  return (
+    <section className="space-y-2 rounded-xl border p-3">
+      <h3 className="font-bold">Your match reaction</h3>
+      {fixtures.map(m => (
+        <div key={m.fixtureId}>
+          <p className="text-sm">{m.homeTeam.code} v {m.awayTeam.code}</p>
+          <BallotForm fixture={m.fixtureId} home={m.homeTeam.code} away={m.awayTeam.code} target={target} />
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTarget }) {
+  const [choice, select] = useState(0)
   const [pending, setPending] = useState<Choice | null>(null)
   const [message, report] = useState('')
   const client = useQueryClient()
-  const query = useQuery<Ballot>({
-    queryKey: ['player-ballot', fixture], enabled: open, staleTime: 0, retry: false,
+  const query = useQuery<Ballot & { week: number }>({
+    queryKey: ['player-ballot', fixture], staleTime: 0, retry: false,
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/player-votes?fixture=' + fixture, {
         cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
@@ -29,10 +85,11 @@ export function PlayerBallot({ fixture, home, away }: Props) {
     },
   })
   const ballot = query.data
-  const selected = ballot?.players.find(p => p.id === player)
+  const selected = target && ballot ? weeklyPlayer(ballot, target) : ballot?.players.find(p => p.id === choice)
+  const player = selected?.id ?? 0
   const mine = selected?.mine
   async function vote(mood: Choice) {
-    if (!selected || pending) return
+    if (!selected || pending || !ballot?.open || (target && ballot.week !== target.week)) return
     setPending(mood)
     report('')
     try {
@@ -56,18 +113,14 @@ export function PlayerBallot({ fixture, home, away }: Props) {
     }
   }
   return (
-    <Dialog open={open} onOpenChange={next => { setOpen(next); report(''); if (next) select(0) }}>
-      <DialogTrigger className="mt-3 min-h-11 w-full rounded-xl bg-emerald-800 text-sm font-bold text-white hover:bg-emerald-900">
-        Rate the players<span className="sr-only"> · {home} v {away}</span>
-      </DialogTrigger>
-      <DialogContent mobileSheet>
-        <DialogTitle className="pr-10 text-xl font-bold">Rate the players</DialogTitle>
-        <DialogDescription>{home} v {away} · {ballot?.provisional && 'Provisional result. '}Your vote is about this match only. One vote per player in this browser. You can change it while voting is open.</DialogDescription>
+    <>
+      {ballot?.provisional && <p className="text-sm">Provisional result</p>}
         {query.isError ? <button className="min-h-11 text-sm underline" onClick={() => query.refetch()}>Lineups unavailable · Retry</button>
           : !ballot ? <p role="status">Checking who played…</p>
+          : target && !selected ? <p>Player appearance could not be confirmed.</p>
           : !ballot.open ? <p>Voting has closed for this match.</p> : (
           <>
-            <label className="grid min-w-0 gap-2 text-sm font-semibold">
+            {!target && <label className="grid min-w-0 gap-2 text-sm font-semibold">
               Choose a player
               <select className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-2" value={selected?.id ?? 0}
                 disabled={!!pending} onChange={e => { select(Number(e.target.value)); report('') }}>
@@ -78,15 +131,14 @@ export function PlayerBallot({ fixture, home, away }: Props) {
                   ))}
                 </optgroup>)}
               </select>
-            </label>
-            <fieldset disabled={!selected || !!pending} className="grid min-w-0 gap-1">
+            </label>}
+            <fieldset disabled={!selected || !!pending} className="grid min-w-0 grid-cols-5 gap-1">
               <legend className="mb-2 text-sm">How did you feel about their performance?</legend>
               {playerMoods.map(({label,emoji}) => (
                 <button key={label} type="button" aria-pressed={mine === label} onClick={() => vote(label)}
-                  className="flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-semibold hover:bg-muted aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/10 disabled:opacity-60">
-                  <span role="img" aria-label={label} className="text-2xl">{emoji}</span>
-                  <span aria-hidden>{label}</span>
-                  {mine === label && <Check aria-hidden className="ml-auto size-5" />}
+                  title={label} className="relative flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold hover:bg-muted aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/10 disabled:opacity-60">
+                  <span role="img" aria-label={label} className="text-[clamp(1.5rem,7vw,2rem)] leading-none">{emoji}</span>
+                  {mine === label && <Check aria-hidden className="absolute -right-1 -top-1 size-4 rounded-full bg-background" />}
                 </button>
               ))}
             </fieldset>
@@ -95,7 +147,6 @@ export function PlayerBallot({ fixture, home, away }: Props) {
             <p className="text-xs text-muted-foreground">FanPulse community ballot · We count votes separately from social posts. Individual votes stay private.</p>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+    </>
   )
 }

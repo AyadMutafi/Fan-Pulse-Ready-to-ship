@@ -79,8 +79,8 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       const crest = crests.get(p.teamCode)
       const mood = evidencedRating(p.sentiment, p.evidenceUrl)
       if (mood) {
-        ctx.font = '60px sans-serif'
-        ctx.fillText(mood.emoji, x, y + 20)
+        ctx.font = '76px sans-serif'
+        ctx.fillText(mood.emoji, x, y + 26)
       }
       else { ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(getInitials(p.playerName), x, y + 8) }
       ctx.fillStyle = '#ffffff'
