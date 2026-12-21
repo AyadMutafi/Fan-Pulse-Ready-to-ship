@@ -8,7 +8,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { boardMood, FORMATION_ROWS, fetchTOTW, completeLineup, completeFanXI, playerMoods, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
+import { ratingRule, ratingLevels } from '@/lib/player-evaluation'
+import { boardMood, FORMATION_ROWS, fetchTOTW, completeLineup, completeFanXI, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
 import { TOTWPulseDialog } from '@/components/TOTWPulseDialog'
 import { FieldLines, WeeklyTile } from './WeeklyTile'
 import { TOTWShareDialog } from '@/components/TOTWShareDialog'
@@ -79,7 +80,7 @@ export default function TeamOfTheWeekTab() {
     <section aria-label="Fan emoji guide" className="rounded-2xl border bg-card px-3 py-2">
 
       <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
-        {playerMoods.map(({ emoji, label }) => (
+        {ratingLevels.map(({ emoji, label }) => (
           <button type="button" key={label} aria-label={label} aria-pressed={guide === label}
             className="min-h-12 rounded-xl text-3xl hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-1"
             onClick={() => setGuide(previous => previous === label ? null : label)}>
@@ -88,11 +89,11 @@ export default function TeamOfTheWeekTab() {
         ))}
       </div>
       <p role="status" className="mt-1 text-center text-xs text-muted-foreground">
-        {guide ? `${guide} · ${ratedCount ? lineup.filter(slot => slot.rating?.label === guide).length + ' of ' + ratedCount + ' fan ratings' : 'No fan ratings yet'}` : 'Emoji guide · Tap a face to explore fan reactions.'}
+        {guide ? `${guide} · ${ratedCount ? lineup.filter(slot => slot.rating?.label === guide).length + ' of ' + ratedCount + ' weighted ratings' : 'No weighted ratings yet'}` : 'Emoji guide · Tap a face to explore the rating scale.'}
       </p>
       <details className="mt-1 text-xs text-muted-foreground">
         <summary className="min-h-11 cursor-pointer py-3 text-center font-semibold">How ratings qualify</summary>
-        Reviewed social ratings require 20 eligible posts, 10 authors and 75% collection coverage. Where these are missing, a community emoji requires a majority of at least 20 player ballots for one match. Tap a player to see the source.
+        {ratingRule} Each emoji covers one point out of ten, from 😡 to 🤩. Individual votes are separate.
       </details>
     </section>
   )
@@ -163,7 +164,7 @@ export default function TeamOfTheWeekTab() {
             )}
             <div className="flex flex-wrap items-center justify-center gap-x-2 text-center text-xs text-muted-foreground" role="status">
               {!rated && <strong className="text-foreground">Provisional XI</strong>}
-              <span>{data.formation} · {ratedCount} of {lineup.length} fan ratings</span>
+              <span>{data.formation} · {ratedCount} of {lineup.length} weighted ratings</span>
             </div>
             {!rated && <p className="text-center text-xs text-muted-foreground">Tap a tile for available votes. “You” marks a private reaction.</p>}
           </div>
@@ -177,7 +178,7 @@ export default function TeamOfTheWeekTab() {
           <Card data-testid="totw-ranking">
             <CardContent className="p-3 sm:p-5">
               <h3 className="text-lg font-bold">{rated ? (isFlops ? 'Worst XI' : 'Best XI') : (isFlops ? 'Flops preview' : 'Team preview')} — Matchweek {matchweek}</h3>
-              <p className="mb-2 text-xs text-muted-foreground">{rated ? 'Fan ratings in formation order' : ratedCount ? `${ratedCount} of 11 fan ratings · Tap for evidence` : 'Provisional picks from FPL data and club results · Tap for details'}</p>
+              <p className="mb-2 text-xs text-muted-foreground">{rated ? 'Weighted ratings in formation order' : ratedCount ? `${ratedCount} of 11 weighted ratings · Tap for evidence` : 'Provisional picks from FPL data and club results · Tap for details'}</p>
               <ul className="divide-y divide-border">
                 {lineup.map(({ player, rating }) => (
                   <li key={player.order}>

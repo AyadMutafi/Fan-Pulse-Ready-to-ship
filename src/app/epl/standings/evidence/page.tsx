@@ -1,3 +1,4 @@
+import { ratingRule } from '@/lib/player-evaluation'
 import Link from 'next/link'
 import ratings from '@/lib/epl-match-ratings-mw15.json'
 import archive from '@/lib/epl-watchlist-mw14.json'
@@ -16,7 +17,7 @@ export default async function StandingsEvidence({ searchParams }: { searchParams
         <p className="mt-2">Matchweeks 1–{ratings.throughMatchweek} · checked <time dateTime={ratings.checkedOn}>{ratings.checkedOn}</time>. Matchweek {ratings.throughMatchweek} was in progress.</p>
       </header>
       <p>FotMob published independent ratings for {appearances} appearances by these {ratings.players.length} players. Open a player to see the fixture behind each rating.</p>
-      <p>Each assessed week combines fan sentiment (70%) with an independent match rating (30%). A player-week needs at least 20 eligible posts, 10 authors and 75% of scheduled collection windows completed. Linked posts are research samples. A dash means no linked sample for that appearance.</p>
+      <p>{ratingRule} The club average can change as fans vote. Without the required inputs the player-week is omitted. Positive posts count as 100, mixed as 50 and critical as 0. FotMob match ratings are converted from ten to the same scale.</p>
       <p className="flex flex-wrap gap-4 text-sm"><a className="underline" href={ratings.fixtureSource}>FotMob season fixtures</a><Link className="underline" href="/epl/watchlist/mw14">Read the linked fan reactions</Link></p>
       <a className="inline-flex min-h-11 items-center text-sm font-semibold underline" href={full ? '/epl/standings/evidence' : '?history=all'}>
         {full ? 'Show only appearances with linked posts' : `Show all ${appearances} rated appearances`}

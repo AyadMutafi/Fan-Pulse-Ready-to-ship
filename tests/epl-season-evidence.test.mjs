@@ -28,7 +28,7 @@ test('season snapshot covers 26 distinct players and matches link to completed f
   assert.deepEqual([...weeks].sort((a,b) => a-b), Array.from({length:15}, (_,i) => i+1))
 })
 
-test('each archived reaction belongs to a rated player fixture and stays below the weekly threshold', () => {
+test('each archived reaction belongs to a rated player fixture and keeps unique linked posts', () => {
   const urls = new Set()
   const counts = new Map()
   for (const player of sample) {

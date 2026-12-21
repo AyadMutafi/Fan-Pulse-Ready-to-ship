@@ -5,7 +5,7 @@ import { Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { WeeklyBallot } from './PlayerBallot'
-import { boardMood, weeklyMood } from '@/lib/totw-view'
+import { boardMood } from '@/lib/totw-view'
 import { WeeklyTile } from './WeeklyTile'
 import type { TOTWPlayerData } from '@/lib/totw-view'
 
@@ -21,7 +21,6 @@ interface Props {
 export function TOTWPulseDialog({ flops, player, matchweek, onClose, onReturnFocus, onShare }: Props) {
   const sharing = useRef(false)
   const mood = boardMood(player)
-  const social = weeklyMood(player)
   const results = player.matchInfo ? player.matchInfo.split(' · ') : []
 
   return (
@@ -36,16 +35,15 @@ export function TOTWPulseDialog({ flops, player, matchweek, onClose, onReturnFoc
           <DialogDescription>{player.teamCode} · {player.position} · Matchweek {matchweek}</DialogDescription>
         </DialogHeader>
         {mood && (
-          <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-4 py-2" aria-label="Fan sentiment">
+          <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-4 py-2" aria-label="Weighted rating">
             <h3 className="font-bold">{mood.label}</h3>
-            {social ? (
-              <a href={player.evidenceUrl} className="inline-flex min-h-11 items-center text-sm underline">View matchweek evidence</a>
-            ) : player.community && (
-              <div className="w-full pb-2 text-sm">
-                FanPulse community · {player.community.votes} of {player.community.ballots} votes
-                <progress className="mt-2 block h-2 w-full accent-current" max={player.community.ballots} value={player.community.votes} aria-label={mood.label} />
-              </div>
-            )}
+            <p className="w-full text-sm text-muted-foreground">
+              {player.method === 'team'
+                ? '80% match rating + 20% overall club sentiment · Fewer than two player posts'
+                : `70% player sentiment + 30% match rating · ${player.playerPosts} player posts`}
+            </p>
+            <a href={player.evidenceUrl} className="inline-flex min-h-11 items-center text-sm underline">Match rating source</a>
+            {player.postsUrl && <a href={player.postsUrl} className="inline-flex min-h-11 items-center text-sm underline">Player posts</a>}
           </section>
         )}
         <WeeklyBallot club={player.teamCode} name={player.playerName} week={matchweek} />
@@ -63,7 +61,7 @@ export function TOTWPulseDialog({ flops, player, matchweek, onClose, onReturnFoc
               {results.map((result, index) => <li key={index} className="rounded-lg border px-2.5 py-1.5 text-sm tabular-nums">{result}</li>)}
             </ul>
         </section>}
-        {!mood && <p className="text-xs text-muted-foreground">No published fan rating for Matchweek {matchweek}.</p>}
+        {!mood && <p className="text-xs text-muted-foreground">No weighted rating for Matchweek {matchweek}.</p>}
         <div className="flex flex-wrap gap-2">
           {onShare && <Button variant="outline" className="min-h-11 flex-1" onClick={() => {
           sharing.current = true
