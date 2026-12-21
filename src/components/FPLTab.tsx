@@ -49,7 +49,8 @@ function Community({ captain = false }: { captain?: boolean }) {
   const rows =
     query.data?.filter(
       (c) =>
-        c.voteCount > 0 &&
+        Number.isSafeInteger(c.voteCount) && c.voteCount > 0 &&
+        (captain || (Number.isFinite(c.ownershipPct) && c.ownershipPct >= 0 && c.ownershipPct <= 100)) &&
         fanMood(c.fanSentiment) !== null &&
         Number.isFinite(captain ? c.captainPulseScore : c.differentialScore),
     ) ?? []
@@ -69,21 +70,31 @@ function Community({ captain = false }: { captain?: boolean }) {
       ) : !rows.length ? (
         <p className="text-sm">Checking votes…</p>
       ) : (
-        <ol className="divide-y">
-          {rows.map((c) => (
-            <li key={c.fplId} className="py-3 text-sm">
-              <div className="flex justify-between gap-3 font-semibold">
-                <span>
-                  {c.webName} · {c.teamCode}
-                </span>
-                <span>{captain ? `Composite ${c.captainPulseScore}/100` : `${c.ownershipPct}% owned`}</span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {fanMood(c.fanSentiment)?.emoji} All saved club votes · {Math.round(c.fanSentiment)}/100 ·{' '}
-                {c.voteCount} {c.voteCount === 1 ? 'vote' : 'votes'}
-              </p>
-            </li>
-          ))}
+        <ol className="mt-4 grid gap-3">
+          {rows.map((c, index) => {
+            const mood = fanMood(c.fanSentiment)
+            return (
+              <li key={c.fplId} className="rounded-xl border bg-background p-3 text-sm">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold tabular-nums text-muted-foreground">#{index + 1}</span>
+                  <ClubLogo code={c.teamCode} size={32} />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="break-words font-bold">{c.webName}</h4>
+                    <span className="text-xs text-muted-foreground">{c.teamCode}</span>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-bold tabular-nums">{captain ? `${c.captainPulseScore}/100` : `${c.ownershipPct}%`}</p>
+                    <p className="text-xs text-muted-foreground">{captain ? 'Composite' : 'Owned'}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-2 border-t pt-2 text-xs">
+                  <span role="img" aria-label={mood?.label} className="text-lg">{mood?.emoji}</span>
+                  <span>Club mood · {Math.round(c.fanSentiment)}/100</span>
+                  <span className="ml-auto text-muted-foreground">{c.voteCount} saved {c.voteCount === 1 ? 'vote' : 'votes'}</span>
+                </div>
+              </li>
+            )
+          })}
         </ol>
       )}
     </section>
