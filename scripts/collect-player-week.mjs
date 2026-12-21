@@ -1,6 +1,6 @@
 // Node 24. Keep all input, checkpoints and reviews outside the public tree.
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs'
-import { collect, schedule, assess } from '../src/lib/player-collection.ts'
+import { collect, schedule, assess, reviewedCandidate } from '../src/lib/player-collection.ts'
 const [, , mode, file] = process.argv
 if (!['collect', 'assess'].includes(mode) || !file) throw Error('Use collect or assess and a private assignment JSON path')
 const read = path => JSON.parse(readFileSync(path, 'utf8'))
@@ -23,5 +23,5 @@ if (mode === 'collect') {
   const review = read(file + '.review')
   const cleared = review.cleared === true && review.singleAppearance === true &&
     Boolean(review.reviewer?.trim()) && review.fixtureId === assignment.fixtureId && review.playerId === assignment.playerId
-  console.log(JSON.stringify({ assignment, ...assess(assignment, slots, review.decisions, cleared) }, null, 2))
+  console.log(JSON.stringify({ assignment, ...assess(assignment, slots, review.decisions, cleared), fanCandidate: reviewedCandidate(assignment, slots, review, cleared) }, null, 2))
 }

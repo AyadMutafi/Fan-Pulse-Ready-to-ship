@@ -88,10 +88,10 @@ test('five old unresolved games cannot displace future fixtures or exhaust a sma
 import { completeFanXI } from '../src/lib/totw-view.ts'
 test('a fan pitch requires eleven distinct evidenced players, with zero eligible', () => {
   const players = Array.from({length:11},(_,order)=>({order,playerName:'Name '+order,teamCode:'ARS',
-    evidenceUrl:'https://example.org/player/'+order,ratingScore:order*10,method:'player',playerPosts:2}))
+    evidenceUrl:'https://www.reddit.com/r/test/comments/abc/test/id'+order, sentiment:order*10,quote:'test excerpt',playerPosts:2}))
   assert.equal(completeFanXI(players),true)
   assert.equal(completeFanXI(players.slice(1)),false)
-  for (const override of [{order:1},{order:11},{playerName:'Name 1'},{ratingScore:null},{evidenceUrl:''}])
+  for (const override of [{order:1},{order:11},{playerName:'Name 1'},{sentiment:null},{quote:''},{evidenceUrl:''}])
     assert.equal(completeFanXI([{...players[0],...override},...players.slice(1)]),false)
 })
 
@@ -125,4 +125,19 @@ test('Hermes runs resume completed slots and persist the request budget',async c
   assert.equal((await run(2)).completed,1)
   assert.equal((await run(2)).completed,0)
   assert.equal(calls,2)
+})
+
+import { reviewedCandidate } from '../src/lib/player-collection.ts'
+test('only cleared matching excerpts leave the collection worker',async()=>{
+  const posts=rows.slice(0,2)
+  const slots=[await run(first,async()=>page(posts)),await run(second,async()=>page())]
+  const review={position:'FW',decisions:Object.fromEntries(posts.map(r=>[r.id,1])),
+    quotes:{[posts[0].id]:{original:posts[0].text,excerpt:'fixture opinion'}}}
+  const exportRow=cleared=>reviewedCandidate(a,slots,review,cleared,t+3*day)
+  assert.equal(exportRow(false),null)
+  assert.equal(exportRow(true).posts.length,2)
+  assert.equal(exportRow(true).posts[0].excerpt,'fixture opinion')
+  assert.equal(exportRow(true).posts[0].original,undefined)
+  review.quotes[posts[0].id].original='a different fixture opinion'
+  assert.throws(()=>exportRow(true),/Quote/)
 })

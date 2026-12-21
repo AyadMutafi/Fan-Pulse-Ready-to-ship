@@ -27,12 +27,12 @@ test('ten distinct bands include zero and ten and never round up early', () => {
   assert.equal(ratingLevel(100),ratingLevels[9])
   for(const bad of [null,NaN,-1,101,'90']) assert.equal(ratingLevel(bad),undefined)
 })
-test('match-specific FotMob inputs agree across the season and the board', () => {
+test('match-specific FotMob remains available for standings only', () => {
   const weeks = pilotWeeks()
   const saka = {teamCode:'ARS',playerName:'Bukayo Saka'}
   const [rated] = rateLineup([saka],2,weeks)
   assert.equal(rated.ratingScore,95.2)
-  assert.equal(boardMood(rated).emoji,'🤩')
+  assert.equal(boardMood(rated),undefined) // Performance URL is not a fan post
   assert.equal(seasonLeaders(weeks).find(r=>r.player.name===saka.playerName).ratingScore,95.2)
   assert.equal(rateLineup([saka],15,weeks)[0].ratingScore,undefined)
   assert.equal(rateLineup([{...saka,teamCode:'CHE'}],2,weeks)[0].ratingScore,undefined)
@@ -42,5 +42,5 @@ test('match-specific FotMob inputs agree across the season and the board', () =>
   const [fallback] = rateLineup([wirtz],4,withVotes)
   assert.equal(fallback.method,'team')
   assert.equal(fallback.ratingScore,71.2)
-  assert.equal(boardMood(fallback).emoji,'👏')
+  assert.equal(boardMood(fallback),undefined) // Club votes cannot rate an individual on the XI
 })

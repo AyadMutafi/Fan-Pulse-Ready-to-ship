@@ -28,10 +28,10 @@ test('totals accumulate; the emoji averages assessed composite scores; ties surv
   assert.equal(rows[1].weeks,1)
   assert.deepEqual(seasonLeaders([]),[])
 })
-test('weekly teams use the selected edition and type; a measured zero and a missing score differ', () => {
+test('weighted editions cannot populate a social XI', () => {
   const edition=week(1,[assessment('a',0,5000,{type:'flops',slot:0}),assessment('b',9000,null,{type:'totw',slot:0})])
   assert.deepEqual(seasonLeaders([edition]).map(row => row.player.playerId),['a'])
-  assert.equal(weeklyMood(weeklyXI(edition,'flops')[0]).emoji,'😣')
+  assert.deepEqual(weeklyXI(edition,'flops'),[])
   assert.deepEqual(weeklyXI(edition,'totw'),[])
   assert.equal(weeklyMood({sentiment:90}),undefined)
   assert.equal(weeklyMood({sentiment:null,evidenceUrl:'https://example.org/evidence'}),undefined)

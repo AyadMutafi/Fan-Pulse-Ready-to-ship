@@ -54,7 +54,7 @@ export default function Navigation({ activeTab }: NavigationProps) {
   ))
   return (
     <>
-      <TopHeader>
+      <TopHeader weekly={activeTab === 'totw'}>
         <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
           {links}
         </nav>
