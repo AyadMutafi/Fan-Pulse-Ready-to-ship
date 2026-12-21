@@ -1,4 +1,5 @@
-import { fanRating, hasEvidence, playerMood } from './fan-rating.ts'
+import type { CommunityReaction } from './weekly-reactions.ts'
+import { playerMoods, fanRating, hasEvidence, playerMood } from './fan-rating.ts'
 export { playerMoods, playerMood, validScore } from './fan-rating.ts'
 
 /** UI contract: values are supplied by /api/epl/totw, never filled with scores. */
@@ -8,6 +9,7 @@ export interface TOTWPlayerData {
   position: string
   pulseScore: number | null
   evidenceUrl?: string
+  community?: CommunityReaction
   sentiment: number | null
   discussions?: { home: string; away: string; source: string; url: string; summary: string }[]
   matchInfo: string
@@ -37,6 +39,15 @@ export function weeklyMood(player: TOTWPlayerData) {
   return hasEvidence(player.evidenceUrl) ? playerMood(player.sentiment) : undefined
 }
 
+export function boardMood(player: TOTWPlayerData) {
+  const social = weeklyMood(player)
+  if (social) return social
+  const c = player.community
+  if (!c || !Number.isSafeInteger(c.ballots) || c.ballots < 20 ||
+      !Number.isSafeInteger(c.votes) || c.votes <= c.ballots / 2 || c.votes > c.ballots) return
+  return playerMoods.find(m => m.label === c.mood)
+}
+
 export function completeLineup(players: readonly TOTWPlayerData[]) {
   return players.length === 11 && new Set(players.map(p => p.order)).size === 11 &&
     new Set(players.map(p => [p.teamCode.trim().toUpperCase(), p.playerName.trim().replace(/\s+/g, ' ').toLowerCase()].join('|'))).size === 11 &&
@@ -55,7 +66,7 @@ export function xiTitle(data: TOTWData) {
 }
 
 export function xiMoodCaption(data: TOTWData) {
-  return data.players.some(player => weeklyMood(player)) ? 'Matchweek fan reactions' : TOTW_AWAITING_REACTIONS
+  return data.players.some(player => boardMood(player)) ? 'Matchweek fan reactions' : TOTW_AWAITING_REACTIONS
 }
 export function getInitials(name: string): string {
   return name.trim().split(/\s+/).map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()

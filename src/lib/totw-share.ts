@@ -1,6 +1,5 @@
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { evidencedRating } from './fan-rating'
-import { xiTitle, FORMATION_ROWS, getInitials, weeklyMood, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
+import { xiTitle, FORMATION_ROWS, getInitials, boardMood, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
 
 function loadCrest(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null)
@@ -27,7 +26,7 @@ export function totwShareText(data: TOTWData): string {
   const players = FORMATION_ROWS.flat()
     .map(slot => slots.get(slot))
     .filter(player => player !== undefined)
-    .map(player => `${weeklyMood(player)?.emoji ?? ''} ${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`.trim())
+    .map(player => `${boardMood(player)?.emoji ?? ''} ${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`.trim())
   return [
     `${xiTitle(data)} — Matchweek ${data.matchweek} · ${data.formation}`,
     xiMoodCaption(data),
@@ -67,7 +66,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
   ctx.beginPath(); ctx.arc(540, 730, 110, 0, Math.PI * 2); ctx.stroke()
   const slots = getShareSlots(data)
   for (let rowIndex = 0; rowIndex < FORMATION_ROWS.length; rowIndex++) {
-    const row = FORMATION_ROWS[rowIndex]
+    const row = [...FORMATION_ROWS[rowIndex]].reverse()
     for (let col = 0; col < row.length; col++) {
       const p = slots.get(row[col])
       const x = 64 + 952 * (col + 0.5) / row.length
@@ -77,7 +76,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       ctx.fillStyle = '#112b23'; ctx.strokeStyle = accent
       ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
       const crest = crests.get(p.teamCode)
-      const mood = evidencedRating(p.sentiment, p.evidenceUrl)
+      const mood = boardMood(p)
       if (mood) {
         ctx.font = '76px sans-serif'
         ctx.fillText(mood.emoji, x, y + 26)

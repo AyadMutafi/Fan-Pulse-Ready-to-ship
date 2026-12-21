@@ -17,6 +17,9 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
+import { ballotSeason } from '@/lib/player-ballot'
+import { voteDb } from '@/lib/vote-store'
+import { communityReaction } from '@/lib/weekly-reactions'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
@@ -81,6 +84,24 @@ export async function GET(request: NextRequest) {
     // Only latest discovery skips empty weeks. Explicit history requests stay put.
     while (searchParams.get('latest') === '1' && !payload.hasMatchData && matchweek > 1) {
       payload = await loadMatchweek(--matchweek, type)
+    }
+    const team = payload.totw
+    if (team && team.players.some(p => p.sentiment === null)) {
+      try {
+        const rows = await voteDb().playerBallot.groupBy({
+          where: { season: ballotSeason, week: matchweek, club: { in: team.players.map(p => p.teamCode) } },
+          by: ['fixture', 'player', 'club', 'name', 'mood'],
+          _count: { _all: true },
+        })
+        // Keep community ballots separate from the reviewed social sample.
+        const players = team.players.map(p => p.sentiment === null
+          ? { ...p, community: communityReaction(rows, p.teamCode, p.playerName) } : p)
+        return NextResponse.json({ ...payload, totw: { ...team, players } }, {
+          headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
+        })
+      } catch {
+        console.warn('[api/epl/totw] Community ratings unavailable')
+      }
     }
     return NextResponse.json(payload, {
       headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
