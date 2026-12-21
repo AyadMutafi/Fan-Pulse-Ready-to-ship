@@ -86,15 +86,5 @@ export function seasonLeaders(editions: readonly WeeklyEdition[]) {
   })
 }
 
-export function weeklyXI(edition: WeeklyEdition, type: 'totw' | 'flops') {
-  return edition.players.flatMap(player => {
-    const value = evaluatePlayer(player)
-    if (!value || player.xi?.type !== type) return []
-    return [{
-      playerName: player.name, teamCode: player.clubCode, position: player.position,
-      sentiment: player.sentiment === null ? null : player.sentiment / 100, ratingScore: value.units / 1000, method: value.method, playerPosts: player.playerPosts,
-      postsUrl: player.postsUrl, pulseScore: null, evidenceUrl: player.evidenceUrl,
-      order: player.xi.slot, photoUrl: null, matchInfo: '', trend: 'stable' as const,
-    }]
-  }).sort((a, b) => a.order - b.order)
-}
+// Reviewed player posts only. Keep performance and club mood out of both XIs.
+export { selectFanXI as weeklyXI } from './fan-xi.ts'

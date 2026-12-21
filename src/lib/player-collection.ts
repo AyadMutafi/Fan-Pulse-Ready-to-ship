@@ -105,3 +105,31 @@ export function assess(a: Assignment, slots: Slot[], decisions: Record<string, u
   return { completed: complete.length, scheduled: windows.length, authors: authors.size, playerPosts: retained.length, retained,
     sentiment: eligible ? Math.round(5000 * (6 * authors.size + sum) / (6 * authors.size)) : null }
 }
+
+// Export only reviewed material. The worker keeps raw text and author IDs private.
+// The reviewer supplies the original text again to check an approved excerpt
+// against the same normalized fingerprint used at collection.
+export function reviewedCandidate(a:Assignment, slots:Slot[], review:{
+  decisions:Record<string,unknown>
+  position:string
+  quotes?:Record<string,{original:string;excerpt:string}>
+}, cleared:boolean, now=Date.now()) {
+  const result=assess(a,slots,review.decisions,cleared,now)
+  const position=review.position
+  if (result.sentiment===null || !['GK','DF','MF','FW'].includes(position)) return null
+  const authors=new Map<string,string>()
+  const byUrl=new Map(slots.flatMap(s=>s.posts.map(p=>[p.url,p] as const)))
+  const posts=result.retained.map(url=>{
+    const p=byUrl.get(url)!
+    if (!authors.has(p.author)) authors.set(p.author,String(authors.size+1))
+    const entry=review.quotes?.[p.id]
+    if (entry) {
+      const text=entry.original.normalize('NFKC').toLowerCase().replace(/https?:\/\/\S+/g,'').replace(/[^\p{L}\p{N}]/gu,'')
+      if (!entry.excerpt.trim() || entry.excerpt.length>240 || !entry.original.includes(entry.excerpt) ||
+          createHash('sha256').update(text).digest('hex')!==p.fingerprint) throw Error('Quote does not match collection')
+    }
+    return {url,authorKey:authors.get(p.author)!,stance:review.decisions[p.id],excerpt:entry?.excerpt}
+  })
+  if (!posts.some(p=>p.excerpt)) return null
+  return {playerId:a.playerId,name:a.name,clubCode:a.clubCode,position,posts}
+}

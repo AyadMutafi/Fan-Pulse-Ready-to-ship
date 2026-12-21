@@ -1,76 +1,146 @@
 'use client'
 
-import { useRef } from 'react'
-import { Share2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { WeeklyBallot } from './PlayerBallot'
-import { boardMood } from '@/lib/totw-view'
-import { WeeklyTile } from './WeeklyTile'
-import type { TOTWPlayerData } from '@/lib/totw-view'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowUpRight, Check, Radio } from 'lucide-react'
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { TOKENS } from '@/lib/design-tokens'
+import { boardMood, playerMood, validScore, type TOTWPlayerData } from '@/lib/totw-view'
+import { findEPLClub } from '@/lib/epl-clubs'
+import { WeeklyCrest } from './WeeklyTile'
 
-interface Props {
+const persona = {
+  Thrilled: 'Absolute sovereign',
+  Pleased: 'Fan favourite',
+  Balanced: 'Holding steady',
+  Concerned: 'On thin ice',
+  Frustrated: 'In the fire',
+} as const
+const channels = [
+  ['reddit', 'Reddit score', 'Matchday discussion'],
+  ['x', 'X signal', 'Momentum feedback'],
+] as const
+
+export function TOTWPulseDialog({
+  flops,
+  player,
+  onClose,
+  onReturnFocus,
+}: {
   flops: boolean
   player: TOTWPlayerData
-  matchweek: number
   onClose: () => void
   onReturnFocus: () => void
-  onShare?: () => void
-}
-
-export function TOTWPulseDialog({ flops, player, matchweek, onClose, onReturnFocus, onShare }: Props) {
-  const sharing = useRef(false)
+}) {
+  const reduced = useReducedMotion()
   const mood = boardMood(player)
-  const results = player.matchInfo ? player.matchInfo.split(' · ') : []
-
+  const tier = playerMood(player.sentiment)
+  if (!mood || !player.evidenceUrl || !tier || !player.quote) return null
+  const mix = channels.flatMap(([key, label, caption]) => {
+    const score = player.sources?.[key]
+    return validScore(score) ? [{ key, label, caption, score: Math.floor(score) }] : []
+  })
   return (
-    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-3xl px-4 py-6 sm:max-w-md" onCloseAutoFocus={event => {
-        event.preventDefault()
-        if (!sharing.current) onReturnFocus()
-      }}>
-        <DialogHeader className="px-7 text-center sm:text-center">
-          <div className="mb-3 mt-1"><WeeklyTile flops={flops} player={player} reaction={mood} /></div>
-          <DialogTitle className="break-words text-2xl font-black uppercase italic leading-tight">{player.playerName}</DialogTitle>
-          <DialogDescription>{player.teamCode} · {player.position} · Matchweek {matchweek}</DialogDescription>
-        </DialogHeader>
-        {mood && (
-          <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 px-4 py-2" aria-label="Weighted rating">
-            <h3 className="font-bold">{mood.label}</h3>
-            <p className="w-full text-sm text-muted-foreground">
-              {player.method === 'team'
-                ? '80% match rating + 20% overall club sentiment · Fewer than two player posts'
-                : `70% player sentiment + 30% match rating · ${player.playerPosts} player posts`}
-            </p>
-            <a href={player.evidenceUrl} className="inline-flex min-h-11 items-center text-sm underline">Match rating source</a>
-            {player.postsUrl && <a href={player.postsUrl} className="inline-flex min-h-11 items-center text-sm underline">Player posts</a>}
+    <Dialog
+      open
+      onOpenChange={(v) => {
+        if (!v) onClose()
+      }}
+    >
+      <DialogContent
+        style={{ borderColor: TOKENS.mixed }}
+        className="max-h-[92dvh] max-w-[min(23rem,calc(100%-2rem))] overflow-y-auto rounded-3xl p-4 sm:max-w-sm data-[state=open]:animate-none data-[state=closed]:animate-none [&>[data-slot=dialog-close]]:grid [&>[data-slot=dialog-close]]:size-11 [&>[data-slot=dialog-close]]:place-items-center [&>[data-slot=dialog-close]]:rounded-full [&>[data-slot=dialog-close]]:bg-muted"
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          onReturnFocus()
+        }}
+      >
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.15 }}
+          className="space-y-4"
+        >
+          <div className="text-center">
+            <div className="relative mx-auto mb-3 grid size-16 place-items-center rounded-full border-2 border-violet-600 bg-white text-[42px] leading-none shadow-md">
+              {mood && player.evidenceUrl && (
+                <span role="img" aria-label={mood.label}>
+                  {mood.emoji}
+                </span>
+              )}
+              <span className="absolute -bottom-1 -right-1">
+                <WeeklyCrest code={player.teamCode} size={26} />
+              </span>
+            </div>
+            <DialogTitle className="text-2xl font-black uppercase italic leading-none tracking-tight">
+              {player.playerName}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-[10px] font-black uppercase tracking-[.14em] text-violet-700 dark:text-violet-300">
+              {findEPLClub(player.teamCode)?.name ?? player.teamCode} · {flops ? 'Crisis Radar' : 'Pulse Elite'}
+            </DialogDescription>
+          </div>
+          <dl className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-wide">
+            <div className="rounded-xl bg-muted p-3">
+              <dt>Sentiment score</dt>
+              <dd className="mt-1 text-3xl font-black italic leading-none text-orange-600 dark:text-orange-400">
+                {mood.score}%
+              </dd>
+            </div>
+            <div className="rounded-xl bg-muted p-3">
+              <dt>Stability</dt>
+              <dd className="mt-1 text-xs font-black italic text-violet-700 dark:text-violet-300">
+                {persona[tier.label]}
+              </dd>
+            </div>
+          </dl>
+          {mix.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                Intelligence source mix
+                <span className="flex items-center gap-0.5 text-[9px] text-violet-700 dark:text-violet-300">
+                  <Check size={13} />
+                  Verified
+                </span>
+              </h3>
+              {mix.map(({ key, label, caption, score }) => (
+                <div key={key} className="rounded-xl border p-3 shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-black uppercase">
+                    {label}
+                    <span className="text-lg italic">{score}%</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={label}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={score}
+                    className="my-1 h-1.5 overflow-hidden rounded-full bg-muted"
+                  >
+                    <div className="h-full rounded-full bg-violet-600" style={{ width: score + '%' }} />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">{caption}</p>
+                </div>
+              ))}
+            </section>
+          )}
+          <section className="rounded-xl border p-3">
+            <h3 className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              <Radio size={14} className="text-emerald-600" />
+              Digital signal
+            </h3>
+            <blockquote className="my-2 break-words text-sm font-medium italic">“{player.quote}”</blockquote>
+            <a
+              href={player.evidenceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 underline dark:text-violet-300"
+            >
+              Read original post <ArrowUpRight size={14} />
+            </a>
           </section>
-        )}
-        <WeeklyBallot club={player.teamCode} name={player.playerName} week={matchweek} />
-        {player.discussions?.map(thread => (
-          <section key={thread.url} className="rounded-xl border bg-muted/40 p-4 text-sm">
-            <h3 className="font-semibold">Match discussion · {thread.home} v {thread.away}</h3>
-            <p className="mt-2">{thread.summary}</p>
-            <a className="inline-flex min-h-11 items-center underline" href={thread.url} target="_blank" rel="noopener noreferrer">Read on {thread.source}</a>
-          </section>
-        ))}
-        {results.length > 0 && <section className="space-y-2" aria-label="Club results">
-          <h3 className="text-sm font-semibold">Club {results.length === 1 ? 'result' : 'results'}</h3>
-
-            <ul className="flex flex-wrap gap-2">
-              {results.map((result, index) => <li key={index} className="rounded-lg border px-2.5 py-1.5 text-sm tabular-nums">{result}</li>)}
-            </ul>
-        </section>}
-        {!mood && <p className="text-xs text-muted-foreground">No weighted rating for Matchweek {matchweek}.</p>}
-        <div className="flex flex-wrap gap-2">
-          {onShare && <Button variant="outline" className="min-h-11 flex-1" onClick={() => {
-          sharing.current = true
-          onShare()
-        }}>
-          <Share2 aria-hidden="true" className="size-4" /> Share this XI
-          </Button>}
-          <DialogClose className={`min-h-11 flex-1 rounded-xl font-bold text-white ${flops ? 'bg-red-700' : 'bg-emerald-800'}`}>Done</DialogClose>
-        </div>
+          <DialogClose className="min-h-11 w-full rounded-xl bg-violet-700 text-sm font-black uppercase tracking-wider text-white hover:bg-violet-800">
+            Done
+          </DialogClose>
+        </motion.div>
       </DialogContent>
     </Dialog>
   )

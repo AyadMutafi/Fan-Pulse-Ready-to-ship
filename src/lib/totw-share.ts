@@ -26,7 +26,7 @@ export function totwShareText(data: TOTWData): string {
   const players = FORMATION_ROWS.flat()
     .map(slot => slots.get(slot))
     .filter(player => player !== undefined)
-    .map(player => `${boardMood(player)?.emoji ?? ''} ${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`.trim())
+    .map(player => `${(player.evidenceUrl && boardMood(player)?.emoji) || ''} ${player.playerName} (${player.teamCode})${player.matchInfo ? ` · Club results: ${player.matchInfo}` : ''}`.trim())
   return [
     `${xiTitle(data)} — Matchweek ${data.matchweek} · ${data.formation}`,
     xiMoodCaption(data),
@@ -77,7 +77,7 @@ export async function createTOTWCard(data: TOTWData): Promise<Blob> {
       ctx.beginPath(); ctx.arc(x, y, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
       const crest = crests.get(p.teamCode)
       const mood = boardMood(p)
-      if (mood) {
+      if (mood && p.evidenceUrl) {
         ctx.font = '76px sans-serif'
         ctx.fillText(mood.emoji, x, y + 26)
       }

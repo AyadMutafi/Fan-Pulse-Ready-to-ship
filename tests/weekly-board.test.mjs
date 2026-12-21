@@ -5,7 +5,7 @@ import { completeLineup, completeFanXI, xiTitle } from '../src/lib/totw-view.ts'
 const players = Array.from({ length: 11 }, (_, order) => ({
   order, playerName: 'Player ' + order, teamCode: 'ARS', sentiment: null,
 }))
-const rated = players.map(p => ({ ...p, sentiment: 0, ratingScore: 0, method: 'player', playerPosts: 2, evidenceUrl: 'https://example.org/post' }))
+const rated = players.map(p => ({ ...p, sentiment: 0, quote:'test excerpt', playerPosts: 2, evidenceUrl: 'https://www.reddit.com/r/test/comments/abc/test/id'+p.order }))
 
 for (const type of ['totw', 'flops']) {
   test(type + ' shows a provisional XI until all eleven have evidence', () => {

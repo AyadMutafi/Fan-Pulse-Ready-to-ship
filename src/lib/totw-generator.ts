@@ -1,3 +1,15 @@
+import { weeklyXI } from './epl-weekly-editions'
+import { type FanEdition } from './fan-xi'
+import { publishedFanWeeks } from './published-fan-weeks'
+
+export function generateFanBoard(matchweek:number, type:'totw'|'flops', editions:readonly FanEdition[]=publishedFanWeeks) {
+  const edition = editions.find(w => w.matchweek === matchweek)
+  if (!edition) return null
+  const players = weeklyXI(edition, type)
+  if (players.length !== 11) return null
+  return { matchweek, type, formation:'4-3-3', players, publishedAt:edition.publishedAt }
+}
+
 /**
  * TOTW Generator
  *

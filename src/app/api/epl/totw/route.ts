@@ -1,202 +1,44 @@
-/**
- * GET /api/epl/totw
- *
- * Returns the Team of the Week (or Flops of the Week) for a matchweek.
- * If a published TOTW exists in the DB, returns it. Otherwise, generates it
- * on-the-fly from LeaguePlayer + LeagueMatch data.
- *
- *   ?matchweek=1   → specific matchweek (default: latest completed)
- *   ?latest=1    → highest available week; skips empty weeks (initial visit)
- *   ?type=totw     → "totw" (default) or "flops"
- *
- * Rate-limit: 20 req/min/IP.
- *
- * ANTI-HALLUCINATION: when no completed matches exist for the matchweek
- * (pre-season, or matchweek not yet played), returns { hasMatchData: false }
- * — the UI MUST render an honest empty state. We NEVER fabricate a TOTW XI.
- */
-
 import { NextResponse, type NextRequest } from 'next/server'
-import { pilotWeeks, rateLineup } from '@/lib/pilot-assessments'
-import { voteDb } from '@/lib/vote-store'
-import type { Votes } from '@/lib/matchday'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
-import { generateTOTW, getLatestMatchweek } from '@/lib/totw-generator'
-import { clubDiscussions } from '@/lib/epl-discussions'
-import { formatClubResults, getClubResults } from '@/lib/totw-fixture-results'
-
-import { publishedEplWeeks, weeklyXI } from '@/lib/epl-weekly-editions'
+import { generateFanBoard, getLatestMatchweek } from '@/lib/totw-generator'
+import { publishedFanWeeks } from '@/lib/published-fan-weeks'
+import { matchDiscussion } from '@/lib/epl-discussions'
 
 export const runtime = 'nodejs'
-export const revalidate = 300 // 5-minute ISR cache
 
 export async function GET(request: NextRequest) {
-  const ip = getClientIp(request)
-  const rl = rateLimit(`epl-totw:${ip}`, 20, 60_000)
-  if (!rl.ok) {
-    return NextResponse.json(
-      { error: 'Too many requests — please slow down' },
-      {
-        status: 429,
-        headers: { 'Retry-After': String(Math.ceil((rl.resetAt - Date.now()) / 1000)) },
-      },
-    )
-  }
-
-  const { searchParams } = new URL(request.url)
-  const rawMatchweek = Number(searchParams.get('matchweek') ?? '0')
-  const type = (searchParams.get('type') ?? 'totw') as 'totw' | 'flops'
-
+  if (!rateLimit('epl-totw:' + getClientIp(request), 20, 60_000).ok)
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429, headers: { 'Retry-After': '60' } })
+  const params = new URL(request.url).searchParams
+  const type = params.get('type') ?? 'totw'
+  const requested = Number(params.get('matchweek') ?? 0)
+  if (!['flops', 'totw'].includes(type) || !Number.isInteger(requested) || requested < 0 || requested > 38)
+    return NextResponse.json({ error: 'Invalid selection' }, { status: 400 })
   try {
-    let matchweek = rawMatchweek
-    if (searchParams.get('latest') === '1' || !matchweek || matchweek < 1) {
-      matchweek = await getLatestMatchweek(getDb())
-      if (searchParams.get('latest') === '1') {
-        const published = await getDb().teamOfTheWeek.findFirst({
-          where: { league: 'EPL', season: '2026-27', type, players: { some: {} } },
-          orderBy: { matchweek: 'desc' },
-          select: { matchweek: true },
-        })
-        matchweek = Math.max(matchweek, published?.matchweek ?? 0, ...publishedEplWeeks.map(week => week.matchweek))
-      }
-    }
-
-    // If no completed matches exist, return honest empty state
-    if (matchweek === 0) {
-      return NextResponse.json(
-        {
-          totw: null,
-          matchweek: 0,
-          type,
-          hasMatchData: false,
-          message: 'Syncing EPL match data — Team of the Week appears after Matchweek 1 finishes.',
-        },
-        {
-          headers: {
-            'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
-          },
-        },
-      )
-    }
-
-    let payload = await loadMatchweek(matchweek, type)
-    // Only latest discovery skips empty weeks. Explicit history requests stay put.
-    while (searchParams.get('latest') === '1' && !payload.hasMatchData && matchweek > 1) {
-      payload = await loadMatchweek(--matchweek, type)
-    }
-    const team = payload.totw
-    if (team) {
-      let clubs: Votes | undefined
-      try {
-        const rows = await voteDb().fanVote.groupBy({
-          by: ['teamCode'], where: { teamCode: { in: team.players.map(p => p.teamCode) } },
-          _avg: { score: true }, _count: { score: true },
-        })
-        clubs = { myVotes: [], votes: rows.flatMap(r => r._avg.score === null ? [] : [{
-          teamCode: r.teamCode, score: Math.round(r._avg.score), count: r._count.score,
-        }]) }
-      } catch {
-        console.warn('[api/epl/totw] Club sentiment unavailable')
-      }
-      const players = rateLineup([...team.players], matchweek, pilotWeeks(clubs, publishedEplWeeks))
-      return NextResponse.json({ ...payload, totw: { ...team, players } }, {
-        headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
-      })
-    }
-    return NextResponse.json(payload, {
-      headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' },
+    const db = getDb()
+    const matchweek =
+      params.get('latest') === '1' || !requested
+        ? Math.max(await getLatestMatchweek(db), ...publishedFanWeeks.map((w) => w.matchweek), 0)
+        : requested
+    const totw = generateFanBoard(matchweek, type === 'flops' ? 'flops' : 'totw')
+    const matches =
+      !totw && matchweek
+        ? await db.leagueMatch.findMany({
+            where: { league: 'EPL', season: '2026-27', matchweek, status: 'completed' },
+            select: { kickoffAt: true, homeTeamCode: true, awayTeamCode: true },
+            orderBy: { kickoffAt: 'desc' },
+          })
+        : []
+    const discussions = matches.flatMap(({ kickoffAt, homeTeamCode: home, awayTeamCode: away }) => {
+      const post = matchDiscussion(kickoffAt.toISOString(), home, away)
+      return post ? [{ home, away, ...post }] : []
     })
-  } catch (err) {
-    console.error('[api/epl/totw] Error:', err)
     return NextResponse.json(
-      {
-        totw: null,
-        matchweek: 0,
-        type,
-        hasMatchData: false,
-        error: 'TOTW temporarily unavailable',
-      },
-      { status: 200 },
+      { totw, matchweek, type, hasMatchData: !!totw || matches.length > 0, discussions },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } },
     )
-  }
-}
-
-async function loadMatchweek(matchweek: number, type: 'totw' | 'flops') {
-  const edition = publishedEplWeeks.find(week => week.matchweek === matchweek)
-  if (edition && weeklyXI(edition, type).length) {
-    const players = weeklyXI(edition, type)
-    return {
-      totw: { formation: '4-3-3', matchweek, type, players, publishedAt: edition.publishedAt },
-      matchweek, type, hasMatchData: true,
-    }
-  }
-  // Check for a published TOTW in the DB
-  const published = await getDb().teamOfTheWeek.findFirst({
-    where: {
-      league: 'EPL',
-      season: '2026-27',
-      matchweek,
-      type,
-    },
-    include: { players: true },
-  })
-
-  if (published && published.players.length > 0) {
-    // Older snapshots can contain season totals presented as individual match events.
-    const fixtures = await getDb().leagueMatch.findMany({
-      where: { league: 'EPL', season: '2026-27', matchweek, status: 'completed' },
-      orderBy: [{ kickoffAt: 'asc' }, { id: 'asc' }],
-      select: { kickoffAt: true, homeTeamCode: true, awayTeamCode: true, homeScore: true, awayScore: true },
-    })
-    const clubResults = getClubResults(fixtures)
-    return {
-      totw: {
-        id: published.id,
-        formation: published.formation,
-        matchweek: published.matchweek,
-        type: published.type,
-        publishedAt: published.publishedAt,
-        players: published.players
-          .sort((a, b) => a.order - b.order)
-          .map((p) => ({
-            playerName: p.playerName,
-            teamCode: p.teamCode,
-            position: p.position,
-            pulseScore: null,
-            sentiment: null,
-            discussions: clubDiscussions(fixtures, p.teamCode),
-            matchInfo: formatClubResults(clubResults.get(p.teamCode)),
-            photoUrl: p.photoUrl,
-            order: p.order,
-            trend: (p as { trend?: string }).trend ?? 'stable',
-          })),
-      },
-      matchweek,
-      type,
-      hasMatchData: true,
-    }
-  }
-
-  // No published TOTW — generate on-the-fly
-  const generated = await generateTOTW(getDb(), matchweek, type)
-
-  return {
-    totw: generated.hasMatchData
-      ? {
-          formation: generated.formation,
-          matchweek: generated.matchweek,
-          type: generated.type,
-          // Current selection inputs have no auditable, matchweek-level fan sample.
-          players: generated.players.map(player => ({ ...player, pulseScore: null, sentiment: null })),
-          publishedAt: null, // generated, not published
-        }
-      : null,
-    matchweek,
-    type,
-    hasMatchData: generated.hasMatchData,
-    message: generated.hasMatchData
-      ? undefined
-      : 'Syncing EPL match data — Team of the Week appears after Matchweek 1 finishes.',
+  } catch {
+    return NextResponse.json({ error: 'Weekly fan reactions are unavailable' }, { status: 503 })
   }
 }

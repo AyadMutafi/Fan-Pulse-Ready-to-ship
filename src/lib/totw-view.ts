@@ -1,19 +1,13 @@
-import { ratingLevel, type RatingMethod } from './player-evaluation.ts'
-import { fanRating, hasEvidence } from './fan-rating.ts'
+import { signalRating, type Signal } from './fan-xi.ts'
+import { fanRating } from './fan-rating.ts'
 export { playerMoods, playerMood, validScore } from './fan-rating.ts'
 
 /** UI contract: values are supplied by /api/epl/totw, never filled with scores. */
-export interface TOTWPlayerData {
+export interface TOTWPlayerData extends Signal {
   playerName: string
   teamCode: string
   position: string
   pulseScore: number | null
-  evidenceUrl?: string
-  ratingScore?: number
-  method?: RatingMethod
-  playerPosts?: number
-  postsUrl?: string
-  sentiment: number | null
   discussions?: { home: string; away: string; source: string; url: string; summary: string }[]
   matchInfo: string
   photoUrl: string | null
@@ -31,6 +25,7 @@ export interface TOTWResponse {
   totw: TOTWData | null
   matchweek: number
   hasMatchData: boolean
+  discussions?: NonNullable<TOTWPlayerData['discussions']>
   error?: string
 }
 export const FORMATION_ROWS = [[0], [1, 2, 3, 4], [5, 6, 7], [8, 9, 10]]
@@ -38,18 +33,28 @@ export function scoreToMoodEmoji(value: unknown): string | null {
   return fanRating(value)?.emoji ?? null
 }
 
-export function weeklyMood(player: TOTWPlayerData) {
-  return hasEvidence(player.evidenceUrl) && (player.method === 'player' || player.method === 'team')
-    ? ratingLevel(player.ratingScore) : undefined
+export function weeklyMood(player: Signal) {
+  return signalRating(player) ?? undefined
 }
 
 export const boardMood = weeklyMood
 
 export function completeLineup(players: readonly TOTWPlayerData[]) {
-  return players.length === 11 && new Set(players.map(p => p.order)).size === 11 &&
-    new Set(players.map(p => [p.teamCode.trim().toUpperCase(), p.playerName.trim().replace(/\s+/g, ' ').toLowerCase()].join('|'))).size === 11 &&
-    players.every(p => Number.isInteger(p.order) && p.order >= 0 && p.order < 11 &&
-      p.playerName.trim() && p.teamCode.trim())
+  return (
+    Array.isArray(players) &&
+    players.length === 11 &&
+    players.every((p) => p && typeof p.playerName === 'string' && typeof p.teamCode === 'string') &&
+    new Set(players.map((p) => p.order)).size === 11 &&
+    new Set(
+      players.map((p) =>
+        [p.teamCode.trim().toUpperCase(), p.playerName.trim().replace(/\s+/g, ' ').toLowerCase()].join('|'),
+      ),
+    ).size === 11 &&
+    players.every(
+      (p) =>
+        Number.isInteger(p.order) && p.order >= 0 && p.order < 11 && p.playerName.trim() && p.teamCode.trim(),
+    )
+  )
 }
 
 export function completeFanXI(players: readonly TOTWPlayerData[]) {
@@ -63,12 +68,25 @@ export function xiTitle(data: TOTWData) {
 }
 
 export function xiMoodCaption(data: TOTWData) {
-  return data.players.some(player => boardMood(player)) ? 'FanPulse · Weighted matchweek ratings' : TOTW_AWAITING_REACTIONS
+  return data.players.some((player) => boardMood(player))
+    ? 'FanPulse · Matchweek fan sentiment'
+    : TOTW_AWAITING_REACTIONS
 }
 export function getInitials(name: string): string {
-  return name.trim().split(/\s+/).map(part => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
 }
-export async function fetchTOTW(week: number | null, type: 'totw' | 'flops', signal: AbortSignal): Promise<TOTWResponse> {
+export async function fetchTOTW(
+  week: number | null,
+  type: 'totw' | 'flops',
+  signal: AbortSignal,
+): Promise<TOTWResponse> {
   async function read(query: string) {
     const res = await fetch(`/api/epl/totw?${query}&type=${type}`, { signal })
     if (!res.ok) throw new Error(`TOTW request failed (${res.status})`)
