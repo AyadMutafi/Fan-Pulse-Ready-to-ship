@@ -21,7 +21,7 @@ const role: Record<string,string> = {
 
 // Frozen links and labels are reviewed at ingest. Join by player, club, date
 // and opponent. Never use the season average as an individual match rating.
-const appearances = ratings.players.flatMap(player => {
+export const appearances = ratings.players.flatMap(player => {
   const sample = archive.find(a => a.name === player.name && a.club === player.club)
   return player.matches.flatMap(game => {
     if (!codes[player.club] || game.minutes <= 0 || !(game.rating > 0 && game.rating <= 10)) return []
@@ -33,7 +33,7 @@ const appearances = ratings.players.flatMap(player => {
       if (id && value !== null) posts.set(id, value)
     }
     return [{
-      week: game.week, playerId: String(player.playerId), name: player.name, clubCode: codes[player.club],
+      date: game.date, opponent: game.opponent, week: game.week, playerId: String(player.playerId), name: player.name, clubCode: codes[player.club],
       position: role[player.name] ?? '', evidenceUrl: game.url, playerPosts: posts.size,
       postsUrl: sample && posts.size ? '/epl/watchlist/mw14#' + sample.slug : undefined,
       sentiment: posts.size ? Math.round([...posts.values()].reduce((a,b) => a+b, 0) / posts.size) : null,
