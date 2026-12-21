@@ -25,7 +25,7 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   t.mock.method(Date,'now',()=>now)
   const match = { id:7,finished:false,finished_provisional:true,team_h_score:2,team_a_score:1,event:16,kickoff_time:new Date(now-86400000).toISOString(),team_h:1,team_a:2 }
   const imports = {
-    '@/lib/fixture-result':result, 'next/server':next, 'node:crypto':crypto, '@/lib/db':{db}, '@/lib/player-ballot':ballot, '@/lib/rate-limit':rate,
+    '@/lib/fixture-result':result, 'next/server':next, 'node:crypto':crypto, '@/lib/db':{db}, '@/lib/vote-store':{voteDb:()=>db}, '@/lib/player-ballot':ballot, '@/lib/rate-limit':rate,
     '@/lib/fpl-api':{
       fetchFixtures:async()=>[match],
       resolveTeamCodes:()=>new Map([[1,{code:'ARS'}],[2,{code:'AVL'}]]),

@@ -1,5 +1,5 @@
+import { voteDb } from '@/lib/vote-store'
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
 // GET /api/fan-vote?session=<sessionId>
@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const session = searchParams.get('session') || searchParams.get('sessionId') || ''
 
-    const grouped = await db.fanVote.groupBy({
+    const grouped = await voteDb().fanVote.groupBy({
       by: ['teamCode'],
       _avg: { score: true },
       _count: { score: true },
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     // Session-specific votes
     let myVotes: Array<{ teamCode: string; score: number }> = []
     if (session) {
-      const mine = await db.fanVote.findMany({
+      const mine = await voteDb().fanVote.findMany({
         where: { sessionId: session },
         select: { teamCode: true, score: true },
       })
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     const normalizedCode = teamCode.toUpperCase()
 
     // Upsert vote by [teamCode, sessionId] unique constraint
-    const vote = await db.fanVote.upsert({
+    const vote = await voteDb().fanVote.upsert({
       where: {
         teamCode_sessionId: {
           teamCode: normalizedCode,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { voteDb } from '@/lib/vote-store'
 import { Prisma } from '@prisma/client'
 
 export const dynamic = 'force-dynamic'
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
     const db = new PrismaClient({ log: ['warn', 'error'] })
 
     // Try a simple query
-    const tableCounts: Record<string, number> = {}
+    const tableCounts: Record<string, number | string> = {}
     const tables = [
       'nationalTeam',
       'match',
@@ -73,7 +74,6 @@ export async function GET(request: NextRequest) {
       'fPLPlayer',
       'fPLFixture',
       'fPLGameweek',
-      'fanVote',
       'teamOfTheWeek',
       'socialPost',
       'curatedLink',
@@ -91,6 +91,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const ballots = voteDb()
+    tableCounts.fanVote = await ballots.fanVote.count()
+    tableCounts.playerBallot = await ballots.playerBallot.count()
+    tableCounts.transferVote = await ballots.transferVote.count()
     diagnostics.tableCounts = tableCounts
 
     // Try to fetch one row from nationalTeam to verify schema
@@ -124,7 +128,7 @@ export async function GET(request: NextRequest) {
       path.join(os.homedir(), '.z-ai-config'),
       '/etc/.z-ai-config',
     ]
-    const zaiConfigStatus: Record<string, unknown> = {
+    const zaiConfigStatus = {
       ZAI_API_KEY_set: !!process.env.ZAI_API_KEY,
       ZAI_TOKEN_set: !!process.env.ZAI_TOKEN,
       ZAI_CHAT_ID_set: !!process.env.ZAI_CHAT_ID,

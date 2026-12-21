@@ -46,7 +46,7 @@ const request = () => new Request('http://localhost/api/test')
 
 test('health checks the supplied request and reports a failed database as degraded', async () => {
   const db = { wCStage: { count: async () => 0 } }
-  const route = load('app/api/health/route', { ...routes, '@/lib/db': { db } })
+  const route = load('app/api/health/route', { ...routes, '@/lib/db': { db }, '@/lib/vote-store': { voteDb: () => db } })
   assert.equal((await route.GET(request())).status, 200)
   db.wCStage.count = async () => {
     throw new Error('simulated failure')
@@ -54,6 +54,17 @@ test('health checks the supplied request and reports a failed database as degrad
   const result = await route.GET(request())
   assert.equal(result.status, 503)
   assert.equal((await result.json()).status, 'degraded')
+})
+
+test('health fails if the vote database is unreachable even when local SQLite works', async () => {
+  const db = { wCStage: { count: async () => 0 } }
+  const remote = { $queryRaw: async () => [] }
+  const route = load('app/api/health/route', {
+    ...routes, '@/lib/db': { db }, '@/lib/vote-store': { voteDb: () => remote },
+  })
+  assert.equal((await (await route.GET(request())).json()).voteStorage, 'turso')
+  remote.$queryRaw = async () => { throw Error('offline') }
+  assert.equal((await route.GET(request())).status, 503)
 })
 
 for (const path of ['captain-pulse', 'differentials']) {
@@ -74,6 +85,7 @@ for (const path of ['captain-pulse', 'differentials']) {
     const route = load('app/api/fpl/' + path + '/route', {
       ...routes,
       '@/lib/db': { getDb: () => db },
+      '@/lib/vote-store': { voteDb: () => db },
       '@/lib/captain-pulse': load('lib/captain-pulse', { './fan-mood': load('lib/fan-mood', { './fan-rating': load('lib/fan-rating', { './validate-x-url.ts': load('lib/validate-x-url') }) }) }),
       '@/lib/differential-finder': load('lib/differential-finder', { './fan-mood': load('lib/fan-mood', { './fan-rating': load('lib/fan-rating', { './validate-x-url.ts': load('lib/validate-x-url') }) }) }),
     })

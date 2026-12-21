@@ -1,3 +1,4 @@
+import { voteDb } from '@/lib/vote-store'
 /**
  * GET /api/fpl/captain-pulse
  *
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
 
     // Aggregate fan sentiment per team from FanVote
     const teamSentiments = new Map<string, { avg: number; count: number }>()
-    const votes = await getDb().fanVote.findMany({
+    const votes = await voteDb().fanVote.findMany({
       where: { teamCode: { in: [...new Set(fplPlayers.map((p) => p.teamCode))] } },
       select: { teamCode: true, score: true },
     })

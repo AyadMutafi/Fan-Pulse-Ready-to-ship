@@ -1,3 +1,4 @@
+import { voteDb } from '@/lib/vote-store'
 import { createHash, randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
@@ -79,10 +80,11 @@ async function handle(req: NextRequest, write: boolean) {
       return club && name && played && sides.includes(p.team) ? [{id:p.id,name,club,minutes:played}] : []
     })
     if (new Set(players.map(p => p.club)).size !== 2) return problem('Lineups unavailable', 503)
-    await storage()
+    const ballots = voteDb()
+    if (ballots === db) await storage()
     const meta = { season, fixture, week, provisional: result.provisional, kickoff: new Date(kickoff), closesAt, open: Date.now() < closesAt.getTime() }
     if (summary) {
-      const grouped = await db.playerBallot.groupBy({
+      const grouped = await ballots.playerBallot.groupBy({
         where: { season, fixture }, by: ['player','mood'], _count: { _all: true },
       })
       return reply({ ...meta, source: 'FanPulse browser ballots', reviewed: false,
@@ -102,7 +104,7 @@ async function handle(req: NextRequest, write: boolean) {
       const selected = players.find(p => p.id === body.player)
       if (!selected) return problem('No confirmed appearance', 422)
       const key = { season, fixture, player: selected.id, voter }
-      const saved = await db.playerBallot.upsert({
+      const saved = await ballots.playerBallot.upsert({
         where: { season_fixture_player_voter: key },
         create: { ...key, week, club: selected.club, name: selected.name, kickoff: meta.kickoff, mood: body.mood },
         update: { mood: body.mood },
@@ -110,7 +112,7 @@ async function handle(req: NextRequest, write: boolean) {
       })
       return reply(saved)
     }
-    const mine = await db.playerBallot.findMany({ where: { season,fixture,voter }, select: {player:true,mood:true} })
+    const mine = await ballots.playerBallot.findMany({ where: { season,fixture,voter }, select: {player:true,mood:true} })
     const res = reply({ ...meta, players: players.map(p => ({ ...p, mine: mine.find(r => r.player === p.id)?.mood ?? null })) })
     if (!valid) res.cookies.set(cookie,id,{httpOnly:true,secure:process.env.NODE_ENV === 'production',
       sameSite:'lax',path:'/api/player-votes',maxAge:14*86400})

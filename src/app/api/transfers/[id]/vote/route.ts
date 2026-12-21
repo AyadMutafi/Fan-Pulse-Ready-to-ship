@@ -1,3 +1,5 @@
+import { voteDb } from '@/lib/vote-store'
+import { transferKey } from '@/lib/vote-config'
 import { publicSources } from '@/lib/transfer-pulse/public-sources'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
@@ -28,7 +30,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id: sagaId } = await params
+  const { id: localId } = await params
 
   // Rate limit: 10 votes per minute per IP (generous for genuine users)
   const ip = getClientIp(request)
@@ -61,8 +63,8 @@ export async function POST(
 
     // Check the saga exists
     const saga = await db.transferSaga.findUnique({
-      where: { id: sagaId },
-      select: { id: true, status: true, sources: true },
+      where: { id: localId },
+      select: { id: true, playerName: true, toClubCode: true, status: true, sources: true },
     })
 
     if (!saga || !publicSources(saga.sources).length) {
@@ -71,7 +73,9 @@ export async function POST(
 
     // ── Upsert the vote (one per session per saga) ──
     // If the session already voted, update their vote. If not, create new.
-    await db.transferVote.upsert({
+    const ballots = voteDb()
+    const sagaId = ballots === db ? localId : transferKey(saga)
+    await ballots.transferVote.upsert({
       where: {
         sagaId_sessionId: { sagaId, sessionId },
       },
@@ -86,7 +90,7 @@ export async function POST(
     })
 
     // ── Aggregate all votes for this saga ──
-    const votes = await db.transferVote.findMany({
+    const votes = await ballots.transferVote.findMany({
       where: { sagaId },
       select: { vote: true, sessionId: true },
     })
