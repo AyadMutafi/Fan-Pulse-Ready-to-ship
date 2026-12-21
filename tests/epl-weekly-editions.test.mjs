@@ -36,3 +36,13 @@ test('weighted editions cannot populate a social XI', () => {
   assert.equal(weeklyMood({sentiment:90}),undefined)
   assert.equal(weeklyMood({sentiment:null,evidenceUrl:'https://example.org/evidence'}),undefined)
 })
+
+test('average order matches emoji scores even with uneven coverage and exact ties', () => {
+  const a = assessment('a', 7000, 7000)
+  const b = assessment('b', 9900, 9900)
+  const c = assessment('c', 7000, 7000)
+  const editions = [week(1, [a, b, c]), week(2, [a])]
+  const order = mode => seasonLeaders(editions, mode).map(r => [r.player.playerId, r.rank])
+  assert.deepEqual(order('average'), [['b', 1], ['a', 2], ['c', 2]])
+  assert.deepEqual(order('total'), [['a', 1], ['b', 2], ['c', 3]])
+})

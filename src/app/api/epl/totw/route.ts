@@ -16,15 +16,17 @@ export async function GET(request: NextRequest) {
   if (!['flops', 'totw'].includes(type) || !Number.isInteger(requested) || requested < 0 || requested > 38)
     return NextResponse.json({ error: 'Invalid selection' }, { status: 400 })
   try {
-    const db = getDb()
+    const latestFanWeek = Math.max(0, ...publishedFanWeeks
+      .filter(w => generateFanBoard(w.matchweek, type === 'flops' ? 'flops' : 'totw'))
+      .map(w => w.matchweek))
     const matchweek =
       params.get('latest') === '1' || !requested
-        ? Math.max(await getLatestMatchweek(db), ...publishedFanWeeks.map((w) => w.matchweek), 0)
+        ? latestFanWeek || (await getLatestMatchweek(getDb()))
         : requested
     const totw = generateFanBoard(matchweek, type === 'flops' ? 'flops' : 'totw')
     const matches =
       !totw && matchweek
-        ? await db.leagueMatch.findMany({
+        ? await getDb().leagueMatch.findMany({
             where: { league: 'EPL', season: '2026-27', matchweek, status: 'completed' },
             select: { kickoffAt: true, homeTeamCode: true, awayTeamCode: true },
             orderBy: { kickoffAt: 'desc' },
@@ -35,7 +37,7 @@ export async function GET(request: NextRequest) {
       return post ? [{ home, away, ...post }] : []
     })
     return NextResponse.json(
-      { totw, matchweek, type, hasMatchData: !!totw || matches.length > 0, discussions },
+      { totw, matchweek, latestFanWeek, type, hasMatchData: !!totw || matches.length > 0, discussions },
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } },
     )
   } catch {

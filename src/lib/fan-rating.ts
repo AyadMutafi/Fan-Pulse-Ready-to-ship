@@ -4,11 +4,16 @@ export function validScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
 }
 export const playerMoods = [
-  { floor: 80, emoji: '🤩', label: 'Thrilled' },
-  { floor: 65, emoji: '😊', label: 'Pleased' },
-  { floor: 45, emoji: '😐', label: 'Balanced' },
-  { floor: 25, emoji: '😟', label: 'Concerned' },
-  { floor: 0, emoji: '😡', label: 'Frustrated' },
+  { floor: 90, emoji: '🤩', label: 'Outstanding' },
+  { floor: 80, emoji: '🔥', label: 'Excellent' },
+  { floor: 70, emoji: '🍿', label: 'Box Office' },
+  { floor: 60, emoji: '👍', label: 'Good' },
+  { floor: 50, emoji: '😬', label: 'Mixed' },
+  { floor: 40, emoji: '🙁', label: 'Below average' },
+  { floor: 30, emoji: '😕', label: 'Disappointing' },
+  { floor: 20, emoji: '😖', label: 'Poor' },
+  { floor: 10, emoji: '😫', label: 'Very poor' },
+  { floor: 0, emoji: '🤢', label: 'Dreadful' },
 ] as const
 
 export function playerMood(value: unknown) {

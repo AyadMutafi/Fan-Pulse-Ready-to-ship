@@ -26,8 +26,9 @@ export default function TeamOfTheWeekTab() {
   const crisis = type === 'flops'
   const team = data?.totw
   const ready = team && team.type === type && team.matchweek === mw && completeFanXI(team.players)
+  const samples = ready ? team.players.map(p => p.playerPosts ?? 0) : []
   const returnFocus = () => trigger.current?.focus()
-  const line = crisis ? 'bg-rose-500' : 'bg-violet-600'
+  const line = crisis ? 'bg-rose-500' : 'bg-emerald-600'
   return (
     <section aria-labelledby="xi-title" className="mx-auto max-w-md pb-14">
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-black uppercase tracking-widest">
@@ -38,7 +39,7 @@ export default function TeamOfTheWeekTab() {
               key={key}
               aria-pressed={type === key}
               onClick={() => setType(key)}
-              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl uppercase ${type === key ? (key === 'totw' ? 'bg-violet-700 text-white shadow-md' : 'bg-rose-600 text-white shadow-md') : 'text-muted-foreground hover:text-foreground'}`}
+              className={`flex min-h-11 items-center justify-center gap-2 rounded-xl uppercase ${type === key ? (key === 'totw' ? 'bg-emerald-700 text-white shadow-md' : 'bg-rose-600 text-white shadow-md') : 'text-muted-foreground hover:text-foreground'}`}
             >
               <Icon aria-hidden size={16} />
               {key === 'totw' ? 'Elite XI' : 'Crisis XI'}
@@ -59,6 +60,11 @@ export default function TeamOfTheWeekTab() {
           {crisis ? 'Flops of the week' : 'Stars of the week'}
           <span className={`h-0.5 w-9 ${line}`} />
         </p>
+        {ready && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            MW {mw} · Fan sentiment · {Math.min(...samples)}–{Math.max(...samples)} posts per player
+          </p>
+        )}
       </div>
       {isPending ? (
         <p role="status" className="py-16 text-center text-sm">
@@ -112,13 +118,18 @@ export default function TeamOfTheWeekTab() {
         </div>
       ) : (
         <div
-          className={`rounded-3xl border px-5 py-8 text-center ${crisis ? 'bg-rose-500/5' : 'bg-violet-500/5'}`}
+          className={`rounded-3xl border px-5 py-8 text-center ${crisis ? 'bg-rose-500/5' : 'bg-emerald-500/5'}`}
         >
-          <MessagesSquare className={`mx-auto mb-4 size-8 ${crisis ? 'text-rose-500' : 'text-violet-500'}`} />
+          <MessagesSquare className={`mx-auto mb-4 size-8 ${crisis ? 'text-rose-500' : 'text-emerald-500'}`} />
           <h2 className="text-lg font-bold">Waiting for fan reactions</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             The lineup opens when every position has a player backed by verified fan posts.
           </p>
+          {!!data?.latestFanWeek && mw !== data.latestFanWeek && (
+            <button className="min-h-11 text-sm font-semibold underline" onClick={() => setWeek(null)}>
+              View latest verified XI · MW {data.latestFanWeek}
+            </button>
+          )}
           {data?.discussions?.slice(0, 3).map((d) => (
             <a
               key={d.url}

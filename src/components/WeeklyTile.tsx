@@ -22,13 +22,13 @@ export function WeeklyTile({ player, flops }: { player: TOTWPlayerData; flops: b
   return (
     <>
       <span
-        className={`relative grid size-[clamp(2.85rem,13.5vw,3.75rem)] place-items-center rounded-full border-2 bg-white shadow-lg ring-2 ring-white/60 ${flops ? 'border-rose-500' : 'border-violet-500'}`}
+        className={`relative grid size-[clamp(2.85rem,13.5vw,3.75rem)] place-items-center rounded-full border-2 bg-white shadow-lg ring-2 ring-white/60 ${flops ? 'border-rose-500' : 'border-emerald-500'}`}
       >
         <span role="img" aria-label={mood.label} className="text-[clamp(1.9rem,9vw,2.6rem)] leading-none">
           {mood.emoji}
         </span>
         <span
-          className={`absolute -left-2 -top-1.5 min-w-6 -rotate-12 rounded-lg border-[1.5px] border-white px-1 py-0.5 text-[11px] font-black leading-tight text-white shadow ${flops ? 'bg-rose-600' : 'bg-violet-700'}`}
+          className={`absolute -left-2 -top-1.5 min-w-6 -rotate-12 rounded-lg border-[1.5px] border-white px-1 py-0.5 text-[11px] font-black leading-tight text-white shadow ${flops ? 'bg-rose-600' : 'bg-emerald-700'}`}
         >
           {mood.score}
         </span>

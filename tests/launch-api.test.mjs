@@ -129,17 +129,13 @@ test('scanner strings and feed objects both reach the scorer as actual text', as
   assert.equal(result.analyses[1].sentiment, 0)
 })
 
-test('43 stays worried on both Fantasy surfaces, even with excellent form', () => {
+test('43 stays below average on both Fantasy surfaces, even with excellent form', () => {
   const mood = load('lib/fan-mood', { './fan-rating': load('lib/fan-rating', { './validate-x-url.ts': load('lib/validate-x-url') }) })
   const d = load('lib/differential-finder', { './fan-mood': mood })
   const c = load('lib/captain-pulse', { './fan-mood': mood })
   for (const [score, emoji] of [
-    [0, '😡'],
-    [25, '😟'],
-    [43, '😟'],
-    [45, '😐'],
-    [65, '😊'],
-    [80, '🤩'],
+    [0, '🤢'], [15, '😫'], [25, '😖'], [35, '😕'], [43, '🙁'], [50, '😬'],
+    [65, '👍'], [70, '🍿'], [80, '🔥'], [90, '🤩'],
   ]) {
     assert.equal(c.sentimentToEmoji(score), emoji)
     assert.equal(d.differentialSentimentToEmoji(score), emoji)
