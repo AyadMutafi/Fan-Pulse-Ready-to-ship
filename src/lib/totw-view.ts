@@ -37,11 +37,21 @@ export function weeklyMood(player: TOTWPlayerData) {
   return hasEvidence(player.evidenceUrl) ? playerMood(player.sentiment) : undefined
 }
 
-export function completeFanXI(players: readonly TOTWPlayerData[]) {
+export function completeLineup(players: readonly TOTWPlayerData[]) {
   return players.length === 11 && new Set(players.map(p => p.order)).size === 11 &&
-    new Set(players.map(p => [p.teamCode, p.playerName.trim().toLowerCase()].join('|'))).size === 11 &&
+    new Set(players.map(p => [p.teamCode.trim().toUpperCase(), p.playerName.trim().replace(/\s+/g, ' ').toLowerCase()].join('|'))).size === 11 &&
     players.every(p => Number.isInteger(p.order) && p.order >= 0 && p.order < 11 &&
-      p.playerName.trim() && p.teamCode.trim() && weeklyMood(p))
+      p.playerName.trim() && p.teamCode.trim())
+}
+
+export function completeFanXI(players: readonly TOTWPlayerData[]) {
+  return completeLineup(players) && players.every(weeklyMood)
+}
+
+export function xiTitle(data: TOTWData) {
+  const flops = data.type === 'flops'
+  if (completeFanXI(data.players)) return flops ? 'Worst XI' : 'Best XI'
+  return flops ? 'Provisional XI · Flops' : 'Provisional XI · Team'
 }
 
 export function xiMoodCaption(data: TOTWData) {

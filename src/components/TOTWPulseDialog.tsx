@@ -13,7 +13,7 @@ interface Props {
   matchweek: number
   onClose: () => void
   onReturnFocus: () => void
-  onShare: () => void
+  onShare?: () => void
 }
 
 export function TOTWPulseDialog({ player, matchweek, onClose, onReturnFocus, onShare }: Props) {
@@ -54,12 +54,12 @@ export function TOTWPulseDialog({ player, matchweek, onClose, onReturnFocus, onS
           ) : <p className="text-sm text-muted-foreground">Club result unavailable for this matchweek.</p>}
         </section>
         {!mood && <p className="text-xs text-muted-foreground">This player has no verified fan rating for Matchweek {matchweek}.</p>}
-        <Button variant="outline" className="min-h-11 w-full sm:w-fit" onClick={() => {
+        {onShare && <Button variant="outline" className="min-h-11 w-full sm:w-fit" onClick={() => {
           sharing.current = true
           onShare()
         }}>
           <Share2 aria-hidden="true" className="size-4" /> Share this XI
-        </Button>
+        </Button>}
       </DialogContent>
     </Dialog>
   )

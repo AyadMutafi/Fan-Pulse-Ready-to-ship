@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { evidencedRating, type FanRating } from '@/lib/fan-rating'
-import { FanRatingDisplay } from '@/components/FanRatingDisplay'
+
 import { Trophy, Clock, ChevronLeft, ChevronRight, Calendar, Share2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getTOTWCrestUrl } from '@/lib/totw-crests'
-import { FORMATION_ROWS, fetchTOTW, completeFanXI, playerMoods, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
+import { FORMATION_ROWS, fetchTOTW, completeLineup, getInitials, completeFanXI, playerMoods, type TOTWPlayerData, type TOTWResponse } from '@/lib/totw-view'
 import { TOTWPulseDialog } from '@/components/TOTWPulseDialog'
 import { TOTWShareDialog } from '@/components/TOTWShareDialog'
 
@@ -17,6 +17,19 @@ function ClubLogo({ code, size }: { code: string; size: number }) {
   const url = getTOTWCrestUrl(code)
   if (!url || failed) return <span className="shrink-0 text-[10px]">{code}</span>
   return <img src={url} alt={code} width={size} height={size} className="shrink-0 object-contain" onError={() => setFailed(true)} />
+}
+
+function Portrait({ player }: { player: TOTWPlayerData }) {
+  const [failed, setFailed] = useState(false)
+  const src = player.photoUrl
+  if (!failed && src && /^(?:https:\/\/upload\.wikimedia\.org\/|\/[a-zA-Z0-9])/.test(src)) {
+    return <img src={src} alt="" className="size-full rounded-xl object-cover object-top" onError={() => setFailed(true)} />
+  }
+  return <span className="text-lg font-black text-[#102e26]">{getInitials(player.playerName)}</span>
+}
+
+function Mood({ rating }: { rating: FanRating }) {
+  return <span role="img" aria-label={rating.label} title={rating.label} className="text-xl leading-none">{rating.emoji}</span>
 }
 
 export default function TeamOfTheWeekTab() {
@@ -55,8 +68,9 @@ export default function TeamOfTheWeekTab() {
     slots.set(player.order, { player, rating: evidencedRating(player.sentiment, player.evidenceUrl) })
   }
   const lineup = [...slots.values()].sort((a, b) => a.player.order - b.player.order)
+  const ready = completeLineup(players)
   const rated = completeFanXI(players)
-  const title = isFlops ? 'Crisis Radar' : 'Pulse Elite'
+  const title = rated ? (isFlops ? 'Crisis Radar' : 'Pulse Elite') : 'Provisional XI'
   const ratedCount = lineup.filter(slot => slot.rating).length
   const returnFocus = () => trigger.current?.focus()
   function shareXI() {
@@ -70,9 +84,9 @@ export default function TeamOfTheWeekTab() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">{isFlops ? 'Flops of the Week' : 'Team of the Week'}</h1>
-          <p className="text-sm text-muted-foreground">{rated ? 'Eleven fan ratings. Tap a player to see the evidence.' : 'Fan lineups unlock when all 11 players have verified ratings.'}</p>
+          <p className="text-sm text-muted-foreground">{rated ? 'Eleven fan ratings. Tap a player to see the evidence.' : 'Tap a player for match details. Only verified fan ratings show an emoji.'}</p>
         </div>
-        <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || players.length === 0} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
+        <Button variant="outline" className="min-h-11 max-w-full" disabled={loading || !ready} onClick={event => { trigger.current = event.currentTarget; shareXI() }}>
           <Share2 className="size-4" /> Share {isFlops ? 'Flops' : 'Team'} of the Week
         </Button>
       </header>
@@ -162,35 +176,41 @@ export default function TeamOfTheWeekTab() {
         </CardContent></Card>
       ) : (
         <>
-          {rated && <Card data-testid="totw-pitch" className={`-mx-4 overflow-hidden border sm:mx-0 ${isFlops ? 'border-red-500/40 shadow-[0_8px_32px_-12px_#EF4444]' : 'border-emerald-500/40 shadow-[0_8px_32px_-12px_#00A862]'}`}>
+          {ready && <Card data-testid="totw-pitch" className={`-mx-4 overflow-hidden border sm:mx-0 ${isFlops ? 'border-red-500/40 shadow-[0_8px_32px_-12px_#EF4444]' : 'border-emerald-500/40 shadow-[0_8px_32px_-12px_#00A862]'}`}>
             <CardContent className="p-2 sm:p-5">
               <div className="mb-3 flex items-center justify-between px-2 text-xs font-semibold">
                 <div><h2 className={`text-2xl font-black uppercase italic tracking-tight ${isFlops ? 'text-red-700 dark:text-red-400' : 'text-emerald-800 dark:text-emerald-300'}`}>{title}</h2>
-                  <p className="text-muted-foreground">{isFlops ? 'Worst' : 'Best'} XI · Matchweek {matchweek}</p>
+                  <p className="text-muted-foreground">{isFlops ? 'Flops' : 'Team'} of the Week · Matchweek {matchweek}</p>
                 </div><span>{data.formation}</span>
               </div>
+              {!rated && <p className="mb-3 px-2 text-xs text-muted-foreground" role="status">
+                {ratedCount ? `${ratedCount} of 11 fan ratings verified` : 'Based on FPL data and club results · No verified fan ratings yet'}
+              </p>}
               <div className={`relative rounded-xl border border-white/20 py-7 text-white ${isFlops ? 'bg-red-950' : 'bg-[#073e2d]'}`}>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded border border-white/15"><div className="absolute inset-x-0 top-1/2 border-t border-white/15" /><div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15" /></div>
-                <div className="relative space-y-7 sm:space-y-9">
+                <div className="relative space-y-5 sm:space-y-7">
                   {[...FORMATION_ROWS].reverse().map((row, ri) => (
                     <div key={ri} className="flex justify-evenly gap-0">
                       {row.map(order => {
                         const slot = slots.get(order)
-                        if (!slot?.rating) return null
+                        if (!slot) return null
                         const { player, rating } = slot
                         return (
-                          <button key={order} type="button" aria-haspopup="dialog" className="group flex min-h-11 w-[72px] flex-none flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
-                            <span className={`relative mb-2 grid size-14 place-items-center rounded-2xl border-2 bg-white shadow-md sm:size-16 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
-                              <FanRatingDisplay rating={rating} avatar />
-                              <span aria-hidden="true" className={`absolute -left-2 -top-2 min-w-6 -rotate-12 rounded-md border border-white px-1 py-0.5 text-xs font-black tabular-nums ${isFlops ? 'bg-red-700' : 'bg-emerald-800'}`}>{rating.score}</span>
+                          <button key={order} type="button" aria-haspopup="dialog" className="group flex min-h-11 w-1/4 max-w-32 min-w-0 flex-col items-center gap-1 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" onClick={event => { trigger.current = event.currentTarget; setSelected(player) }}>
+                            <span className={`relative mb-1 grid size-12 place-items-center rounded-2xl border-2 bg-white shadow-md sm:size-16 ${isFlops ? 'border-red-400' : 'border-emerald-400'}`}>
+                              <span aria-hidden="true" className="grid size-full place-items-center overflow-hidden rounded-xl">
+                                <Portrait key={player.photoUrl} player={player} />
+                              </span>
+                              {rating && <span className="absolute -left-2 -top-2 rounded-full bg-white p-0.5"><Mood rating={rating} /></span>}
                               <span className="absolute -bottom-2 -right-2 grid min-h-6 min-w-6 place-items-center rounded-full bg-white p-0.5 text-[#102e26] shadow">
                                 <ClubLogo key={player.teamCode} code={player.teamCode} size={20} />
                               </span>
                             </span>
-                            <span className="max-w-full truncate rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#102e26]" title={player.playerName}>
+                            <span className="max-w-full truncate rounded-full sm:text-sm bg-white px-2 py-0.5 text-[11px] font-bold text-[#102e26]" title={player.playerName}>
                               <span className="sr-only">{player.playerName} · {player.position}</span>
                               <span aria-hidden="true">{player.playerName.trim().split(/\s+/).at(-1)}</span>
                             </span>
+                            <span aria-hidden="true" className="text-[10px] font-semibold tracking-wide">{player.teamCode} · {player.position}</span>
                           </button>
                         )
                       })}
@@ -214,7 +234,7 @@ export default function TeamOfTheWeekTab() {
                         <span className="block text-xs leading-relaxed text-muted-foreground">{player.teamCode} · {player.position}{rating && player.matchInfo ? ` · ${player.matchInfo}` : ''}</span>
                       </span>
                       <span className="w-32 shrink-0 text-right sm:w-36">
-                        {rating ? <FanRatingDisplay rating={rating} /> : (
+                        {rating ? <Mood rating={rating} /> : (
                           <span id={`club-result-${player.order}`} className="block text-xs font-semibold tabular-nums">{player.matchInfo || 'Details'}</span>
                         )}
                       </span>
@@ -227,7 +247,7 @@ export default function TeamOfTheWeekTab() {
           </Card>
         </>
       )}
-      {selected && <TOTWPulseDialog player={selected} matchweek={matchweek} onClose={() => setSelected(null)} onReturnFocus={returnFocus} onShare={shareXI} />}
+      {selected && <TOTWPulseDialog player={selected} matchweek={matchweek} onClose={() => setSelected(null)} onReturnFocus={returnFocus} onShare={ready ? shareXI : undefined} />}
       {sharing && data && <TOTWShareDialog data={data} onClose={() => setSharing(false)} onReturnFocus={returnFocus} />}
     </section>
   )
