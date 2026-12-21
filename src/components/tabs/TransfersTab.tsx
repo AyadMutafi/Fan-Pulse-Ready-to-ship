@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeftRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import TransferPulseCard, { type TransferSagaSummary } from '@/components/TransferPulseCard'
 import TransferSagaDetail from '@/components/TransferSagaDetail'
+import { recentReports } from '@/lib/transfer-pulse/reviewed-reports'
 import { verifiedSample } from '@/components/TransferReactions'
 
 type StatusFilter = 'active' | 'completed' | 'debunked' | 'all'
@@ -35,8 +36,15 @@ async function fetchReports(status: StatusFilter, signal: AbortSignal): Promise<
 }
 
 export default function TransfersTab() {
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
   const [sagas, setSagas] = useState<TransferSagaSummary[]>([])
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
+  const reports = recentReports(statusFilter, now)
   const [sortKey, setSortKey] = useState<SortKey>('recent')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -56,7 +64,7 @@ export default function TransfersTab() {
     setRefreshing(true)
     setError(null)
     setRetryAfter(0)
-    setRefreshProgress('Scanning Tier 1 journalists (Romano, Ornstein, Di Marzio, Plettenberg)…')
+    setRefreshProgress('Checking for transfer updates…')
 
     // 90s timeout — feed-scan + ingest can legitimately take 30-60s
     const controller = new AbortController()
@@ -116,7 +124,7 @@ export default function TransfersTab() {
     const controller = new AbortController()
     fetchReports(statusFilter, controller.signal)
       .then(rows => { if (!controller.signal.aborted) setSagas(rows) })
-      .catch(() => { if (!controller.signal.aborted) setError('Transfer reports are temporarily unavailable.') })
+      .catch(() => { if (!controller.signal.aborted) setError('Live transfer votes are temporarily unavailable.') })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [statusFilter])
@@ -202,6 +210,7 @@ export default function TransfersTab() {
                 if (statusFilter === p.id) return
                 setError(null)
                 setLoading(true)
+                setSagas([])
                 setStatusFilter(p.id)
               }}
               className={`min-h-11 min-w-11 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
@@ -215,7 +224,7 @@ export default function TransfersTab() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
+        {sagas.length > 1 && <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-[#F0F0F0] dark:bg-white/5">
           {SORT_OPTIONS.filter(s => s.id !== 'posts' || hasPosts).map((s) => (
             <button
               key={s.id}
@@ -230,10 +239,31 @@ export default function TransfersTab() {
               {s.label}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
-      {/* Content */}
+      {reports.length > 0 && (
+        <section aria-label="Winter transfer reports">
+          <h2 className="font-bold">Winter window · Source reports</h2>
+          <p className="mb-3 text-xs text-muted-foreground">Reviewed articles from the past 21 days. FanPulse tiers describe the source, not the likelihood of a move.</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {reports.map(report => (
+              <a key={report.url} href={report.url} target="_blank" rel="noopener noreferrer"
+                className="flex flex-col rounded-2xl border bg-card p-4 hover:border-emerald-500 focus-visible:outline-emerald-600">
+                <span className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="rounded-md bg-emerald-500/10 px-2 py-1 font-bold text-emerald-800 dark:text-emerald-300">Tier {report.tier}</span>
+                  <time dateTime={report.date}>{new Date(report.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</time>
+                </span>
+                <h3 className="mb-1 mt-3 font-bold">{report.title}</h3>
+                <p className="mb-4 text-sm text-muted-foreground">{report.summary}</p>
+                <span className="mt-auto text-xs font-semibold underline">{report.source} ↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {sagas.length > 0 && <h2 className="font-bold">Community votes</h2>}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {[...Array(6)].map((_, i) => (
@@ -245,7 +275,7 @@ export default function TransfersTab() {
           {error}
         </div>
       ) : sorted.length === 0 ? (
-        <EmptyState statusFilter={statusFilter} />
+        !reports.length && <EmptyState statusFilter={statusFilter} />
       ) : (
         <motion.div layout className="space-y-4">
           <div

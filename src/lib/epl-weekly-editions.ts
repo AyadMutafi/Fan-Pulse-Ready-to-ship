@@ -53,7 +53,7 @@ export function checkedEditions(editions: readonly WeeklyEdition[]) {
 
 export const publishedEplWeeks = checkedEditions([])
 
-export function seasonLeaders(editions: readonly WeeklyEdition[]) {
+export function seasonLeaders(editions: readonly WeeklyEdition[], order: 'total' | 'average' = 'total') {
   const players = new Map<string, {
     latest: WeeklyAssessment; week: number; weeks: number; total: number; fallbackWeeks: number
   }>()
@@ -74,11 +74,16 @@ export function seasonLeaders(editions: readonly WeeklyEdition[]) {
       players.set(row.playerId, entry)
     }
   }
+  // Compare fractions before rounding so equal averages share a rank.
+  type Points = { total: number; weeks: number }
+  const compare = (a: Points, b: Points) => order === 'average'
+    ? b.total * a.weeks - a.total * b.weeks
+    : b.total - a.total
   const sorted = [...players.values()].sort((a, b) =>
-    b.total - a.total || a.latest.playerId.localeCompare(b.latest.playerId))
+    compare(a, b) || a.latest.playerId.localeCompare(b.latest.playerId))
   let rank = 0
   return sorted.flatMap((entry, i) => {
-    if (!i || entry.total !== sorted[i - 1].total) rank = i + 1
+    if (!i || compare(entry, sorted[i - 1]) !== 0) rank = i + 1
     return rank <= 5 ? [{
       rank, player: entry.latest, weeks: entry.weeks,
       ratingScore: entry.total / (1000 * entry.weeks), fallbackWeeks: entry.fallbackWeeks,

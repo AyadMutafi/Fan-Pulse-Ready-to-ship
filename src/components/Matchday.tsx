@@ -523,7 +523,7 @@ function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[numbe
           {player.clubCode} · {player.position} · EPL Top 5
         </DialogDescription>
         <p className="text-center font-bold">{rating.label} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
-        <p className="text-sm text-muted-foreground">The emoji shows the average weighted rating. {leader.fallbackWeeks} of {weeks} weeks used overall club sentiment. Season rank uses the cumulative total.</p>
+        <p className="text-sm text-muted-foreground">The emoji shows the average weighted rating. {leader.fallbackWeeks} of {weeks} weeks used overall club sentiment.</p>
         <a className="inline-flex min-h-11 items-center justify-center gap-1 font-semibold underline" href={player.evidenceUrl}>
           Latest match rating <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
@@ -536,7 +536,8 @@ function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[numbe
 export default function Matchday() {
   const { ballot } = useClubBallot()
   const weeks = pilotWeeks(ballot.data, publishedEplWeeks)
-  const leaders = seasonLeaders(weeks)
+  const [order, setOrder] = useState<'average' | 'total'>('average')
+  const leaders = seasonLeaders(weeks, order)
   return (
     <>
       <h1 className="sr-only">Matchday</h1>
@@ -546,9 +547,18 @@ export default function Matchday() {
           <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
           <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">{leaders.length ? 'Fans’ Choice · EPL Top 5' : 'Fans’ Choice · Player watchlist'}</h2>
           {leaders.length ? (
+            <>
+            <div role="group" aria-label="Rank players by" className="mt-3 grid grid-cols-2 rounded-xl bg-muted p-1 text-xs font-semibold">
+              {(['average', 'total'] as const).map(key => (
+                <button key={key} aria-pressed={order === key} onClick={() => setOrder(key)}
+                  className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white">
+                  {key === 'average' ? 'Average rating' : 'Season total'}
+                </button>
+              ))}
+            </div>
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
-                Pilot · Through MW {Math.max(...weeks.map(week => week.matchweek))} · Tap an emoji for details
+                Pilot · Through MW {Math.max(...weeks.map(week => week.matchweek))} · {order === 'average' ? 'Tap an emoji for details' : 'Ranked by total. Emojis show averages.'}
               </caption>
               <thead className="text-xs text-muted-foreground">
                 <tr>
@@ -565,13 +575,13 @@ export default function Matchday() {
                     <tr key={player.playerId} className="border-t">
                       <td className="text-2xl">
                         <span className="sr-only">Rank {rank}</span>
-                        <span aria-hidden="true">{['🥇', '🥈', '🥉', '🔥', '🚀'][rank - 1]}</span>
+                        <span aria-hidden="true">{['🥇', '🥈', '🥉'][rank - 1] ?? rank}</span>
                       </td>
                       <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
                         {rating ? (
                           <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>
                             <ClubLogo code={player.clubCode} size={26} />
-                            <span className="ml-2">{player.name}<span className="block text-xs text-muted-foreground">{player.clubCode} · {player.position}</span></span>
+                            <span className="ml-2">{player.name}<span className="block text-xs text-muted-foreground">{player.clubCode} · {player.position} · {leader.weeks} {leader.weeks === 1 ? 'week' : 'weeks'}</span></span>
                           </a>
                         ) : player.name}
                       </th>
@@ -583,6 +593,7 @@ export default function Matchday() {
                 })}
               </tbody>
             </table>
+            </>
           ) : (
             <div className="mt-3">
               <p className="mb-2 text-xs text-muted-foreground">Unranked · A–Z · Linked posts through MW14</p>
@@ -611,7 +622,7 @@ export default function Matchday() {
           <details className="border-t py-2 text-sm">
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
             {!leaders.length && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
-            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. The standings add assessed weeks. Emojis show their average. Tied players share the same position.</p>
+            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. Average rating ranks by the mean of assessed weeks. Season total adds those weeks. Emojis always show the mean. Tied players share the same position.</p>
             <ol className="mt-3 grid grid-cols-2 gap-2">{ratingLevels.map(level => (
               <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
             ))}</ol>

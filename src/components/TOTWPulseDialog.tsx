@@ -9,11 +9,16 @@ import { findEPLClub } from '@/lib/epl-clubs'
 import { WeeklyCrest } from './WeeklyTile'
 
 const persona = {
-  Thrilled: 'Absolute sovereign',
-  Pleased: 'Fan favourite',
-  Balanced: 'Holding steady',
-  Concerned: 'On thin ice',
-  Frustrated: 'In the fire',
+  Outstanding: 'Absolute sovereign',
+  Excellent: 'Fan favourite',
+  'Box Office': 'Crowd pleaser',
+  Good: 'Winning fans over',
+  Mixed: 'Divided opinions',
+  'Below average': 'Under pressure',
+  Disappointing: 'On thin ice',
+  Poor: 'Losing support',
+  'Very poor': 'In the fire',
+  Dreadful: 'Fans furious',
 } as const
 const channels = [
   ['reddit', 'Reddit score', 'Matchday discussion'],
@@ -61,7 +66,7 @@ export function TOTWPulseDialog({
           className="space-y-4"
         >
           <div className="text-center">
-            <div className="relative mx-auto mb-3 grid size-16 place-items-center rounded-full border-2 border-violet-600 bg-white text-[42px] leading-none shadow-md">
+            <div className="relative mx-auto mb-3 grid size-16 place-items-center rounded-full border-2 border-emerald-600 bg-white text-[42px] leading-none shadow-md">
               {mood && player.evidenceUrl && (
                 <span role="img" aria-label={mood.label}>
                   {mood.emoji}
@@ -74,7 +79,7 @@ export function TOTWPulseDialog({
             <DialogTitle className="text-2xl font-black uppercase italic leading-none tracking-tight">
               {player.playerName}
             </DialogTitle>
-            <DialogDescription className="mt-1 text-[10px] font-black uppercase tracking-[.14em] text-violet-700 dark:text-violet-300">
+            <DialogDescription className="mt-1 text-[10px] font-black uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">
               {findEPLClub(player.teamCode)?.name ?? player.teamCode} · {flops ? 'Crisis Radar' : 'Pulse Elite'}
             </DialogDescription>
           </div>
@@ -87,7 +92,7 @@ export function TOTWPulseDialog({
             </div>
             <div className="rounded-xl bg-muted p-3">
               <dt>Stability</dt>
-              <dd className="mt-1 text-xs font-black italic text-violet-700 dark:text-violet-300">
+              <dd className="mt-1 text-xs font-black italic text-emerald-700 dark:text-emerald-300">
                 {persona[tier.label]}
               </dd>
             </div>
@@ -96,7 +101,7 @@ export function TOTWPulseDialog({
             <section className="space-y-2">
               <h3 className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Intelligence source mix
-                <span className="flex items-center gap-0.5 text-[9px] text-violet-700 dark:text-violet-300">
+                <span className="flex items-center gap-0.5 text-[9px] text-emerald-700 dark:text-emerald-300">
                   <Check size={13} />
                   Verified
                 </span>
@@ -115,7 +120,7 @@ export function TOTWPulseDialog({
                     aria-valuenow={score}
                     className="my-1 h-1.5 overflow-hidden rounded-full bg-muted"
                   >
-                    <div className="h-full rounded-full bg-violet-600" style={{ width: score + '%' }} />
+                    <div className="h-full rounded-full bg-emerald-600" style={{ width: score + '%' }} />
                   </div>
                   <p className="text-[11px] text-muted-foreground">{caption}</p>
                 </div>
@@ -123,6 +128,9 @@ export function TOTWPulseDialog({
             </section>
           )}
           <section className="rounded-xl border p-3">
+            <p className="mb-2 text-xs text-muted-foreground">
+              {player.playerPosts} reviewed posts · {tier.label}
+            </p>
             <h3 className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               <Radio size={14} className="text-emerald-600" />
               Digital signal
@@ -132,12 +140,12 @@ export function TOTWPulseDialog({
               href={player.evidenceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 underline dark:text-violet-300"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 underline dark:text-emerald-300"
             >
               Read original post <ArrowUpRight size={14} />
             </a>
           </section>
-          <DialogClose className="min-h-11 w-full rounded-xl bg-violet-700 text-sm font-black uppercase tracking-wider text-white hover:bg-violet-800">
+          <DialogClose className="min-h-11 w-full rounded-xl bg-emerald-700 text-sm font-black uppercase tracking-wider text-white hover:bg-emerald-800">
             Done
           </DialogClose>
         </motion.div>

@@ -4,19 +4,28 @@ import { evidencedRating, fanRating, ratingLabel } from '../src/lib/fan-rating.t
 import { playerMood, scoreToMoodEmoji } from '../src/lib/totw-view.ts'
 
 test('both surfaces use the raw fan tier at every boundary', () => {
-  for (const [value, emoji, label] of [
-    [0, '😡', 'Frustrated'], [24, '😡', 'Frustrated'],
-    [25, '😟', 'Concerned'], [44, '😟', 'Concerned'],
-    [45, '😐', 'Balanced'], [64, '😐', 'Balanced'],
-    [65, '😊', 'Pleased'], [79, '😊', 'Pleased'], [79.99, '😊', 'Pleased'],
-    [80, '🤩', 'Thrilled'], [100, '🤩', 'Thrilled'],
-  ]) {
-    const score = Math.floor(value)
-    const rating = fanRating(value)
-    assert.deepEqual(rating, { emoji, label, score })
-    assert.equal(playerMood(value).label, label)
-    assert.equal(scoreToMoodEmoji(value), emoji)
-    assert.equal(ratingLabel(rating), `Fan rating: ${label}, ${score} out of 100 fan sentiment`)
+  const tiers = [
+    ['🤢', 'Dreadful'],
+    ['😫', 'Very poor'],
+    ['😖', 'Poor'],
+    ['😕', 'Disappointing'],
+    ['🙁', 'Below average'],
+    ['😬', 'Mixed'],
+    ['👍', 'Good'],
+    ['🍿', 'Box Office'],
+    ['🔥', 'Excellent'],
+    ['🤩', 'Outstanding'],
+  ]
+  for (const [i, [emoji, label]] of tiers.entries()) {
+    for (const value of [10 * i, 10 * i + 9.99, ...(i === 9 ? [100] : [])]) {
+      const score = Math.floor(value)
+      const rating = fanRating(value)
+      assert.deepEqual(rating, { emoji, label, score })
+      assert.deepEqual(evidencedRating(value, 'https://example.org/post'), rating)
+      assert.equal(playerMood(value).label, label)
+      assert.equal(scoreToMoodEmoji(value), emoji)
+      assert.equal(ratingLabel(rating), `Fan rating: ${label}, ${score} out of 100 fan sentiment`)
+    }
   }
 })
 

@@ -24,6 +24,7 @@ export interface TOTWData {
 export interface TOTWResponse {
   totw: TOTWData | null
   matchweek: number
+  latestFanWeek?: number
   hasMatchData: boolean
   discussions?: NonNullable<TOTWPlayerData['discussions']>
   error?: string

@@ -1,23 +1,9 @@
 // Reviewed inputs are hundredths of a point on a 0–100 scale.
 // Keep the integer numerator for cumulative standings, including exact ties.
 export const minimumPlayerPosts = 2
-export const ratingLevels = [
-  { emoji: '😡', label: 'Dreadful' },
-  { emoji: '😣', label: 'Very poor' },
-  { emoji: '😞', label: 'Poor' },
-  { emoji: '😕', label: 'Disappointing' },
-  { emoji: '😐', label: 'Below average' },
-  { emoji: '🙂', label: 'Average' },
-  { emoji: '👍', label: 'Good' },
-  { emoji: '👏', label: 'Very good' },
-  { emoji: '🔥', label: 'Excellent' },
-  { emoji: '🤩', label: 'Outstanding' },
-] as const
-
-export function ratingLevel(score: unknown) {
-  if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100) return
-  return ratingLevels[Math.min(9, Math.floor(score / 10))]
-}
+import { playerMood, playerMoods } from './fan-rating.ts'
+export const ratingLevels = [...playerMoods].reverse()
+export const ratingLevel = playerMood
 
 export type RatingInputs = {
   playerPosts: number

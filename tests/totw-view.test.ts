@@ -37,8 +37,9 @@ test('failures do not masquerade as empty weeks or decrement', async () => {
 })
 test('missing or invalid evidence has no mood; a real zero remains a zero', () => {
   for (const value of [null, undefined, NaN, Infinity, -1, 101, '50']) expect(scoreToMoodEmoji(value)).toBeNull()
-  expect(scoreToMoodEmoji(0)).toBe('😡')
-  expect(scoreToMoodEmoji(50)).toBe('😐')
+  expect(scoreToMoodEmoji(0)).toBe('🤢')
+  expect(scoreToMoodEmoji(50)).toBe('😬')
+  expect(scoreToMoodEmoji(79)).toBe('🍿')
 })
 
 test('provisional selection never converts FPL results or old pulse fields into opinions', async () => {
