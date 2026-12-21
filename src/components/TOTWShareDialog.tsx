@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { createTOTWCard, totwShareText } from '@/lib/totw-share'
-import { xiMoodCaption, type TOTWData } from '@/lib/totw-view'
+import { xiTitle, xiMoodCaption, type TOTWData } from '@/lib/totw-view'
 
 export function TOTWShareDialog({ data, onClose, onReturnFocus }: { data: TOTWData; onClose: () => void; onReturnFocus: () => void }) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null)
@@ -58,11 +58,11 @@ export function TOTWShareDialog({ data, onClose, onReturnFocus }: { data: TOTWDa
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
     <DialogContent mobileSheet onCloseAutoFocus={event => { event.preventDefault(); onReturnFocus() }}>
       <DialogHeader className="pr-12 text-left">
-        <DialogTitle className="text-xl leading-tight">Share {data.type === 'flops' ? 'Worst' : 'Best'} XI</DialogTitle>
+        <DialogTitle className="text-xl leading-tight">Share {xiTitle(data)}</DialogTitle>
         <DialogDescription>Matchweek {data.matchweek} · {data.formation} · Fan Pulse</DialogDescription>
       </DialogHeader>
       {image && (
-        <img src={image.url} alt={`Fan Pulse ${data.type === 'flops' ? 'Worst' : 'Best'} XI card for Matchweek ${data.matchweek}. ${xiMoodCaption(data)}.`} className="mx-auto max-h-[42dvh] w-auto max-w-full rounded-lg sm:max-h-[50dvh]" />
+        <img src={image.url} alt={`Fan Pulse ${xiTitle(data)} card for Matchweek ${data.matchweek}. ${xiMoodCaption(data)}.`} className="mx-auto max-h-[42dvh] w-auto max-w-full rounded-lg sm:max-h-[50dvh]" />
       )}
       <div className="space-y-1">
         <p className="text-sm font-semibold">{xiMoodCaption(data)}</p>
