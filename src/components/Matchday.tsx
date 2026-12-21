@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { evidencedRating } from '@/lib/fan-rating'
-import { FanRatingDisplay } from '@/components/FanRatingDisplay'
+import { FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
@@ -472,6 +472,38 @@ function Results() {
   )
 }
 
+function WeeklyPreview() {
+  const { data } = useQuery<TOTWResponse>({
+    queryKey: ['matchday', 'weekly-preview'],
+    queryFn: ({ signal }) => read('/api/epl/totw?latest=1&type=totw', signal),
+    staleTime: 300_000,
+    retry: false,
+  })
+  const team = data?.totw
+  const slots = new Map(team?.players.map(p => [p.order, p]))
+  const show = team && team.players.length === 11 && slots.size === 11 &&
+    FORMATION_ROWS.flat().every(i => slots.get(i)?.teamCode?.trim() && slots.get(i)?.playerName?.trim()) &&
+    new Set(team.players.map(p => p.teamCode.trim().toUpperCase() + '|' + p.playerName.trim().toLowerCase().replace(/\s+/g, ' '))).size === 11
+  return (
+    <a href="#totw" className="my-4 flex min-h-11 items-center gap-3 rounded-2xl border bg-card p-3 hover:underline sm:p-4">
+      {show ? (
+        <span aria-hidden="true" className="flex w-28 shrink-0 flex-col gap-1 rounded-xl bg-[#073e2d] p-2 text-white">
+          {[...FORMATION_ROWS].reverse().map(row => (
+            <span key={row[0]} className="flex justify-evenly">
+              {row.map(i => <span key={i} className="text-[9px] font-bold">{slots.get(i)?.teamCode}</span>)}
+            </span>
+          ))}
+        </span>
+      ) : <Trophy className="size-5 shrink-0" />}
+      <span className="min-w-0">
+        <span className="block font-bold">Team of the Week</span>
+        {show && <span className="text-xs text-muted-foreground">MW {team.matchweek} · {completeFanXI(team.players) ? 'Fan XI' : 'Provisional XI'}</span>}
+      </span>
+      <ArrowUpRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
+    </a>
+  )
+}
+
 const leaders = seasonLeaders(publishedEplWeeks)
 
 export default function Matchday() {
@@ -492,7 +524,7 @@ export default function Matchday() {
                 <tr>
                   <th scope="col" className="w-8 py-2">Pos</th>
                   <th scope="col">Player</th>
-                  <th scope="col" className="w-32 text-right sm:w-36">Fan rating</th>
+                  <th scope="col" className="w-16 text-right">Fan rating</th>
                 </tr>
               </thead>
               <tbody>
@@ -500,14 +532,20 @@ export default function Matchday() {
                   const rating = evidencedRating(fanSentiment, player.evidenceUrl)
                   return (
                     <tr key={player.playerId} className="border-t">
-                      <td className="font-bold tabular-nums">{rank}</td>
+                      <td className="font-bold tabular-nums">
+                        <span className="sr-only">Rank {rank}</span>
+                        <span aria-hidden="true">{['🥇', '🥈', '🥉', '🔥', '🚀'][rank - 1]}</span>
+                      </td>
                       <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
                         {rating ? (
-                          <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>{player.name}</a>
+                          <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>
+                            <ClubLogo code={player.clubCode} size={26} />
+                            <span className="ml-2">{player.name}<span className="block text-xs text-muted-foreground">{player.clubCode} · {player.position}</span></span>
+                          </a>
                         ) : player.name}
                       </th>
                       <td className="text-right">
-                        {rating ? <FanRatingDisplay rating={rating} /> : (
+                        {rating ? <span role="img" aria-label={rating.label} title={rating.label} className="text-xl">{rating.emoji}</span> : (
                           <span className="text-xs text-muted-foreground">Unrated</span>
                         )}
                       </td>
@@ -522,17 +560,20 @@ export default function Matchday() {
               <ul aria-label="Unranked players" className="divide-y">
                 {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
                   <li key={player.slug}>
-                    <a
-                      className="flex min-h-11 items-center gap-3 rounded-sm text-sm font-semibold hover:underline"
-                      href={`/epl/watchlist/mw14#${player.slug}`}
-                    >
-                      <ClubLogo code={player.clubCode} name={player.club} size={24} />
-                      {player.name}
-                      <span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">
-                        {player.fixtures.reduce((total, fixture) => total + fixture.reactions.length, 0)} posts
-                      </span>
-                      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-                    </a>
+                    <details className="group">
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+                        <ClubLogo code={player.clubCode} name={player.club} size={26} />
+                        <span className="min-w-0">{player.name}</span>
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                          {player.fixtures.reduce((total, fixture) => total + fixture.reactions.length, 0)} posts
+                        </span>
+                        <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+                      </summary>
+                      <p className="pt-1 text-sm">{player.summary}</p>
+                      <a className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline" href={`/epl/watchlist/mw14#${player.slug}`}>
+                        Read posts about {player.name} <ArrowUpRight aria-hidden="true" className="size-4" />
+                      </a>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -541,13 +582,14 @@ export default function Matchday() {
           <details className="border-t py-2 text-sm">
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
             {!leaders.length && <p className="mb-2">Open a player to read individual posts. The Top 5 appears once a reviewed matchweek includes both a fan rating and an independent match rating. Post counts do not determine rank.</p>}
-            <p>The emoji and score show the player’s average fan sentiment across assessed weeks this season. Each week’s contribution to the standings is 70% fan sentiment and 30% independent match rating. Tied players share the same position.</p>
+            <p>The rating emoji shows the player’s average fan sentiment across assessed weeks this season. Each week’s contribution to the standings is 70% fan sentiment and 30% independent match rating. Tied players share the same position.</p>
           </details>
           <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
             See matchweek evidence for all pilot players <ArrowUpRight aria-hidden="true" className="size-4" />
           </a>
         </aside>
       </div>
+      <WeeklyPreview />
       <FansVsPerformance />
       <ClubBallot />
       <Results />
@@ -556,13 +598,6 @@ export default function Matchday() {
         aria-label="Explore"
         className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3"
       >
-        <a
-          className="rounded-2xl flex items-center gap-2 bg-card p-3 sm:p-4 border text-sm font-semibold hover:border-emerald-600"
-          href="#totw"
-        >
-          <Trophy className="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-          Team of the Week <ArrowUpRight className="size-4 shrink-0 ml-auto" />
-        </a>
         <a
           className="rounded-2xl flex items-center gap-2 bg-card p-3 sm:p-4 border text-sm font-semibold hover:border-emerald-600"
           href="#fpl"
