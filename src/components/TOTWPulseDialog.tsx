@@ -129,8 +129,25 @@ export function TOTWPulseDialog({
           )}
           <section className="rounded-xl border p-3">
             <p className="mb-2 text-xs text-muted-foreground">
-              {player.playerPosts} {player.stats?.epl == null ? "reactions · Fan only" : "reactions · 70% fans + 30% EPL"} · {tier.label}
+              {player.playerPosts}{' '}
+              {player.stats?.epl == null
+                ? 'reactions · Fan only'
+                : player.bpsMatches
+                  ? 'reactions · 70% fans + 30% BPS percentile'
+                  : 'reactions · 70% fans + 30% EPL'}{' '}
+              · {tier.label}
             </p>
+            {player.bpsMatches && player.officialUrl && (
+              <a
+                className="block mb-2 text-xs underline"
+                href={player.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official FPL BPS · {player.bpsMatches.map((m) => m.bps).join(' / ')} · FanPulse percentile{' '}
+                {player.stats?.epl?.toFixed(1)}
+              </a>
+            )}
             <h3 className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               <Radio size={14} className="text-emerald-600" />
               Digital signal

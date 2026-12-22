@@ -1,4 +1,5 @@
 import { postIdentity, type FanEdition } from './fan-xi.ts'
+import { liveUrl } from './round-feeds.ts'
 import { evidencedRating } from './fan-rating.ts'
 
 export const day = 86400000
@@ -6,7 +7,10 @@ export type Round = {
   week: number
   // Trusted match feed. Every key is an FPL fixture ID, every value actual FT in UTC.
   finishes: Record<string, string>
-  ratings?: Record<string, { value: number; url: string }>
+  ratings?: Record<
+    string,
+    { value: number; url: string; matches?: { bps: number; fixture: number; percent: number }[] }
+  >
 }
 export function deadline(
   round: Round,
@@ -84,7 +88,11 @@ export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: 
     }
     const count = (n: number) => values.filter((v) => v === n).length
     const rating = round.ratings?.[p.playerId]
-    const official = rating && /^https:\/\/(?:www\.)?premierleague\.com\//i.test(rating.url) ? rating : null
+    const official =
+      rating &&
+      (rating.url === liveUrl(round.week) || /^https:\/\/(?:www\.)?premierleague\.com\//i.test(rating.url))
+        ? rating
+        : null
     const stats = calculate(count(1), count(-1), count(0), official?.value)
     if (!stats || !evidencedRating(stats.final, proof.url)) return []
     const sources: Partial<Record<'reddit' | 'x', number>> = {}
@@ -103,6 +111,7 @@ export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: 
         stats,
         playerPosts: stats.T,
         links: posts.map((r) => r.url),
+        bpsMatches: official?.matches,
         officialUrl: stats.epl === null ? null : official?.url,
         evidenceUrl: proof.url,
         quote: proof.excerpt,
