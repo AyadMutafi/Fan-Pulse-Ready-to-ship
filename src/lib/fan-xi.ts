@@ -24,6 +24,7 @@ export interface FanEdition {
   players: readonly FanCandidate[]
 }
 export interface Signal {
+  stats?: { T: number; epl: number | null }
   sentiment: number | null
   evidenceUrl?: string
   quote?: string
@@ -49,7 +50,7 @@ export function signalRating(row: Signal) {
     typeof row.quote !== 'string' ||
     !row.quote.trim() ||
     !Number.isInteger(row.playerPosts) ||
-    (row.playerPosts ?? 0) < minimumPlayerPosts
+    (row.playerPosts ?? 0) < (row.stats?.T === row.playerPosts ? 1 : minimumPlayerPosts)
   )
     return null
   return evidencedRating(row.sentiment, row.evidenceUrl)

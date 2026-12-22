@@ -62,7 +62,7 @@ export default function TeamOfTheWeekTab() {
         </p>
         {ready && (
           <p className="mt-2 text-xs text-muted-foreground">
-            MW {mw} · Fan sentiment · {Math.min(...samples)}–{Math.max(...samples)} posts per player
+            MW {mw} · Final rating · {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
       </div>
@@ -100,7 +100,7 @@ export default function TeamOfTheWeekTab() {
                       player.teamCode +
                       ', ' +
                       mood.score +
-                      '% fan sentiment, ' +
+                      '% final rating, ' +
                       mood.label
                     }
                     onClick={(e) => {

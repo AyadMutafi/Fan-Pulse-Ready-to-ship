@@ -33,6 +33,7 @@ const FPL_SYNC_MAX_AGE_MS = 6 * 60 * 60 * 1000 // 6 hours
 export async function register() {
   // Only run on the server (not during build)
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    void import('@/lib/week-lock').then(m => m.startLocks())
     void (async () => {
       try {
         // ── JOB 0: Ensure Z.ai SDK config exists (before any AI calls) ──────
@@ -147,3 +148,4 @@ export async function register() {
     })()
   }
 }
+

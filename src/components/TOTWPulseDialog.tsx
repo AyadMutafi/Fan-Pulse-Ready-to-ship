@@ -85,7 +85,7 @@ export function TOTWPulseDialog({
           </div>
           <dl className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-wide">
             <div className="rounded-xl bg-muted p-3">
-              <dt>Sentiment score</dt>
+              <dt>Final rating</dt>
               <dd className="mt-1 text-3xl font-black italic leading-none text-orange-600 dark:text-orange-400">
                 {mood.score}%
               </dd>
@@ -129,7 +129,7 @@ export function TOTWPulseDialog({
           )}
           <section className="rounded-xl border p-3">
             <p className="mb-2 text-xs text-muted-foreground">
-              {player.playerPosts} reviewed posts · {tier.label}
+              {player.playerPosts} {player.stats?.epl == null ? "reactions · Fan only" : "reactions · 70% fans + 30% EPL"} · {tier.label}
             </p>
             <h3 className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               <Radio size={14} className="text-emerald-600" />

@@ -1,3 +1,4 @@
+import { deadline } from '../src/lib/day-one.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -25,6 +26,7 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   t.mock.method(Date,'now',()=>now)
   const match = { id:7,finished:false,finished_provisional:true,team_h_score:2,team_a_score:1,event:16,kickoff_time:new Date(now-86400000).toISOString(),team_h:1,team_a:2 }
   const imports = {
+    '@/lib/day-one':{deadline}, '@/lib/week-lock':{readLock:async()=>null,rounds:()=>[{week:16,finishes:{7:new Date(Date.parse(match.kickoff_time)+7200000).toISOString()}}]},
     '@/lib/fixture-result':result, 'next/server':next, 'node:crypto':crypto, '@/lib/db':{db}, '@/lib/vote-store':{voteDb:()=>db}, '@/lib/player-ballot':ballot, '@/lib/rate-limit':rate,
     '@/lib/fpl-api':{
       fetchFixtures:async()=>[match],
@@ -57,7 +59,7 @@ test('real SQLite ballots persist edits, reject unconfirmed players and protect 
   assert.equal((await summary()).players[0].distribution,null)
   assert.equal((await summary()).provisional,true)
   match.finished=true
-  assert.equal((await summary()).provisional,false)
+  assert.equal((await summary()).provisional,true)
   assert.equal((await summary()).players[0].ballots,1)
   for(let i=0;i<19;i++){
     const other=await get()
