@@ -1,5 +1,5 @@
 import { deadline } from '@/lib/day-one'
-import { readLock, rounds } from '@/lib/week-lock'
+import { readLock, rounds, storedRound } from '@/lib/week-lock'
 import { voteDb } from '@/lib/vote-store'
 import { createHash, randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -70,7 +70,7 @@ async function handle(req: NextRequest, write: boolean) {
         !result || !(kickoff >= Date.UTC(2026,6,1) && kickoff < Date.UTC(2027,6,1) && kickoff <= Date.now()))
       return problem('A 2026/27 full-time result is required', 409)
     const week = match.event
-    const round = rounds().find(r => r.week === week)
+    const round = rounds().find(r => r.week === week) ?? await storedRound(week)
     const locked = await readLock(week)
     const cutoff = locked?.due ?? (round && deadline(round, matches))
     const closesAt = cutoff ? new Date(cutoff) : null

@@ -24,6 +24,8 @@ export interface FanEdition {
   players: readonly FanCandidate[]
 }
 export interface Signal {
+  bpsMatches?: {bps:number;fixture:number;percent:number}[]
+  officialUrl?: string
   stats?: { T: number; epl: number | null }
   sentiment: number | null
   evidenceUrl?: string
