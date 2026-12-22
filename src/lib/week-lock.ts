@@ -1,5 +1,5 @@
 import { socialWeek, xLimit, redditEnabled } from './social-week.ts'
-import { deadline, snapshot, type Round } from './day-one.ts'
+import { deadline, provisionalBoards, snapshot, type Round } from './day-one.ts'
 import { ballotSeason } from './player-ballot.ts'
 import { publishedFanWeeks } from './published-fan-weeks.ts'
 import { fetchEnds, performance, live } from './round-feeds.ts'
@@ -169,4 +169,43 @@ export function startLocks() {
   }
   void tick()
   setInterval(tick, 60000).unref()
+}
+
+// ── Living layer ──────────────────────────────────────────────────────────────
+// Provisional boards for the window between full time and the Day+1 freeze.
+// Strictly read-only: no WeeklyLock or WeeklyTiming writes, and it yields as
+// soon as a lock exists. Every reaction counted so far feeds the living layer;
+// the freeze later cuts at its own due, so late reactions never rewrite history.
+type Provisional = NonNullable<ReturnType<typeof provisionalBoards>>
+const provisionalMemo = new Map<number, { until: number; value: Provisional | null }>()
+async function computeProvisional(week: number): Promise<Provisional | null> {
+  const edition = publishedFanWeeks.find((w) => w.matchweek === week)
+  if (!edition) return null
+  const fixtures = await fetchFixtures(60000)
+  if (!fixtures) return null
+  const games = fixtures.filter((f) => f.event === week)
+  // FPL full-time flags gate the living layer; exact whistle timing stays a
+  // lock-path concern, so no SPORTMONKS token is required here.
+  if (!games.length || !games.every((g) => g.finished)) return null
+  if (await readLock(week)) return null
+  const round = (await storedRound(week)) ?? { week, finishes: {} }
+  const db = await storage()
+  const tables = await db.$queryRaw<
+    { name: string }[]
+  >`SELECT name FROM sqlite_master WHERE type='table' AND name='PlayerBallot'`
+  const votes = tables.length
+    ? await db.playerBallot.findMany({
+        where: { season: ballotSeason, week, fixture: { in: games.map((g) => g.id) } },
+        select: { player: true, name: true, club: true, mood: true },
+      })
+    : []
+  return provisionalBoards(edition, round, votes, Date.now())
+}
+export async function buildProvisional(week: number) {
+  if (!Number.isSafeInteger(week) || week < 1 || week > 38) return null
+  const hit = provisionalMemo.get(week)
+  if (hit && hit.until > Date.now()) return hit.value
+  const value = await computeProvisional(week).catch(() => null)
+  provisionalMemo.set(week, { until: Date.now() + 60000, value })
+  return value
 }

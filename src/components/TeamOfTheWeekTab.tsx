@@ -25,6 +25,7 @@ export default function TeamOfTheWeekTab() {
   const mw = week ?? data?.matchweek ?? 0
   const crisis = type === 'flops'
   const team = data?.totw
+  const provisional = team?.provisional === true
   const ready = team && team.type === type && team.matchweek === mw && completeFanXI(team.players)
   const samples = ready ? team.players.map(p => p.playerPosts ?? 0) : []
   const returnFocus = () => trigger.current?.focus()
@@ -61,8 +62,17 @@ export default function TeamOfTheWeekTab() {
           <span className={`h-0.5 w-9 ${line}`} />
         </p>
         {ready && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            MW {mw} · Final rating · {Math.min(...samples)}–{Math.max(...samples)} reactions per player
+          <p
+            role="status"
+            className={`mt-2 inline-flex w-fit items-center rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] ${provisional ? 'border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'border-emerald-700/50 bg-emerald-700/10 text-emerald-700 dark:text-emerald-300'}`}
+          >
+            {provisional ? 'Provisional · Live fan feeling · freezes Day+1' : 'Final · Day+1'}
+          </p>
+        )}
+        {ready && (
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            MW {mw} · {provisional ? 'Updates as reactions arrive' : 'Final rating'} ·{' '}
+            {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
       </div>
@@ -79,8 +89,8 @@ export default function TeamOfTheWeekTab() {
         </div>
       ) : ready ? (
         <div
-          aria-label={crisis ? 'Crisis XI pitch' : 'Elite XI pitch'}
-          className={`relative flex w-full max-w-full aspect-[.76] min-h-[418px] flex-col justify-around overflow-hidden rounded-[2rem] border-2 px-2 py-4 shadow-lg ${crisis ? 'border-rose-900/30 bg-rose-200 dark:bg-rose-950' : 'border-emerald-950/15 bg-emerald-900/35 dark:bg-emerald-950'}`}
+          aria-label={(provisional ? 'Provisional ' : '') + (crisis ? 'Crisis XI pitch' : 'Elite XI pitch')}
+          className={`relative flex w-full max-w-full aspect-[.76] min-h-[418px] flex-col justify-around overflow-hidden rounded-[2rem] border-2 px-2 py-4 shadow-lg ${crisis ? 'border-rose-900/30 bg-rose-200 dark:bg-rose-950' : 'border-emerald-950/15 bg-emerald-900/35 dark:bg-emerald-950'}${provisional ? ' saturate-[.85]' : ''}`}
         >
           <FieldLines />
           {[...FORMATION_ROWS].reverse().map((row) => (
@@ -184,6 +194,7 @@ export default function TeamOfTheWeekTab() {
         <TOTWPulseDialog
           player={selected}
           flops={crisis}
+          provisional={provisional}
           onClose={() => setSelected(null)}
           onReturnFocus={returnFocus}
         />

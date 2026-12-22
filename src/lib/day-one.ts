@@ -47,7 +47,7 @@ export function calculate(P: number, N: number, U: number, official?: number | n
   return { P, N, U, T, net, raw, smoothed, epl, final }
 }
 
-type Vote = { name: string; club: string; mood: string; player: number }
+export type Vote = { name: string; club: string; mood: string; player: number }
 const positive = new Set(['Outstanding', 'Excellent', 'Box Office', 'Good', 'Thrilled', 'Pleased'])
 const negative = new Set([
   'Below average',
@@ -59,9 +59,13 @@ const negative = new Set([
   'Frustrated',
 ])
 const key = (club: string, name: string) => club + '|' + name.trim().toLowerCase().replace(/\s+/g, ' ')
-export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: number, now: number) {
-  if (!Number.isFinite(due) || now < due || edition.matchweek !== round.week) return null
-  const pool = edition.players.flatMap((p) => {
+
+// Shared read-time computation for a reviewed edition: dedupe posts, join
+// unambiguous ballots, smooth reactions and evidence-gate every candidate.
+// The Day+1 freeze and the provisional living layer both derive from this one
+// pool — a single implementation, never forked.
+export function buildPool(edition: FanEdition, round: Round, votes: Vote[]) {
+  return edition.players.flatMap((p) => {
     const name = key(p.clubCode, p.name)
     if (
       !p.playerId.trim() ||
@@ -122,6 +126,13 @@ export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: 
       },
     ]
   })
+}
+
+export type PoolRow = ReturnType<typeof buildPool>[number]
+
+// Elite XI takes first priority in a shallow pool; Crisis XI is built only from
+// the players it leaves behind, so the two boards never share a player.
+export function pickBoards(pool: readonly PoolRow[]) {
   const used = new Set<string>()
   function pick(direction: number) {
     const sorted = [...pool].sort(
@@ -130,7 +141,7 @@ export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: 
         b.stats.T - a.stats.T ||
         (a.playerId < b.playerId ? -1 : 1),
     )
-    const rows: ((typeof pool)[number] & { order: number })[] = []
+    const rows: (PoolRow & { order: number })[] = []
     for (const position of 'GK DF DF DF DF MF MF MF FW FW FW'.split(' ')) {
       const next = sorted.find((p) => p.position === position && !used.has(p.playerId))
       if (!next) return []
@@ -141,5 +152,25 @@ export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: 
   }
   const totw = pick(1)
   const flops = pick(-1)
-  return { matchweek: round.week, due, lockedAt: new Date(now).toISOString(), pool, totw, flops }
+  return { totw, flops }
+}
+
+export function snapshot(edition: FanEdition, round: Round, votes: Vote[], due: number, now: number) {
+  if (!Number.isFinite(due) || now < due || edition.matchweek !== round.week) return null
+  const pool = buildPool(edition, round, votes)
+  return { matchweek: round.week, due, lockedAt: new Date(now).toISOString(), pool, ...pickBoards(pool) }
+}
+
+// Living layer: identical pool and selection before the Day+1 freeze. No due
+// gate and no lock stamp — callers label it provisional and never persist it.
+export function provisionalBoards(edition: FanEdition, round: Round, votes: Vote[], now: number) {
+  if (edition.matchweek !== round.week) return null
+  const pool = buildPool(edition, round, votes)
+  return {
+    matchweek: round.week,
+    provisional: true as const,
+    computedAt: new Date(now).toISOString(),
+    pool,
+    ...pickBoards(pool),
+  }
 }

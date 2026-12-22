@@ -20,12 +20,14 @@ export interface TOTWData {
   type: 'totw' | 'flops'
   players: TOTWPlayerData[]
   publishedAt: string | null
+  provisional?: boolean
 }
 export interface TOTWResponse {
   totw: TOTWData | null
   matchweek: number
   latestFanWeek?: number
   hasMatchData: boolean
+  provisional?: boolean
   discussions?: NonNullable<TOTWPlayerData['discussions']>
   error?: string
 }
@@ -57,7 +59,6 @@ export function completeLineup(players: readonly TOTWPlayerData[]) {
     )
   )
 }
-
 export function completeFanXI(players: readonly TOTWPlayerData[]) {
   return completeLineup(players) && players.every(weeklyMood)
 }
