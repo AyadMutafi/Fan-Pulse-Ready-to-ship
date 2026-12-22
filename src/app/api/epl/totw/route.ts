@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
               matchweek,
               type,
               formation: '4-3-3',
-              publishedAt: live.computedAt,
+              publishedAt: live?.computedAt ?? null,
               provisional: true,
             }
           : null
