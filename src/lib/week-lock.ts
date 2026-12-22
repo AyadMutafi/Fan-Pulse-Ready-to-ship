@@ -1,3 +1,4 @@
+import { socialWeek, xLimit, redditEnabled } from './social-week.ts'
 import { deadline, snapshot, type Round } from './day-one.ts'
 import { ballotSeason } from './player-ballot.ts'
 import { publishedFanWeeks } from './published-fan-weeks.ts'
@@ -68,6 +69,17 @@ async function discover(fixtures: NonNullable<Awaited<ReturnType<typeof fetchFix
   }
   return inputs
 }
+// Atomically reserve ten possible returned posts per X search, even after errors.
+export async function reserveReads(limit: number) {
+  if (!Number.isSafeInteger(limit) || limit < 10) return false
+  const db = voteDb()
+  await db.$executeRaw`CREATE TABLE IF NOT EXISTS WeeklyXBudget(month TEXT PRIMARY KEY, reserved INTEGER NOT NULL)`
+  const month = new Date().toISOString().slice(0, 7)
+  const changed = await db.$executeRaw`INSERT INTO WeeklyXBudget(month,reserved) VALUES(${month},10)
+ ON CONFLICT(month) DO UPDATE SET reserved=reserved+10 WHERE reserved+10<=${limit}`
+  return changed === 1
+}
+const socialRetry = new Map<number, number>()
 export async function runLocks() {
   const inputs = rounds()
   const token = process.env.SPORTMONKS_API_TOKEN?.trim()
@@ -79,16 +91,47 @@ export async function runLocks() {
   for (const round of inputs) {
     const due = deadline(round, fixtures)
     if (!due || Date.now() < due || (await readLock(round.week))) continue
-    const edition = publishedFanWeeks.find((w) => w.matchweek === round.week)
-    if (!edition) continue
-    if (token) {
+    const automated =
+      !!(process.env.REDDIT_APPROVED === '1' || process.env.FANPULSE_X_MONTHLY_POSTS) &&
+      (redditEnabled(process.env) || xLimit(process.env) > 0)
+    let edition = publishedFanWeeks.find((w) => w.matchweek === round.week)
+    if (!edition && !automated) continue
+    if (token || automated) {
+      if (
+        automated &&
+        (Date.now() < due + 30000 ||
+          Date.now() > due + 86400000 ||
+          (socialRetry.get(round.week) ?? 0) > Date.now())
+      )
+        continue
       const roster = await fetchBootstrap()
       if (!roster) continue
       const games = fixtures.filter((g) => g.event === round.week)
       const rows = await live(round.week)
+      if (automated) {
+        socialRetry.set(round.week, Date.now() + 3600000)
+        const collected = await socialWeek(
+          round.week,
+          games,
+          roster.teams,
+          roster.elements,
+          resolveTeamCodes(roster.teams),
+          rows,
+          due,
+          process.env,
+          () => reserveReads(xLimit(process.env)),
+        )
+        if (!collected) {
+          console.warn('[weekly] No verified player reactions', round.week)
+          continue
+        }
+        edition = collected
+      }
+      if (!edition) continue
       const ratings = performance(edition, games, roster.elements, resolveTeamCodes(roster.teams), rows)
       round.ratings = { ...ratings, ...round.ratings }
     }
+    if (!edition) continue
     const db = await storage()
     const tables = await db.$queryRaw<
       { name: string }[]

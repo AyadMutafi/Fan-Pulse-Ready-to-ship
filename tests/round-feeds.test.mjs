@@ -105,4 +105,8 @@ test('automated feed to Prisma lock survives worker restart and retry without we
   await worker().runLocks()
   assert.deepEqual(await worker().readLock(16), lock)
   assert.equal(calls, 2)
+  assert.equal(await worker().reserveReads(0), false)
+  const reservations = await Promise.all([worker().reserveReads(10), worker().reserveReads(10)])
+  assert.equal(reservations.filter(Boolean).length, 1)
+  assert.equal(await worker().reserveReads(10), false)
 })
