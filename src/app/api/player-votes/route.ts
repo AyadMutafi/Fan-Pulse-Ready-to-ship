@@ -1,9 +1,11 @@
+import { deadline } from '@/lib/day-one'
+import { readLock, rounds } from '@/lib/week-lock'
 import { voteDb } from '@/lib/vote-store'
 import { createHash, randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { fetchBootstrap, fetchFixtures, resolveTeamCodes } from '@/lib/fpl-api'
-import { appearanceMinutes, ballotSeason as season, isChoice, windowMs } from '@/lib/player-ballot'
+import { appearanceMinutes, ballotSeason as season, isChoice } from '@/lib/player-ballot'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
 import { fixtureResult } from '@/lib/fixture-result'
 
@@ -68,8 +70,12 @@ async function handle(req: NextRequest, write: boolean) {
         !result || !(kickoff >= Date.UTC(2026,6,1) && kickoff < Date.UTC(2027,6,1) && kickoff <= Date.now()))
       return problem('A 2026/27 full-time result is required', 409)
     const week = match.event
-    const closesAt = new Date(kickoff + windowMs)
-    if (write && Date.now() >= closesAt.getTime()) return problem('Ballot closed', 410)
+    const round = rounds().find(r => r.week === week)
+    const locked = await readLock(week)
+    const cutoff = locked?.due ?? (round && deadline(round, matches))
+    const closesAt = cutoff ? new Date(cutoff) : null
+    const open = !locked && (!cutoff || Date.now() < cutoff)
+    if (write && !open) return problem('Ballot closed', 410)
     const teams = resolveTeamCodes(roster.teams)
     const minutes = appearanceMinutes(await appearances(week), fixture)
     const sides = [match.team_h,match.team_a]
@@ -82,7 +88,7 @@ async function handle(req: NextRequest, write: boolean) {
     if (new Set(players.map(p => p.club)).size !== 2) return problem('Lineups unavailable', 503)
     const ballots = voteDb()
     if (ballots === db) await storage()
-    const meta = { season, fixture, week, provisional: result.provisional, kickoff: new Date(kickoff), closesAt, open: Date.now() < closesAt.getTime() }
+    const meta = { season, fixture, week, provisional: !locked, kickoff: new Date(kickoff), closesAt, open }
     if (summary) {
       const grouped = await ballots.playerBallot.groupBy({
         where: { season, fixture }, by: ['player','mood'], _count: { _all: true },
@@ -100,7 +106,7 @@ async function handle(req: NextRequest, write: boolean) {
     const id = valid ? session : randomUUID()
     const voter = createHash('sha256').update([season,fixture,id].join(':')).digest('hex')
     if (write) {
-      if (!meta.open) return problem('Ballot closed', 410)
+      if (!meta.open || (cutoff && Date.now() >= cutoff)) return problem('Ballot closed', 410)
       const selected = players.find(p => p.id === body.player)
       if (!selected) return problem('No confirmed appearance', 422)
       const key = { season, fixture, player: selected.id, voter }

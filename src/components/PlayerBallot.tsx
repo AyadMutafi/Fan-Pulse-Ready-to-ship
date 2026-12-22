@@ -143,7 +143,7 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
               ))}
             </fieldset>
             <p role="status" className="min-h-5 text-sm">{pending ? 'Saving…' : message ||
-              (mine ? 'Your vote · ' + mine : 'Voting closes ' + new Date(ballot.closesAt).toLocaleString())}</p>
+              (mine ? 'Your vote · ' + mine : ballot.closesAt ? 'Voting closes ' + new Date(ballot.closesAt).toLocaleString() : 'Provisional · Voting open')}</p>
             <p className="text-xs text-muted-foreground">FanPulse community ballot · We count votes separately from social posts. Individual votes stay private.</p>
           </>
         )}
