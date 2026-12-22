@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { fetchBootstrap, fetchFixtures, resolveTeamCodes } from '@/lib/fpl-api'
-import { appearanceMinutes, ballotSeason as season, isChoice } from '@/lib/player-ballot'
+import { appearanceMinutes, fixtureSquad, ballotSeason as season, isChoice } from '@/lib/player-ballot'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
 import { fixtureResult } from '@/lib/fixture-result'
 
@@ -78,14 +78,15 @@ async function handle(req: NextRequest, write: boolean) {
     if (write && !open) return problem('Ballot closed', 410)
     const teams = resolveTeamCodes(roster.teams)
     const minutes = appearanceMinutes(await appearances(week), fixture)
-    const sides = [match.team_h,match.team_a]
-    const players = roster.elements.flatMap(p => {
-      const club = teams.get(p.team)?.code
-      const played = minutes.get(p.id)
-      const name = [p.first_name,p.second_name].join(' ').trim() || p.web_name
-      return club && name && played && sides.includes(p.team) ? [{id:p.id,name,club,minutes:played}] : []
-    })
-    if (new Set(players.map(p => p.club)).size !== 2) return problem('Lineups unavailable', 503)
+    const sides = [match.team_h, match.team_a]
+    // One tested predicate owns the whole roster: fixture-scoped minutes and
+    // two-side membership only (see fixtureSquad in player-ballot.ts).
+    const players = fixtureSquad(roster.elements, teams, minutes, match.team_h, match.team_a)
+    // The 503 guard stays genuinely reachable: club-code collisions (two FPL
+    // ids resolving to one code) or a side missing from the live feed both
+    // reject the panel instead of serving a half roster.
+    if (new Set(players.map(p => p.club)).size !== 2 || !sides.every(id => players.some(p => p.team === id)))
+      return problem('Lineups unavailable', 503)
     const ballots = voteDb()
     if (ballots === db) await storage()
     const meta = { season, fixture, week, provisional: !locked, kickoff: new Date(kickoff), closesAt, open }

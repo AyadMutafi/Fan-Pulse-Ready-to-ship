@@ -26,3 +26,35 @@ export function appearanceMinutes(data: unknown, fixture: number) {
   }
   return minutes
 }
+
+export type SquadRow = { id: number; name: string; club: string; minutes: number; team: number }
+
+// Single implementation of the ballot roster predicate: a player is rateable
+// only when the authoritative feed gives them minutes in THIS fixture and
+// their club is one of the two sides of THIS fixture. Cross-fixture explain
+// rows, foreign clubs and unresolved team codes can never leak in.
+export function fixtureSquad(
+  elements: unknown,
+  teams: Map<number, { code: string }>,
+  minutes: Map<number, number>,
+  homeId: number,
+  awayId: number,
+): SquadRow[] {
+  if (!Array.isArray(elements) || !Number.isInteger(homeId) || !Number.isInteger(awayId) || homeId === awayId)
+    return []
+  const sides = [homeId, awayId]
+  const squad: SquadRow[] = []
+  for (const element of elements) {
+    const p = element as { id?: number; team?: number; first_name?: string; second_name?: string; web_name?: string }
+    if (!Number.isSafeInteger(p?.id) || !Number.isSafeInteger(p?.team) || !sides.includes(p.team as number)) continue
+    const played = minutes.get(p.id as number)
+    const club = teams.get(p.team as number)?.code
+    const name = [p.first_name, p.second_name]
+      .map(part => (typeof part === 'string' ? part : ''))
+      .join(' ')
+      .trim() || (typeof p.web_name === 'string' ? p.web_name.trim() : '')
+    if (!played || !club || !name) continue
+    squad.push({ id: p.id as number, name, club, minutes: played, team: p.team as number })
+  }
+  return squad
+}
