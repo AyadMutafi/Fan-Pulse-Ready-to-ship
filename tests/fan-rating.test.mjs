@@ -43,10 +43,11 @@ test('both evidence and a real score are required, including for zero', () => {
 })
 
 test('ARS v MUN roster keeps to the two fixture sides across the gameweek', () => {
-  // 2026/27 authoritative FPL bindings: Konsa (#31), Guimarães (#452) and
-  // Tzolis (#557) play for ARS; Tielemans (#43) plays for MUN. The reported
-  // "contaminated" panel was therefore correct data — this test locks in the
-  // real invariant: rateable players only ever come from the two fixture sides.
+  // 2026/27 authoritative FPL bindings (bootstrap-static, verified 2026-12-22):
+  // Konsa (#31), Guimarães (#452) and Tzolis (#557) play for ARS; Tielemans
+  // (#43) came on for MUN in fixture 151. The reported "contaminated" panel
+  // was therefore correct data — this test locks in the real invariant:
+  // rateable players only ever come from the two fixture sides.
   const teams = new Map([[1, { code: 'ARS' }], [2, { code: 'AVL' }], [16, { code: 'MUN' }], [17, { code: 'NEW' }]])
   const elements = [
     { id: 1, team: 1, first_name: 'David', second_name: 'Raya', web_name: 'Raya' },
@@ -54,7 +55,7 @@ test('ARS v MUN roster keeps to the two fixture sides across the gameweek', () =
     { id: 452, team: 1, first_name: 'Bruno', second_name: 'Guimarães Rodriguez Moura', web_name: 'Bruno G.' },
     { id: 557, team: 1, first_name: 'Christos', second_name: 'Tzolis', web_name: 'Tzolis' },
     { id: 43, team: 16, first_name: 'Youri', second_name: 'Tielemans', web_name: 'Tielemans' },
-    { id: 12, team: 16, first_name: 'Altay', second_name: 'Bayındır', web_name: 'Bayındır' },
+    { id: 413, team: 16, first_name: 'Altay', second_name: 'Bayındır', web_name: 'Bayındır' },
     { id: 800, team: 17, first_name: 'Alexander', second_name: 'Isak', web_name: 'Isak' },
     { id: 801, team: 2, first_name: 'Ollie', second_name: 'Watkins', web_name: 'Watkins' },
   ]
@@ -63,15 +64,15 @@ test('ARS v MUN roster keeps to the two fixture sides across the gameweek', () =
     { id: 31, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 90 }] }] },
     { id: 452, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 82 }] }] },
     { id: 557, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 90 }] }] },
-    { id: 43, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 90 }] }] },
-    { id: 12, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 90 }] }] },
+    { id: 43, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 24 }] }] },
+    { id: 413, explain: [{ fixture: 151, stats: [{ identifier: 'minutes', value: 90 }] }] },
     { id: 800, explain: [{ fixture: 152, stats: [{ identifier: 'minutes', value: 90 }] }] },
     { id: 801, explain: [{ fixture: 150, stats: [{ identifier: 'minutes', value: 64 }] }] },
   ]
   const minutes = ballot.appearanceMinutes(rows, 151)
   const squad = ballot.fixtureSquad(elements, teams, minutes, 1, 16)
   assert.deepEqual(new Set(squad.map(p => p.club)), new Set(['ARS', 'MUN']))
-  assert.deepEqual(squad.map(p => p.id).sort((a, b) => a - b), [1, 12, 31, 43, 452, 557])
+  assert.deepEqual(squad.map(p => p.id).sort((a, b) => a - b), [1, 31, 43, 413, 452, 557])
   assert.equal(squad.some(p => p.club === 'NEW' || p.club === 'AVL'), false)
   assert.equal([1, 16].every(id => squad.some(p => p.team === id)), true)
 })
