@@ -10,10 +10,6 @@
  * the known FPL IDs to our codes. If FPL reuses an ID for a different club
  * (promotion/relegation), the sync endpoint resolves the discrepancy by
  * checking the team `name` from bootstrap-static first.
- *
- * The 2026-27 season sees promoted clubs: Leeds United, Sunderland, and
- * Coventry City ( Championship play-off winner). Their FPL IDs are assigned
- * by FPL at season start and resolved dynamically from bootstrap-static.
  */
 
 export interface EPLTeamInfo {
@@ -26,12 +22,8 @@ export interface EPLTeamInfo {
 }
 
 /**
- * The 20 EPL clubs for 2026-27. FPL IDs 1-19 are stable for the long-standing
- * Premier League clubs; IDs 11, 16, 20 are assigned to promoted clubs each
- * season and resolved dynamically from bootstrap-static.
- *
- * The codes here match the FPL_ID_TO_CODE map in epl-fixtures.ts and the
- * club dictionary in epl-clubs.ts.
+ * The 20 EPL clubs for 2026-27 with their verified FPL team IDs
+ * (checked against bootstrap-static on 2026-12-22, GW16 current).
  */
 export const EPL_TEAMS: EPLTeamInfo[] = [
   { fplId: 1,  code: 'ARS', name: 'Arsenal',              shortName: 'ARS', badge: '🔴' },
@@ -40,27 +32,23 @@ export const EPL_TEAMS: EPLTeamInfo[] = [
   { fplId: 4,  code: 'BRE', name: 'Brentford',            shortName: 'BRE', badge: '🔴' },
   { fplId: 5,  code: 'BHA', name: 'Brighton',             shortName: 'BHA', badge: '🔵' },
   { fplId: 6,  code: 'CHE', name: 'Chelsea',              shortName: 'CHE', badge: '🔵' },
-  { fplId: 7,  code: 'CRY', name: 'Crystal Palace',       shortName: 'CRY', badge: '🔵' },
-  { fplId: 8,  code: 'EVE', name: 'Everton',              shortName: 'EVE', badge: '🔵' },
-  { fplId: 9,  code: 'FUL', name: 'Fulham',               shortName: 'FUL', badge: '⚪' },
-  { fplId: 10, code: 'LIV', name: 'Liverpool',            shortName: 'LIV', badge: '🔴' },
-  // FPL ID 11 = promoted club (Leeds / Sunderland / Coventry) — resolved dynamically
-  { fplId: 12, code: 'MCI', name: 'Manchester City',      shortName: 'MCI', badge: '🔵' },
-  { fplId: 13, code: 'MUN', name: 'Manchester United',    shortName: 'MUN', badge: '🔴' },
-  { fplId: 14, code: 'NEW', name: 'Newcastle United',     shortName: 'NEW', badge: '⚫' },
-  { fplId: 15, code: 'NFO', name: 'Nottingham Forest',    shortName: 'NFO', badge: '🔴' },
-  // FPL ID 16 = promoted club — resolved dynamically
-  { fplId: 17, code: 'TOT', name: 'Tottenham Hotspur',    shortName: 'TOT', badge: '⚪' },
-  { fplId: 18, code: 'WHU', name: 'West Ham United',      shortName: 'WHU', badge: '🟤' },
-  { fplId: 19, code: 'WOL', name: 'Wolverhampton Wanderers', shortName: 'WOL', badge: '🟠' },
-  // FPL ID 20 = promoted club — resolved dynamically
+  { fplId: 7,  code: 'COV', name: 'Coventry City',        shortName: 'COV', badge: '🩵' },
+  { fplId: 8,  code: 'CRY', name: 'Crystal Palace',       shortName: 'CRY', badge: '🔵' },
+  { fplId: 9,  code: 'EVE', name: 'Everton',              shortName: 'EVE', badge: '🔵' },
+  { fplId: 10, code: 'FUL', name: 'Fulham',               shortName: 'FUL', badge: '⚪' },
+  { fplId: 11, code: 'HUL', name: 'Hull City',            shortName: 'HUL', badge: '🐯' },
+  { fplId: 12, code: 'IPS', name: 'Ipswich Town',         shortName: 'IPS', badge: '🔵' },
+  { fplId: 13, code: 'LEE', name: 'Leeds',                shortName: 'LEE', badge: '⚪' },
+  { fplId: 14, code: 'LIV', name: 'Liverpool',            shortName: 'LIV', badge: '🔴' },
+  { fplId: 15, code: 'MCI', name: 'Man City',             shortName: 'MCI', badge: '🔵' },
+  { fplId: 16, code: 'MUN', name: 'Man Utd',              shortName: 'MUN', badge: '🔴' },
+  { fplId: 17, code: 'NEW', name: 'Newcastle',            shortName: 'NEW', badge: '⚫' },
+  { fplId: 18, code: 'NFO', name: "Nott'm Forest",        shortName: 'NFO', badge: '🔴' },
+  { fplId: 19, code: 'TOT', name: 'Spurs',                shortName: 'TOT', badge: '⚪' },
+  { fplId: 20, code: 'SUN', name: 'Sunderland',           shortName: 'SUN', badge: '🔴' },
 ]
 
-/**
- * Map FPL team ID → 3-letter club code.
- * For IDs not in the static map (11, 16, 20 — promoted clubs), the caller
- * must resolve from bootstrap-static `teams[].name` using `nameToCode()`.
- */
+/** Map FPL team ID → 3-letter club code. */
 export function fplIdToCode(fplId: number): string | null {
   const team = EPL_TEAMS.find((t) => t.fplId === fplId)
   return team?.code ?? null
