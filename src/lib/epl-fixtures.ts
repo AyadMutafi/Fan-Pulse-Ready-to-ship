@@ -61,13 +61,15 @@ interface CacheEntry {
 let fixturesCache: CacheEntry | null = null
 
 /**
- * FPL team ID → 3-letter club code mapping for the well-known Premier League
- * clubs. Used as a fallback when the bootstrap-static team `short_name` isn't
- * a recognizable 3-letter code (FPL sometimes uses 3-letter codes that differ
- * from our internal convention, e.g. "BUR" vs "BURN").
+ * FPL team ID → 3-letter club code mapping. Used as a fallback when the
+ * bootstrap-static team `short_name` isn't a recognizable 3-letter code.
  *
  * The bootstrap endpoint is the source of truth for the CURRENT season's team
  * list — this map is a normalization layer, not the primary lookup.
+ *
+ * Bindings verified against bootstrap-static on 2026-12-22 (GW16 current).
+ * The 2026 promotion/relegation flip moved Man Utd to 16, Newcastle to 17
+ * and assigned Coventry 7, Hull 11, Ipswich 12, Leeds 13 and Sunderland 20.
  */
 const FPL_ID_TO_CODE: Record<number, string> = {
   1: 'ARS',  // Arsenal
@@ -76,19 +78,20 @@ const FPL_ID_TO_CODE: Record<number, string> = {
   4: 'BRE',  // Brentford
   5: 'BHA',  // Brighton
   6: 'CHE',  // Chelsea
-  7: 'CRY',  // Crystal Palace
-  8: 'EVE',  // Everton
-  9: 'FUL',  // Fulham
-  10: 'LIV', // Liverpool
-  12: 'MCI', // Manchester City
-  13: 'MUN', // Manchester United
-  14: 'NEW', // Newcastle United
-  15: 'NFO', // Nottingham Forest
-  17: 'TOT', // Tottenham Hotspur
-  18: 'WHU', // West Ham United
-  19: 'WOL', // Wolverhampton Wanderers
-  // IDs 11, 16, 20 and 21+ rotate among promoted/relegated clubs season to
-  // season — they're resolved from bootstrap-static at runtime.
+  7: 'COV',  // Coventry City — promoted 2026
+  8: 'CRY',  // Crystal Palace
+  9: 'EVE',  // Everton
+  10: 'FUL', // Fulham
+  11: 'HUL', // Hull City — promoted 2026
+  12: 'IPS', // Ipswich Town — promoted 2026
+  13: 'LEE', // Leeds — promoted 2026
+  14: 'LIV', // Liverpool
+  15: 'MCI', // Manchester City
+  16: 'MUN', // Manchester United
+  17: 'NEW', // Newcastle United
+  18: 'NFO', // Nottingham Forest
+  19: 'TOT', // Tottenham Hotspur
+  20: 'SUN', // Sunderland — promoted 2026
 }
 
 /** Map a club name to a 3-letter code via fuzzy match against common aliases. */
@@ -135,12 +138,15 @@ function nameToCode(name: string): string | null {
     'luton town': 'LUT',
     sheffield: 'SHU',
     'sheffield united': 'SHU',
-    'norwich': 'NOR',
+    norwich: 'NOR',
     'norwich city': 'NOR',
     'west brom': 'WBA',
     'west bromwich albion': 'WBA',
-    Sunderland: 'SUN',
-    'sunderland': 'SUN',
+    sunderland: 'SUN',
+    coventry: 'COV',
+    'coventry city': 'COV',
+    hull: 'HUL',
+    'hull city': 'HUL',
   }
   return ALIASES[lower] ?? null
 }
