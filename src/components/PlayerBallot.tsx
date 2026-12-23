@@ -10,6 +10,21 @@ import type { Ballot, Choice } from '@/lib/player-ballot'
 
 type Props = { fixture: number; home: string; away: string }
 
+type SummaryPlayer = {
+  id: number
+  ballots: number
+  distribution: Record<string, number> | null
+}
+
+type BallotSummary = {
+  fixture: number
+  provisional?: boolean
+  open: boolean
+  players: SummaryPlayer[]
+}
+
+const MIN_DISTRIBUTION_VOTES = 20
+
 export function PlayerBallot({ fixture, home, away }: Props) {
   const [open, setOpen] = useState(false)
   return (
@@ -66,6 +81,81 @@ export function WeeklyBallot(target: WeeklyTarget) {
   )
 }
 
+function BallotResults({
+  summary,
+  playerName,
+  mine,
+}: {
+  summary: SummaryPlayer
+  playerName: string
+  mine?: Choice | null
+}) {
+  const total = summary.ballots
+  const dist = summary.distribution
+  const ranked = dist
+    ? Object.entries(dist)
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+    : []
+
+  return (
+    <section aria-label={`Community results for ${playerName}`} className="rounded-xl border bg-muted/40 p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-bold uppercase tracking-wide text-muted-foreground">Community pulse</span>
+        <span className="tabular-nums font-semibold">
+          {total} {total === 1 ? 'vote' : 'votes'}
+        </span>
+      </div>
+      {dist && ranked.length > 0 ? (
+        <ul className="space-y-1.5">
+          {ranked.map(([label, count]) => {
+            const pct = Math.round((count / total) * 100)
+            const emoji = playerMoods.find((m) => m.label === label)?.emoji ?? '•'
+            const isMine = mine === label
+            return (
+              <li key={label} className="space-y-0.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-medium truncate">
+                    <span aria-hidden="true">{emoji}</span>
+                    <span>{label}</span>
+                    {isMine && (
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                        You
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular-nums font-semibold shrink-0">{pct}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
+                  <div
+                    className={isMine ? 'h-full rounded-full bg-emerald-600' : 'h-full rounded-full bg-muted-foreground/45'}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div className="space-y-1.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-background" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-all"
+              style={{ width: `${Math.min(100, Math.round((total / MIN_DISTRIBUTION_VOTES) * 100))}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {total === 0
+              ? 'Be the first to rate this player. Community breakdown unlocks at 20 votes.'
+              : `${total} of ${MIN_DISTRIBUTION_VOTES} votes needed to reveal the community split.`}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTarget }) {
   const [choice, select] = useState(0)
   const [pending, setPending] = useState<Choice | null>(null)
@@ -84,10 +174,26 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
       return data
     },
   })
+  const summaryQuery = useQuery<BallotSummary>({
+    queryKey: ['player-ballot-summary', fixture],
+    enabled: !!query.data,
+    staleTime: 15_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/player-votes?fixture=${fixture}&summary=1`, {
+        cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      })
+      if (!response.ok) throw Error('Summary unavailable')
+      const data = await response.json()
+      if (data.fixture !== fixture || !Array.isArray(data.players)) throw Error('Summary mismatch')
+      return data
+    },
+  })
   const ballot = query.data
   const selected = target && ballot ? weeklyPlayer(ballot, target) : ballot?.players.find(p => p.id === choice)
   const player = selected?.id ?? 0
   const mine = selected?.mine
+  const playerSummary = summaryQuery.data?.players.find(p => p.id === player)
   async function vote(mood: Choice) {
     if (!selected || pending || !ballot?.open || (target && ballot.week !== target.week)) return
     setPending(mood)
@@ -106,6 +212,7 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
         ...current, players: current.players.map(p => p.id === player ? {...p, mine: mood} : p),
       }))
       report('Saved · ' + selected.name + ' · ' + mood)
+      await summaryQuery.refetch()
     } catch {
       report('Couldn’t confirm your vote. Check that cookies are enabled and try again.')
     } finally {
@@ -114,11 +221,22 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
   }
   return (
     <>
-      {ballot?.provisional && <p className="text-sm">Provisional result</p>}
+      {ballot?.provisional && (
+        <p className="inline-flex w-fit items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300">
+          {ballot.open ? 'Provisional · Voting open' : 'Provisional result'}
+        </p>
+      )}
         {query.isError ? <button className="min-h-11 text-sm underline" onClick={() => query.refetch()}>Lineups unavailable · Retry</button>
           : !ballot ? <p role="status">Checking who played…</p>
           : target && !selected ? <p>Player appearance could not be confirmed.</p>
-          : !ballot.open ? <p>Voting has closed for this match.</p> : (
+          : !ballot.open ? (
+            <>
+              <p>Voting has closed for this match.</p>
+              {selected && playerSummary && (
+                <BallotResults summary={playerSummary} playerName={selected.name} mine={mine} />
+              )}
+            </>
+          ) : (
           <>
             {!target && <label className="grid min-w-0 gap-2 text-sm font-semibold">
               Choose a player
@@ -144,6 +262,9 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
             </fieldset>
             <p role="status" className="min-h-5 text-sm">{pending ? 'Saving…' : message ||
               (mine ? 'Your vote · ' + mine : ballot.closesAt ? 'Voting closes ' + new Date(ballot.closesAt).toLocaleString() : 'Provisional · Voting open')}</p>
+            {selected && playerSummary && (
+              <BallotResults summary={playerSummary} playerName={selected.name} mine={mine} />
+            )}
             <p className="text-xs text-muted-foreground">FanPulse community ballot · We count votes separately from social posts. Individual votes stay private.</p>
           </>
         )}

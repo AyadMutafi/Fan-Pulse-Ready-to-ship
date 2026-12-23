@@ -2,8 +2,14 @@ import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { NextResponse } from 'next/server'
 import { voteDb } from '@/lib/vote-store'
 import { db } from '@/lib/db'
+import pkg from '../../../../package.json'
 
 export const dynamic = 'force-dynamic'
+
+const appCommit =
+  process.env.RENDER_GIT_COMMIT?.slice(0, 7) ||
+  process.env.NEXT_PUBLIC_APP_COMMIT?.slice(0, 7) ||
+  null
 
 /**
  * GET /api/health
@@ -33,6 +39,8 @@ export async function GET(request: Request) {
     return NextResponse.json({
       voteStorage: votes === db ? 'local' : 'turso',
       status: 'ok',
+      version: pkg.version,
+      ...(appCommit ? { commit: appCommit } : {}),
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
       dbLatencyMs: Date.now() - started,
@@ -42,6 +50,8 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         status: 'degraded',
+        version: pkg.version,
+        ...(appCommit ? { commit: appCommit } : {}),
         error: 'Database unreachable',
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
