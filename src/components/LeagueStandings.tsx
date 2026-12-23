@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import ClubLogo from '@/components/common/ClubLogo'
 import { fanMood } from '@/lib/fan-mood'
 import { clubVote, type Votes } from '@/lib/matchday'
 import type { LeagueTable } from '@/lib/epl-table'
+import { useState } from 'react'
 
 const formColors = {
   W: 'bg-emerald-700',
@@ -16,6 +16,10 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
   const [expanded, setExpanded] = useState(false)
   if (!table) return <p className="text-sm text-muted-foreground">Premier League standings temporarily unavailable.</p>
   const rows = expanded ? table.rows : table.rows.slice(0, 5)
+  const visibleCodes = new Set(rows.map(row => row.code))
+  const hiddenMyVotes = !expanded
+    ? (votes?.myVotes ?? []).filter(v => !visibleCodes.has(v.teamCode) && table.rows.some(r => r.code === v.teamCode))
+    : []
   return (
     <section aria-labelledby="league-heading">
       <h2 id="league-heading" className="text-xl font-bold tracking-tight">Premier League standings</h2>
@@ -34,6 +38,7 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
           <tbody>{rows.map(row => {
             const vote = clubVote(votes, row.code)
             const mood = vote && fanMood(vote.score)
+            const myVote = votes?.myVotes.find(v => v.teamCode === row.code)
             return (
               <tr key={row.code} className="border-t">
                 <td>{row.rank}</td>
@@ -53,12 +58,24 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
                   ))}</div>
                 </td>
                 <td>{mood && vote ? (
-                  <span role="img" className="text-xl" aria-label={`${mood.label}, ${vote.count} votes`} title={mood.label}>{mood.emoji}</span>
+                  <span
+                    role="img"
+                    className={`inline-grid place-items-center size-8 rounded-full text-xl ${myVote ? 'ring-2 ring-emerald-500/60 bg-emerald-500/10' : ''}`}
+                    aria-label={`${mood.label}, ${vote.count} ${vote.count === 1 ? 'vote' : 'votes'}${myVote ? ', includes your vote' : ''}`}
+                    title={`${mood.label} · ${vote.count} ${vote.count === 1 ? 'vote' : 'votes'}${myVote ? ' (you voted)' : ''}`}
+                  >
+                    {mood.emoji}
+                  </span>
                 ) : <span title="Awaiting club votes" aria-label="Awaiting club votes">—</span>}</td>
               </tr>
             )
           })}</tbody>
         </table>
+        {hiddenMyVotes.length > 0 && (
+          <p className="border-t py-2 text-center text-xs text-emerald-800 dark:text-emerald-300">
+            Your vote for {hiddenMyVotes.map(v => v.teamCode).join(', ')} is live in the full table.
+          </p>
+        )}
         <button className="w-full border-t py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Show top five' : 'View full table'}
         </button>

@@ -149,8 +149,8 @@ export function FanTalkPanel({ teamCodes, kickoff, matchId }: FanTalkPanelProps)
   }, [expanded, teamCodesParam, tab, matchId, attempt])
 
   const discussion = kickoff && matchDiscussion(kickoff, teamCodes[0], teamCodes[1])
-  const unavailable = failed || (data?.liveFetchError && data.liveFetchError !== 'No posts found')
-  const hasData = data && data.posts.length > 0
+  const unavailable = failed || Boolean(data?.liveFetchError && data.liveFetchError !== 'No posts found')
+  const hasData = Boolean(data && data.posts.length > 0)
   const totalPosts = data?.totalPosts ?? 0
   const split = data?.sentimentSplit
 
@@ -219,6 +219,7 @@ export function FanTalkPanel({ teamCodes, kickoff, matchId }: FanTalkPanelProps)
                 <button
                   onClick={() => refresh(v => v + 1)}
                   disabled={loading}
+                  aria-label="Refresh fan posts"
                   className="text-[#6B7280] dark:text-gray-400 hover:text-[#6C2BD9] dark:hover:text-[#8B5CF6] rounded focus-visible:ring-2 focus-visible:ring-[#6C2BD9] focus-visible:ring-offset-2 transition-colors disabled:opacity-40"
                   title="Refresh"
                 >
@@ -239,20 +240,46 @@ export function FanTalkPanel({ teamCodes, kickoff, matchId }: FanTalkPanelProps)
                 </div>
               )}
 
-              {/* Empty state — honest, NO fabricated content */}
+              {/* Unified empty / error state — honest, NO fabricated content */}
               {!loading && !hasData && discussion && (
-                <p className="text-xs text-muted-foreground">
-                  {unavailable ? 'Live posts temporarily unavailable.' : 'No additional posts yet.'}
+                <p role="status" className="text-xs text-muted-foreground">
+                  {unavailable ? (
+                    <>
+                      Couldn&apos;t load additional posts right now.{' '}
+                      <button
+                        type="button"
+                        onClick={() => refresh(v => v + 1)}
+                        className="font-semibold underline hover:text-foreground"
+                      >
+                        Retry
+                      </button>
+                    </>
+                  ) : (
+                    'No additional linked posts for this match yet.'
+                  )}
                 </p>
               )}
               {!loading && !hasData && !discussion && (
-                <div className="text-center py-6 px-3">
-                  <div className="inline-flex items-center justify-center size-9 rounded-full bg-[#F8F9FA] dark:bg-[#2D2D2D] mb-2">
-                    <Inbox className="size-4 text-[#6B7280] dark:text-gray-400" />
+                <div role="status" className="text-center py-5 px-3 space-y-1.5">
+                  <div className="inline-flex items-center justify-center size-9 rounded-full bg-[#F8F9FA] dark:bg-[#2D2D2D] mb-0.5">
+                    <Inbox className="size-4 text-[#6B7280] dark:text-gray-400" aria-hidden="true" />
                   </div>
-                  <p className="text-[11px] font-semibold text-[#666] dark:text-[#CCCCCC]">
-                    {unavailable ? 'Reactions temporarily unavailable. Try refreshing.' : 'No linked posts for this match yet.'}
+                  <p className="text-xs font-semibold text-[#444] dark:text-[#DDD]">
+                    {unavailable ? 'Couldn\u2019t load linked posts right now.' : 'No linked fan posts for this match yet.'}
                   </p>
+                  {unavailable ? (
+                    <button
+                      type="button"
+                      onClick={() => refresh(v => v + 1)}
+                      className="inline-flex min-h-9 items-center justify-center rounded-lg border px-3 text-xs font-semibold hover:bg-muted"
+                    >
+                      Retry
+                    </button>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      Use Rate the players above to add your match verdict.
+                    </p>
+                  )}
                 </div>
               )}
 

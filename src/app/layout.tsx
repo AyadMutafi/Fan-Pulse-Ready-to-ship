@@ -4,6 +4,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { Analytics } from "@/components/Analytics";
 import { getSiteUrl } from "@/lib/site-url";
+import pkg from "../../package.json";
 import "./globals.css";
 
 // ── SEO + Social sharing metadata ────────────────────────────────────────────
@@ -18,6 +19,11 @@ import "./globals.css";
 // to the real deployment URL.
 const siteUrl = getSiteUrl();
 const description = "Follow Premier League fixtures and results, vote on your club’s mood and compare Fantasy Premier League players.";
+const appCommit =
+  process.env.RENDER_GIT_COMMIT?.slice(0, 7) ||
+  process.env.NEXT_PUBLIC_APP_COMMIT?.slice(0, 7) ||
+  "";
+const appVersion = appCommit ? `${pkg.version}+${appCommit}` : pkg.version;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -26,6 +32,9 @@ export const metadata: Metadata = {
     template: "%s · Fan Pulse",
   },
   description,
+  other: {
+    "app-version": appVersion,
+  },
   keywords: [
     "Fan Pulse",
     "Premier League",
