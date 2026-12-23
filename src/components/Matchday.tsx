@@ -567,6 +567,10 @@ export default function Matchday() {
     .filter(p => Boolean(boardMood(p)))
     .sort((a, b) => (b.pulseScore ?? -1) - (a.pulseScore ?? -1) || a.playerName.localeCompare(b.playerName))
     .slice(0, 5)
+  const pilotWeekNumbers = new Set(weeks.map(w => w.matchweek))
+  const selectedPilotEdition = selectedWeek !== null ? weeks.find(w => w.matchweek === selectedWeek) : undefined
+  const pilotWeekLeaders = selectedPilotEdition ? seasonLeaders([selectedPilotEdition], 'average') : []
+  const showingPilotWeek = !weekLoading && weekTop5.length === 0 && pilotWeekLeaders.length > 0
   const hasAnyWeekData = Boolean(latestWeek !== null)
   const activeBoard = board === 'week' && hasAnyWeekData ? 'week' : 'season'
   const pilotMaxWeek = weeks.length ? Math.max(...weeks.map(week => week.matchweek)) : 14
@@ -583,9 +587,14 @@ export default function Matchday() {
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
-            {activeBoard === 'week' && isProvisionalWeek && (
+            {activeBoard === 'week' && weekTop5.length > 0 && isProvisionalWeek && (
               <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-300">
                 Provisional
+              </span>
+            )}
+            {activeBoard === 'week' && showingPilotWeek && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                Match ratings
               </span>
             )}
             {activeBoard === 'season' && (
@@ -630,7 +639,7 @@ export default function Matchday() {
               >
                 {availableWeeks.map((mw) => (
                   <option key={mw} value={mw}>
-                    Matchweek {mw}{mw === latestWeek ? ' (Latest)' : ''}
+                    Matchweek {mw}{mw === latestWeek ? ' (Latest)' : pilotWeekNumbers.has(mw) ? ' (Archive)' : ''}
                   </option>
                 ))}
               </select>
@@ -684,6 +693,49 @@ export default function Matchday() {
                               {mood.emoji}
                             </a>
                           )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            ) : showingPilotWeek ? (
+              <table className="my-3 w-full table-fixed text-left text-sm">
+                <caption className="pb-2 text-left text-xs text-muted-foreground">
+                  MW {selectedWeek} · Pilot match ratings ({selectedPilotEdition!.players.length} tracked appearances) · Tap an emoji for details
+                </caption>
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="w-8 py-2">Pos</th>
+                    <th scope="col">Player</th>
+                    <th scope="col" className="w-16 text-right">Rating</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pilotWeekLeaders.map(leader => {
+                    const { rank, player, ratingScore } = leader
+                    const rating = ratingLevel(ratingScore)
+                    return (
+                      <tr key={player.playerId} className="border-t">
+                        <td className="text-2xl">
+                          <span className="sr-only">Rank {rank}</span>
+                          <span aria-hidden="true">{['🥇', '🥈', '🥉'][rank - 1] ?? rank}</span>
+                        </td>
+                        <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
+                          {rating ? (
+                            <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>
+                              <ClubLogo code={player.clubCode} size={26} />
+                              <span className="ml-2">
+                                {player.name}
+                                <span className="block text-xs text-muted-foreground">
+                                  {player.clubCode} · {player.position}
+                                </span>
+                              </span>
+                            </a>
+                          ) : player.name}
+                        </th>
+                        <td className="text-right">
+                          <SeasonMood leader={leader} />
                         </td>
                       </tr>
                     )
@@ -777,8 +829,8 @@ export default function Matchday() {
               <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
             ))}</ol>
           </details>
-          <a href={activeBoard === 'week' ? '#totw' : '/epl/standings/evidence'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
-            {activeBoard === 'week' ? `See full MW ${selectedWeek ?? latestWeek} evidence on Team of the Week` : 'See matchweek evidence for all pilot players'} <ArrowUpRight aria-hidden="true" className="size-4" />
+          <a href={activeBoard === 'week' && !showingPilotWeek && weekTop5.length > 0 ? '#totw' : '/epl/standings/evidence'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
+            {activeBoard === 'week' && !showingPilotWeek && weekTop5.length > 0 ? `See full MW ${selectedWeek ?? latestWeek} evidence on Team of the Week` : 'See matchweek evidence for all pilot players'} <ArrowUpRight aria-hidden="true" className="size-4" />
           </a>
         </aside>
       </div>
