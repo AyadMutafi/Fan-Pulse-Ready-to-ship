@@ -28,11 +28,13 @@ const channels = [
 export function TOTWPulseDialog({
   flops,
   player,
+  provisional,
   onClose,
   onReturnFocus,
 }: {
   flops: boolean
   player: TOTWPlayerData
+  provisional?: boolean
   onClose: () => void
   onReturnFocus: () => void
 }) {
@@ -82,6 +84,11 @@ export function TOTWPulseDialog({
             <DialogDescription className="mt-1 text-[10px] font-black uppercase tracking-[.14em] text-emerald-700 dark:text-emerald-300">
               {findEPLClub(player.teamCode)?.name ?? player.teamCode} · {flops ? 'Crisis Radar' : 'Pulse Elite'}
             </DialogDescription>
+            {provisional && (
+              <span className="mx-auto mt-1.5 block w-fit rounded-full border border-amber-500/60 bg-amber-500/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-[.18em] text-amber-700 dark:text-amber-400">
+                Provisional · pre-freeze
+              </span>
+            )}
           </div>
           <dl className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-wide">
             <div className="rounded-xl bg-muted p-3">
