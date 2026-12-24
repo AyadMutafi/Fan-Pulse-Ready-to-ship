@@ -90,6 +90,13 @@ interface Slot {
   bounds: number[]
 }
 
+interface CappedOutcome {
+  players: ScoredCandidate[]
+  total: number
+  viaGreedy: boolean
+  completed: boolean
+}
+
 interface Attempt {
   spec: FormationSpec
   players: ScoredCandidate[]
