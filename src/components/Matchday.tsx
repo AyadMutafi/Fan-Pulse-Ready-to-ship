@@ -19,6 +19,7 @@ import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '
 import { FansVsPerformance } from './FansVsPerformance'
 import { LeagueStandings } from './LeagueStandings'
 import { MatchdaySponsor } from './MatchdaySponsor'
+import { DataXiPanel } from './DataXiPanel'
 import type { LeagueTable } from '@/lib/epl-table'
 
 async function read(url: string, signal: AbortSignal) {
@@ -877,6 +878,7 @@ export default function Matchday() {
         </aside>
       </div>
       <WeeklyPreview />
+      <DataXiPanel matchweek={selectedWeek} />
       <FansVsPerformance />
       <ClubBallot />
       <Results />
