@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import watchlist from '@/lib/epl-watchlist-mw14.json'
+import { eplSocialArchive as watchlist } from '@/lib/epl-social-archive'
 import ClubLogo from '@/components/common/ClubLogo'
 
 const reactionEmoji: Record<string, string> = { positive: '😊', mixed: '😐', critical: '😟' }
 
 export const metadata: Metadata = {
-  title: 'EPL pilot watchlist · Matchweek 14',
-  description: 'Five independent Premier League player ratings and their linked fan reactions through 7 December 2026.',
+  title: 'EPL pilot watchlist · linked fan reactions',
+  description: 'Pilot Premier League player ratings and their linked fan reactions through 13 December 2026.',
 }
 
 export default function WatchlistPage() {
@@ -15,9 +15,9 @@ export default function WatchlistPage() {
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-8 sm:px-6">
       <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold underline">← Back to Matchday</Link>
       <header>
-        <p className="text-sm font-semibold text-muted-foreground">Premier League 2026/27 · Matchweeks 1–14</p>
+        <p className="text-sm font-semibold text-muted-foreground">Premier League 2026/27 · Matchweeks 1–15</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">EPL pilot watchlist</h1>
-        <p className="mt-2">Five pilot candidates selected using independent match ratings through <time dateTime="2026-12-07">7 December 2026</time>.</p>
+        <p className="mt-2">Pilot candidates selected using independent match ratings through <time dateTime="2026-12-13">13 December 2026</time>.</p>
       </header>
       <div className="rounded-xl border bg-muted/40 p-4">
         <p className="font-semibold">Fans’ Choice · Selected fan posts</p>
