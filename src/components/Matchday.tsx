@@ -4,11 +4,11 @@ import { Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { ratingLevel, ratingRule, ratingLevels } from '@/lib/player-evaluation'
-import { pilotWeeks } from '@/lib/pilot-assessments'
+import { matchRatingRowsForWeek, pilotWeeks } from '@/lib/pilot-assessments'
 import { boardMood, FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
-import watchlist from '@/lib/epl-watchlist-mw14.json'
+import { eplSocialArchive as watchlist } from '@/lib/epl-social-archive'
 import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { PlayerBallot } from './PlayerBallot'
@@ -570,7 +570,16 @@ export default function Matchday() {
   const pilotWeekNumbers = new Set(weeks.map(w => w.matchweek))
   const selectedPilotEdition = selectedWeek !== null ? weeks.find(w => w.matchweek === selectedWeek) : undefined
   const pilotWeekLeaders = selectedPilotEdition ? seasonLeaders([selectedPilotEdition], 'average') : []
-  const showingPilotWeek = !weekLoading && weekTop5.length === 0 && pilotWeekLeaders.length > 0
+  // Tier 3 — honest fallback: the highest rated tracked appearances of the
+  // week, straight from independent match ratings. No fan sentiment, no
+  // invented quotes: each row shows the raw rating and links the rated match.
+  const pilotLeaderIds = new Set(pilotWeekLeaders.map(leader => leader.player.playerId))
+  const ratingOnlyRows = selectedWeek !== null
+    ? matchRatingRowsForWeek(selectedWeek)
+        .filter(row => !pilotLeaderIds.has(row.playerId))
+        .slice(0, Math.max(0, 5 - pilotWeekLeaders.length))
+    : []
+  const showingPilotWeek = !weekLoading && weekTop5.length === 0 && (pilotWeekLeaders.length > 0 || ratingOnlyRows.length > 0)
   const hasAnyWeekData = Boolean(latestWeek !== null)
   const activeBoard = board === 'week' && hasAnyWeekData ? 'week' : 'season'
   const pilotMaxWeek = weeks.length ? Math.max(...weeks.map(week => week.matchweek)) : 14
@@ -702,7 +711,9 @@ export default function Matchday() {
             ) : showingPilotWeek ? (
               <table className="my-3 w-full table-fixed text-left text-sm">
                 <caption className="pb-2 text-left text-xs text-muted-foreground">
-                  MW {selectedWeek} · Pilot match ratings ({selectedPilotEdition!.players.length} tracked appearances) · Tap an emoji for details
+                  {pilotWeekLeaders.length > 0
+                    ? `MW ${selectedWeek} · Pilot match ratings (${selectedPilotEdition!.players.length} tracked appearances)${ratingOnlyRows.length ? ` · plus ${ratingOnlyRows.length} rating-only rows` : ''} · Tap an emoji for details`
+                    : `MW ${selectedWeek} · Highest tracked match ratings · Match rating only, no fan sentiment assessed yet`}
                 </caption>
                 <thead className="text-xs text-muted-foreground">
                   <tr>
@@ -736,6 +747,34 @@ export default function Matchday() {
                         </th>
                         <td className="text-right">
                           <SeasonMood leader={leader} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  {ratingOnlyRows.map((row, i) => {
+                    const rank = pilotWeekLeaders.length + i + 1
+                    return (
+                      <tr key={row.playerId} className="border-t">
+                        <td className="text-2xl">
+                          <span className="sr-only">Rank {rank}</span>
+                          <span aria-hidden="true">{['🥇', '🥈', '🥉'][rank - 1] ?? rank}</span>
+                        </td>
+                        <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
+                          <a className="flex min-h-11 min-w-11 items-center hover:underline" href={row.evidenceUrl} target="_blank" rel="noopener noreferrer">
+                            <ClubLogo code={row.clubCode} size={26} />
+                            <span className="ml-2">
+                              {row.name}
+                              <span className="block text-xs text-muted-foreground">
+                                {row.clubCode} · {row.position}
+                              </span>
+                            </span>
+                          </a>
+                        </th>
+                        <td className="text-right">
+                          <a className="inline-flex min-h-11 flex-col items-end justify-center hover:underline" href={row.evidenceUrl} target="_blank" rel="noopener noreferrer">
+                            <span className="font-semibold tabular-nums">{row.ratingValue.toFixed(1)}</span>
+                            <span className="text-[10px] leading-tight text-muted-foreground">Match rating only</span>
+                          </a>
                         </td>
                       </tr>
                     )
@@ -825,6 +864,9 @@ export default function Matchday() {
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">{hasAnyWeekData || leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
             {!leaders.length && !hasAnyWeekData && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
             <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. Weekly view ranks by fan consensus for the selected matchweek. Season total adds those weeks. Emojis always show the mean. Tied players share the same position.</p>
+            {showingPilotWeek && ratingOnlyRows.length > 0 && (
+              <p>Rows marked “Match rating only” are the highest rated tracked appearances of that matchweek, straight from independent match ratings. They have no assessed fan sentiment yet, so they show the raw rating and link to the rated match.</p>
+            )}
             <ol className="mt-3 grid grid-cols-2 gap-2">{ratingLevels.map(level => (
               <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
             ))}</ol>
