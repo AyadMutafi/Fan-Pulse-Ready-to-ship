@@ -1,6 +1,6 @@
 # FanPulse White Paper
 
-Publication-ready materials describing FanPulse's layered statistical-optimization framework (dual Top-5 boards + ILP TOTW/FOTW selector).
+Publication-ready materials describing the FanPulse decision-science layer (dual Top-5 boards + TOTW/FOTW selector).
 
 ## Contents
 
@@ -8,6 +8,11 @@ Publication-ready materials describing FanPulse's layered statistical-optimizati
 |---|---|
 | `fanpulse-whitepaper.tex` | arXiv-ready white paper (LaTeX, `article` class, ~4 pages). |
 | `fanpulse-linkedin.md` | Narrative LinkedIn adaptation of the paper. |
+
+## Revision history
+
+- **Rev 2 (December 25, 2026)**: FOTW renamed to Flop of the Week (single-player mirror of the Team, argmin under the same evidence gate); composite weights set to (match rating 0.30, fan sentiment 0.50, evidence 0.20) so the community voice carries the highest weight, per executive decision; clarified that sentiment is computed from allowlisted social posts (X, Reddit) plus on-platform votes; Table 2 task 3-a status updated to "in progress"; title and structure aligned with the CEO-reviewed PDF.
+- **Rev 1**: initial structure and content.
 
 ## Compiling the LaTeX
 
@@ -18,13 +23,13 @@ pdflatex fanpulse-whitepaper.tex
 pdflatex fanpulse-whitepaper.tex   # run twice for cross-references
 ```
 
-No packages beyond a standard distribution are required (amsmath, geometry, enumitem, hyperref).
+No packages beyond a standard distribution are required (amsmath, booktabs, geometry, hyperref).
 
 ## arXiv submission checklist
 
-1. **Authors**: add author names and affiliations in `\author{...}` before submission. arXiv requires real author metadata; the draft currently credits the engineering team and project lead.
+1. **Authors**: Ayad Mutafi is sole corresponding author; GLM-5.3-Flash is credited in the Acknowledgments. Confirm author metadata in `\author{...}` before submission.
 2. **License**: choose one at submission (recommended: arXiv non-exclusive license, or CC BY 4.0).
-3. **Categories**: primary `cs.SE` (software engineering case study); cross-list `cs.AI` or `math.OC`.
+3. **Categories**: primary `math.OC`; cross-list `cs.AI`, `cs.MA`.
 4. **No fabricated results or citations**: the paper deliberately claims no benchmark numbers and cites only widely verifiable references. Do not add "results" unless they are measured and reviewable.
 5. **Submission artifact**: a single `.tex` file; no supporting datasets are needed.
 
