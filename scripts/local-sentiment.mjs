@@ -1,6 +1,6 @@
 // Small, deterministic polarity model. Hand-authored features, no external inference.
 // A language hint is optional. Unknown or conflicting evidence is never neutral by default.
-const lexicons = {
+export const lexicons = {
   fr: ['excellent excellente génial géniale magnifique exceptionnel exceptionnelle incroyable brillant brillante parfait parfaite superbe monstrueux impeccable décisif décisive énorme', 'nul nulle mauvais mauvaise catastrophique lamentable horrible médiocre décevant décevante désastreux désastreuse invisible honteux honteuse affreux affreuse', 'moyen moyenne mitigé mitigée'],
   es: ['excelente espectacular fantástico fantástica increíble brillante genial impecable decisivo decisiva partidazo fenomenal magnífico crack', 'malo mala pésimo pésima horrible terrible decepcionante desastroso desastrosa lamentable nefasto flojo floja', 'regular normalito normalita'],
   pt: ['excelente fantástico fantástica incrível brilhante craque perfeito perfeita impecável sensacional decisivo decisiva ótimo ótima jogaço', 'péssimo péssima horrível fraco fraca ruim decepcionante terrível desastroso desastrosa vergonhoso', 'mediano mediana regular'],
@@ -10,7 +10,7 @@ const lexicons = {
   en: ['brilliant excellent fantastic outstanding superb amazing great incredible', 'awful terrible dreadful poor woeful shocking disappointing useless horrible', 'mixed average mediocre'],
   ar: ['رائع ممتاز مبدع مذهل اسطوري عالمي', 'سيء سيئ كارثي مخيب فاشل ضعيف', 'متوسط عادي'],
 }
-const fold = s => s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\u064b-\u065f]/gu,'').replace(/[أإآ]/g,'ا')
+export const fold = s => s.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\u064b-\u065f]/gu,'').replace(/[أإآ]/g,'ا')
 const index = new Map()
 for (const [lang, groups] of Object.entries(lexicons)) groups.forEach((words,i)=>{
   for (const word of words.split(' ')) {

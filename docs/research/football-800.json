@@ -1,0 +1,291 @@
+{
+  "fr": {
+    "baseline": {
+      "n": 100,
+      "clear": 59,
+      "answered": 6,
+      "correct": 1,
+      "coverage": 0.06,
+      "precision": 0.16666666666666666,
+      "recall": 0.01694915254237288,
+      "confusion": {
+        "unclear->review": 39,
+        "negative->review": 40,
+        "positive->review": 11,
+        "mixed->negative": 1,
+        "negative->positive": 1,
+        "positive->negative": 1,
+        "unclear->negative": 1,
+        "mixed->review": 4,
+        "unclear->mixed": 1,
+        "negative->negative": 1
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 59,
+      "answered": 10,
+      "correct": 5,
+      "coverage": 0.1,
+      "precision": 0.5,
+      "recall": 0.0847457627118644,
+      "confusion": {
+        "unclear->review": 38,
+        "negative->review": 39,
+        "positive->review": 8,
+        "mixed->review": 5,
+        "negative->positive": 1,
+        "positive->negative": 1,
+        "unclear->negative": 1,
+        "positive->positive": 3,
+        "unclear->positive": 1,
+        "unclear->mixed": 1,
+        "negative->negative": 2
+      }
+    }
+  },
+  "es": {
+    "baseline": {
+      "n": 100,
+      "clear": 29,
+      "answered": 1,
+      "correct": 0,
+      "coverage": 0.01,
+      "precision": 0,
+      "recall": 0,
+      "confusion": {
+        "unclear->review": 70,
+        "positive->review": 9,
+        "negative->review": 14,
+        "mixed->review": 6,
+        "unclear->negative": 1
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 29,
+      "answered": 4,
+      "correct": 2,
+      "coverage": 0.04,
+      "precision": 0.5,
+      "recall": 0.06896551724137931,
+      "confusion": {
+        "unclear->review": 70,
+        "positive->review": 7,
+        "negative->review": 14,
+        "positive->positive": 2,
+        "mixed->review": 5,
+        "unclear->negative": 1,
+        "mixed->positive": 1
+      }
+    }
+  },
+  "pt": {
+    "baseline": {
+      "n": 100,
+      "clear": 63,
+      "answered": 2,
+      "correct": 2,
+      "coverage": 0.02,
+      "precision": 1,
+      "recall": 0.031746031746031744,
+      "confusion": {
+        "positive->review": 38,
+        "negative->review": 23,
+        "unclear->review": 37,
+        "positive->positive": 2
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 63,
+      "answered": 14,
+      "correct": 14,
+      "coverage": 0.14,
+      "precision": 1,
+      "recall": 0.2222222222222222,
+      "confusion": {
+        "positive->review": 28,
+        "positive->positive": 12,
+        "negative->review": 21,
+        "unclear->review": 37,
+        "negative->negative": 2
+      }
+    }
+  },
+  "en": {
+    "baseline": {
+      "n": 100,
+      "clear": 67,
+      "answered": 9,
+      "correct": 9,
+      "coverage": 0.09,
+      "precision": 1,
+      "recall": 0.13432835820895522,
+      "confusion": {
+        "unclear->review": 33,
+        "negative->review": 58,
+        "negative->negative": 9
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 67,
+      "answered": 12,
+      "correct": 12,
+      "coverage": 0.12,
+      "precision": 1,
+      "recall": 0.1791044776119403,
+      "confusion": {
+        "unclear->review": 33,
+        "negative->review": 55,
+        "negative->negative": 12
+      }
+    }
+  },
+  "it": {
+    "baseline": {
+      "n": 100,
+      "clear": 38,
+      "answered": 0,
+      "correct": 0,
+      "coverage": 0,
+      "precision": null,
+      "recall": 0,
+      "confusion": {
+        "negative->review": 23,
+        "unclear->review": 62,
+        "mixed->review": 5,
+        "positive->review": 10
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 38,
+      "answered": 2,
+      "correct": 0,
+      "coverage": 0.02,
+      "precision": 0,
+      "recall": 0,
+      "confusion": {
+        "negative->review": 23,
+        "unclear->review": 60,
+        "mixed->review": 5,
+        "positive->review": 10,
+        "unclear->negative": 1,
+        "unclear->positive": 1
+      }
+    }
+  },
+  "ca": {
+    "baseline": {
+      "n": 100,
+      "clear": 64,
+      "answered": 3,
+      "correct": 2,
+      "coverage": 0.03,
+      "precision": 0.6666666666666666,
+      "recall": 0.03125,
+      "confusion": {
+        "positive->review": 39,
+        "negative->review": 14,
+        "unclear->review": 36,
+        "mixed->review": 8,
+        "negative->positive": 1,
+        "positive->positive": 2
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 64,
+      "answered": 14,
+      "correct": 10,
+      "coverage": 0.14,
+      "precision": 0.7142857142857143,
+      "recall": 0.15625,
+      "confusion": {
+        "positive->review": 31,
+        "negative->review": 15,
+        "unclear->review": 35,
+        "mixed->review": 5,
+        "mixed->negative": 1,
+        "mixed->positive": 2,
+        "positive->positive": 10,
+        "unclear->positive": 1
+      }
+    }
+  },
+  "ar": {
+    "baseline": {
+      "n": 100,
+      "clear": 70,
+      "answered": 2,
+      "correct": 1,
+      "coverage": 0.02,
+      "precision": 0.5,
+      "recall": 0.014285714285714285,
+      "confusion": {
+        "positive->review": 50,
+        "positive->positive": 1,
+        "unclear->review": 29,
+        "negative->review": 10,
+        "mixed->review": 9,
+        "unclear->positive": 1
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 70,
+      "answered": 16,
+      "correct": 8,
+      "coverage": 0.16,
+      "precision": 0.5,
+      "recall": 0.11428571428571428,
+      "confusion": {
+        "positive->positive": 8,
+        "positive->review": 43,
+        "unclear->review": 25,
+        "negative->review": 10,
+        "mixed->review": 6,
+        "mixed->positive": 3,
+        "unclear->positive": 5
+      }
+    }
+  },
+  "ro": {
+    "baseline": {
+      "n": 100,
+      "clear": 40,
+      "answered": 1,
+      "correct": 0,
+      "coverage": 0.01,
+      "precision": 0,
+      "recall": 0,
+      "confusion": {
+        "negative->review": 18,
+        "unclear->review": 60,
+        "positive->review": 20,
+        "mixed->review": 1,
+        "negative->positive": 1
+      }
+    },
+    "candidate": {
+      "n": 100,
+      "clear": 40,
+      "answered": 6,
+      "correct": 1,
+      "coverage": 0.06,
+      "precision": 0.16666666666666666,
+      "recall": 0.025,
+      "confusion": {
+        "negative->review": 17,
+        "unclear->review": 56,
+        "unclear->positive": 4,
+        "negative->negative": 1,
+        "positive->review": 20,
+        "mixed->review": 1,
+        "negative->positive": 1
+      }
+    }
+  }
+}
