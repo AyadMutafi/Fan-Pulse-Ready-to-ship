@@ -23,7 +23,7 @@ const normalize = (name: string) =>
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
-function club(name: string) {
+export function club(name: string) {
   const aliases: Record<string, string> = {
     manutd: 'manchesterunited',
     mancity: 'manchestercity',
