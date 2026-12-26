@@ -1,3 +1,5 @@
+> **Historical draft, superseded by Rev 2 and the current selector.** The scoring and formation descriptions below record the initial proposal. The implementation uses scoreRow from src/lib/scoring.ts, eight feasible formations including 5-2-3, a maximum of two per club, and one individual minimum. An exact dynamic program processes clubs in order, retaining the highest total for each position count and current club usage. Future choices depend only on these counts. Equal totals prefer greater total reaction volume and then sorted IDs. Minutes are absent from the frozen pool and the partial-match threshold remains unspecified. This research preview cannot certify award eligibility.
+
 # Layer Plan v2 — Data XI (ILP) and Explanation Panel
 
 **Status:** Task 2 deliverable — the 3-layer plan reviewed and updated against the OR research brief (`docs/research/or-team-selection-brief.md`). Approved direction from the CEO retained; refinements below are consequences of the research, not scope changes.
