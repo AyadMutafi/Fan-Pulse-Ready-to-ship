@@ -1,5 +1,6 @@
 'use client'
 
+import { MatchWatch } from '@/components/MatchWatch'
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Lock, Plus, RefreshCw, Play, Pause, Square, Trash2, ExternalLink, Eye, ChevronDown, ChevronRight, Activity, MessageCircle, Clock, Hash, Link as LinkIcon, AlertCircle, CheckCircle2, X } from 'lucide-react'
@@ -298,6 +299,7 @@ function MonitorDashboard({ onLogout }: { onLogout: () => void }) {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-6">
+        <MatchWatch />
         {/* Stats overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           <StatCard label="Active Monitors" value={monitors.filter((m) => m.status === 'active').length} icon={<Activity className="size-4 text-[#10B981]" />} />

@@ -33,6 +33,16 @@ const FPL_SYNC_MAX_AGE_MS = 6 * 60 * 60 * 1000 // 6 hours
 export async function register() {
   // Only run on the server (not during build)
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    void (async () => {
+      try {
+        const { voteDb } = await import('@/lib/vote-store')
+        const { fetchFixtures } = await import('@/lib/fpl-api')
+        const { auditTiming } = await import('@/lib/timing-audit')
+        console.info('[historical-timing]', JSON.stringify(await auditTiming(voteDb(), fetchFixtures)))
+      } catch {
+        console.warn('[historical-timing] Read unavailable')
+      }
+    })()
     void import('@/lib/week-lock').then(m => m.startLocks())
     void (async () => {
       try {
@@ -148,4 +158,3 @@ export async function register() {
     })()
   }
 }
-
