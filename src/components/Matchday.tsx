@@ -18,6 +18,7 @@ import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
 import { FansVsPerformance } from './FansVsPerformance'
 import { LeagueStandings } from './LeagueStandings'
+import { DataXiPanel } from './DataXiPanel'
 import { MatchdaySponsor } from './MatchdaySponsor'
 import type { LeagueTable } from '@/lib/epl-table'
 
@@ -835,6 +836,7 @@ export default function Matchday() {
         </aside>
       </div>
       <WeeklyPreview />
+      <DataXiPanel matchweek={selectedWeek} />
       <FansVsPerformance />
       <ClubBallot />
       <Results />
