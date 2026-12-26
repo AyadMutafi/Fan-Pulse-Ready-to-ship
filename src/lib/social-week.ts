@@ -140,7 +140,7 @@ export async function redditSession(env: Env) {
   if (!result.access_token) throw Error('Reddit authentication failed')
   return { 'User-Agent': agent, Authorization: 'Bearer ' + result.access_token }
 }
-async function reddit(headers: Record<string, string>, clubs: string[], start: number, end: number) {
+export async function reddit(headers: Record<string, string>, clubs: string[], start: number, end: number) {
   const searchNames = clubs.map(
     (c) =>
       (
@@ -311,3 +311,4 @@ export async function socialWeek(
     ? { matchweek: week, publishedAt: new Date(due).toISOString(), players: [...selected.values()] }
     : null
 }
+
