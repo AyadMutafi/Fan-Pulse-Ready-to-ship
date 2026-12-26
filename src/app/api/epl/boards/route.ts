@@ -3,7 +3,7 @@ import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { getLatestMatchweek } from '@/lib/totw-generator'
 import { buildProvisional, readLock } from '@/lib/week-lock'
-import { BOARD_POLICY, buildTopBoards, type TopBoards } from '@/lib/scoring'
+import { homeBoards } from '@/lib/home-boards'
 
 export const runtime = 'nodejs'
 
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     // provisional pool keeps the boards alive until the Day+1 freeze.
     const live = lock ? null : await buildProvisional(matchweek)
     const pool = lock?.pool ?? live?.pool ?? []
-    const boards: TopBoards = buildTopBoards(pool)
+    const boards = homeBoards(pool)
     return NextResponse.json(
       {
         matchweek,
@@ -34,7 +34,6 @@ export async function GET(request: NextRequest) {
         publishedAt: lock?.lockedAt ?? null,
         awaiting: pool.length === 0,
         ...boards,
-        policy: BOARD_POLICY,
       },
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } },
     )

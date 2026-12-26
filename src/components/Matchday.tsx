@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { ratingLevel, ratingRule, ratingLevels } from '@/lib/player-evaluation'
 import { pilotWeeks } from '@/lib/pilot-assessments'
-import { boardMood, FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
+import { FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
@@ -18,6 +18,7 @@ import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
 import { FansVsPerformance } from './FansVsPerformance'
 import { LeagueStandings } from './LeagueStandings'
+import { WeeklyRanks, useWeekRanks } from './WeeklyRanks'
 import { DataXiPanel } from './DataXiPanel'
 import { MatchdaySponsor } from './MatchdaySponsor'
 import type { LeagueTable } from '@/lib/epl-table'
@@ -97,15 +98,6 @@ function useWeeklyPreview() {
   })
 }
 
-function useWeeklyBoard(week: number | null, latestWeek: number | null) {
-  return useQuery<TOTWResponse>({
-    queryKey: ['matchday', 'weekly-top5', week],
-    enabled: week !== null && latestWeek !== null && week !== latestWeek,
-    queryFn: ({ signal }) => read(`/api/epl/totw?matchweek=${week}&type=totw`, signal),
-    staleTime: 300_000,
-    retry: false,
-  })
-}
 
 function ClubBallot() {
   const [expanded, setExpanded] = useState(false)
@@ -550,32 +542,19 @@ function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[numbe
 
 export default function Matchday() {
   const { ballot } = useClubBallot()
-  const weekly = useWeeklyPreview()
   const weeks = pilotWeeks(ballot.data, publishedEplWeeks)
   const [board, setBoard] = useState<'week' | 'season'>('week')
   const [pickedWeek, setPickedWeek] = useState<number | null>(null)
   const leaders = seasonLeaders(weeks, 'total')
-
-  const latestTeam = weekly.data?.totw
-  const latestWeek = latestTeam?.matchweek ?? (weekly.data?.matchweek && weekly.data.matchweek > 0 ? weekly.data.matchweek : null)
+  const latest = useWeekRanks(null)
+  const latestWeek = latest.data?.matchweek || null
   const selectedWeek = pickedWeek ?? latestWeek
-  const selectedQuery = useWeeklyBoard(selectedWeek, latestWeek)
-  const isLatestSelected = selectedWeek !== null && selectedWeek === latestWeek
-  const activeTeam = isLatestSelected ? latestTeam : selectedQuery.data?.totw
-  const weekLoading = !isLatestSelected && selectedQuery.isFetching
-
-  const weekTop5 = (activeTeam?.players ?? [])
-    .filter(p => Boolean(boardMood(p)))
-    .sort((a, b) => (b.pulseScore ?? -1) - (a.pulseScore ?? -1) || a.playerName.localeCompare(b.playerName))
-    .slice(0, 5)
+  const selected = useWeekRanks(pickedWeek)
+  const activeBoard = board
+  const isLatestSelected = selectedWeek === latestWeek
+  const isProvisionalWeek = selected.data?.provisional
   const pilotWeekNumbers = new Set(weeks.map(w => w.matchweek))
-  const selectedPilotEdition = selectedWeek !== null ? weeks.find(w => w.matchweek === selectedWeek) : undefined
-  const pilotWeekLeaders = selectedPilotEdition ? seasonLeaders([selectedPilotEdition], 'average') : []
-  const showingPilotWeek = !weekLoading && weekTop5.length === 0 && pilotWeekLeaders.length > 0
-  const hasAnyWeekData = Boolean(latestWeek !== null)
-  const activeBoard = board === 'week' && hasAnyWeekData ? 'week' : 'season'
   const pilotMaxWeek = weeks.length ? Math.max(...weeks.map(week => week.matchweek)) : 14
-  const isProvisionalWeek = Boolean(activeTeam && (activeTeam.provisional || !completeFanXI(activeTeam.players)))
   const availableWeeks = latestWeek
     ? Array.from({ length: latestWeek }, (_, idx) => latestWeek - idx)
     : []
@@ -588,14 +567,9 @@ export default function Matchday() {
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
-            {activeBoard === 'week' && weekTop5.length > 0 && isProvisionalWeek && (
+            {activeBoard === 'week' && isProvisionalWeek && (
               <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-300">
                 Provisional
-              </span>
-            )}
-            {activeBoard === 'week' && showingPilotWeek && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                Match ratings
               </span>
             )}
             {activeBoard === 'season' && (
@@ -605,9 +579,8 @@ export default function Matchday() {
             )}
           </div>
           <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">
-            {hasAnyWeekData || leaders.length ? 'Fans’ Choice · EPL Top 5' : 'Fans’ Choice · Player watchlist'}
+            Fans’ Choice · EPL Top 5
           </h2>
-          {hasAnyWeekData && (
             <div role="group" aria-label="Choose Top 5 board" className="mt-3 grid grid-cols-2 rounded-xl bg-muted p-1 text-xs font-semibold">
               <button
                 aria-pressed={activeBoard === 'week'}
@@ -623,10 +596,9 @@ export default function Matchday() {
                 onClick={() => setBoard('season')}
                 className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white"
               >
-                Season total
+                Season pilot
               </button>
             </div>
-          )}
           {activeBoard === 'week' && availableWeeks.length > 0 && (
             <div className="mt-2.5 flex items-center gap-2">
               <label htmlFor="top5-matchweek" className="sr-only">
@@ -647,118 +619,7 @@ export default function Matchday() {
             </div>
           )}
           {activeBoard === 'week' ? (
-            weekLoading ? (
-              <p role="status" className="py-6 text-center text-xs text-muted-foreground">
-                Loading MW {selectedWeek} ratings…
-              </p>
-            ) : weekTop5.length > 0 && activeTeam ? (
-              <table className="my-3 w-full table-fixed text-left text-sm">
-                <caption className="pb-2 text-left text-xs text-muted-foreground">
-                  MW {activeTeam.matchweek} · {isProvisionalWeek ? 'Provisional fan consensus · updates before Day+1 freeze' : 'Verified final fan consensus'}
-                </caption>
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="w-8 py-2">Pos</th>
-                    <th scope="col">Player</th>
-                    <th scope="col" className="w-16 text-right">Mood</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {weekTop5.map((player, idx) => {
-                    const mood = boardMood(player)
-                    return (
-                      <tr key={`${player.teamCode}-${player.playerName}`} className="border-t">
-                        <td className="text-2xl">
-                          <span className="sr-only">Rank {idx + 1}</span>
-                          <span aria-hidden="true">{['🥇', '🥈', '🥉'][idx] ?? idx + 1}</span>
-                        </td>
-                        <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
-                          <a className="flex min-h-11 min-w-11 items-center hover:underline" href="#totw">
-                            <ClubLogo code={player.teamCode} size={26} />
-                            <span className="ml-2">
-                              {player.playerName}
-                              <span className="block text-xs text-muted-foreground">
-                                {player.teamCode} · {player.position}
-                              </span>
-                            </span>
-                          </a>
-                        </th>
-                        <td className="text-right">
-                          {mood && (
-                            <a
-                              href="#totw"
-                              aria-label={`${player.playerName} · ${mood.label} · View evidence on Team of the Week`}
-                              title={`${mood.label} · View evidence`}
-                              className="my-1 inline-grid size-14 place-items-center rounded-2xl border bg-muted/40 text-4xl leading-none hover:bg-muted"
-                            >
-                              {mood.emoji}
-                            </a>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            ) : showingPilotWeek ? (
-              <table className="my-3 w-full table-fixed text-left text-sm">
-                <caption className="pb-2 text-left text-xs text-muted-foreground">
-                  MW {selectedWeek} · Pilot match ratings ({selectedPilotEdition!.players.length} tracked appearances) · Tap an emoji for details
-                </caption>
-                <thead className="text-xs text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="w-8 py-2">Pos</th>
-                    <th scope="col">Player</th>
-                    <th scope="col" className="w-16 text-right">Rating</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pilotWeekLeaders.map(leader => {
-                    const { rank, player, ratingScore } = leader
-                    const rating = ratingLevel(ratingScore)
-                    return (
-                      <tr key={player.playerId} className="border-t">
-                        <td className="text-2xl">
-                          <span className="sr-only">Rank {rank}</span>
-                          <span aria-hidden="true">{['🥇', '🥈', '🥉'][rank - 1] ?? rank}</span>
-                        </td>
-                        <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
-                          {rating ? (
-                            <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>
-                              <ClubLogo code={player.clubCode} size={26} />
-                              <span className="ml-2">
-                                {player.name}
-                                <span className="block text-xs text-muted-foreground">
-                                  {player.clubCode} · {player.position}
-                                </span>
-                              </span>
-                            </a>
-                          ) : player.name}
-                        </th>
-                        <td className="text-right">
-                          <SeasonMood leader={leader} />
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <div role="status" className="my-4 rounded-xl border bg-muted/30 px-3 py-5 text-center space-y-2">
-                <p className="text-xs font-semibold text-foreground">
-                  No fan ratings recorded for MW {selectedWeek} yet.
-                </p>
-                {latestWeek !== null && selectedWeek !== latestWeek && (
-                  <button
-                    type="button"
-                    onClick={() => setPickedWeek(latestWeek)}
-                    className="inline-flex min-h-9 items-center rounded-lg border bg-background px-3 text-xs font-semibold hover:bg-muted"
-                  >
-                    Back to MW {latestWeek}
-                  </button>
-                )}
-              </div>
-            )
+            <WeeklyRanks query={selected} />
           ) : leaders.length ? (
             <table className="my-3 w-full table-fixed text-left text-sm">
               <caption className="pb-2 text-left text-xs text-muted-foreground">
@@ -822,17 +683,17 @@ export default function Matchday() {
               </ul>
             </div>
           )}
+          {activeBoard === 'season' && <>
           <details className="border-t py-2 text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{hasAnyWeekData || leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
-            {!leaders.length && !hasAnyWeekData && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
-            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. Weekly view ranks by fan consensus for the selected matchweek. Season total adds those weeks. Emojis always show the mean. Tied players share the same position.</p>
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
+            {!leaders.length && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
+            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. Season total adds those weeks. Emojis always show the mean. Tied players share the same position.</p>
             <ol className="mt-3 grid grid-cols-2 gap-2">{ratingLevels.map(level => (
               <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
             ))}</ol>
           </details>
-          <a href={activeBoard === 'week' && !showingPilotWeek && weekTop5.length > 0 ? '#totw' : '/epl/standings/evidence'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">
-            {activeBoard === 'week' && !showingPilotWeek && weekTop5.length > 0 ? `See full MW ${selectedWeek ?? latestWeek} evidence on Team of the Week` : 'See matchweek evidence for all pilot players'} <ArrowUpRight aria-hidden="true" className="size-4" />
-          </a>
+          <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">Season pilot evidence <ArrowUpRight aria-hidden="true" className="size-4" /></a>
+          </>}
         </aside>
       </div>
       <WeeklyPreview />
