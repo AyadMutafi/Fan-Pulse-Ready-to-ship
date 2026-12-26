@@ -1,7 +1,7 @@
 import { ratingRule } from '@/lib/player-evaluation'
 import Link from 'next/link'
 import ratings from '@/lib/epl-match-ratings-mw15.json'
-import { eplSocialArchive as archive } from '@/lib/epl-social-archive'
+import archive from '@/lib/epl-watchlist-mw14.json'
 
 export const metadata = { title: 'EPL standings evidence | FanPulse' }
 

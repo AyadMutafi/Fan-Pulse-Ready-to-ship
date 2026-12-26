@@ -63,9 +63,13 @@ function toCandidate(row: PoolRow): ScoredCandidate | null {
   }
 }
 
-export function explainSelection(pool: readonly PoolRow[], selection: SelectionResult, weightRule: string): SelectionExplanation {
+export function explainSelection(
+  pool: readonly PoolRow[],
+  selection: SelectionResult,
+  weightRule: string,
+): SelectionExplanation {
   const maximize = selection.side === 'best'
-  const selectedIds = new Set(selection.players.map(player => player.playerId))
+  const selectedIds = new Set(selection.players.map((player) => player.playerId))
   const starters: Record<PositionCode, ScoredCandidate[]> = { GK: [], DF: [], MF: [], FW: [] }
   const excluded: Record<PositionCode, ScoredCandidate[]> = { GK: [], DF: [], MF: [], FW: [] }
   for (const player of selection.players) {
@@ -79,7 +83,6 @@ export function explainSelection(pool: readonly PoolRow[], selection: SelectionR
 
   const byObjective = (a: ScoredCandidate, b: ScoredCandidate) =>
     (maximize ? b.score - a.score : a.score - b.score) ||
-    b.evidence - a.evidence ||
     b.reactions - a.reactions ||
     (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0)
 
@@ -87,12 +90,17 @@ export function explainSelection(pool: readonly PoolRow[], selection: SelectionR
   // was available and the objective gap it lost by. A negative margin can
   // only arise under a club cap — the challenger outscored the starter but
   // was blocked, so the starter is cap-protected rather than fragile.
+  const blocked = (a: ScoredCandidate, b: ScoredCandidate) =>
+    selection.clubCap !== null &&
+    a.teamCode !== b.teamCode &&
+    selection.players.filter((p) => p.teamCode === b.teamCode).length >= selection.clubCap
   const swaps: SwapRow[] = []
   for (const code of ['GK', 'DF', 'MF', 'FW'] as PositionCode[]) {
     const rivals = [...excluded[code]].sort(byObjective)
     if (!rivals.length) continue
     for (const starter of starters[code]) {
-      const challenger = rivals[0]
+      const challenger = rivals.find((r) => !blocked(starter, r))
+      if (!challenger) continue
       const margin = maximize ? starter.score - challenger.score : challenger.score - starter.score
       swaps.push({
         playerId: starter.playerId,
@@ -103,12 +111,12 @@ export function explainSelection(pool: readonly PoolRow[], selection: SelectionR
         challengerName: challenger.playerName,
         challengerScore: challenger.score,
         margin,
-        capProtected: margin < 0,
+        capProtected: blocked(starter, challenger),
       })
     }
   }
   swaps.sort((a, b) => a.margin - b.margin || a.playerName.localeCompare(b.playerName))
-  const fragile = swaps.filter(row => !row.capProtected && row.margin < FRAGILE_MARGIN)
+  const fragile = swaps.filter((row) => !row.capProtected && row.margin < FRAGILE_MARGIN)
 
   // Near misses: per position, the excluded candidates closest to the
   // marginal starter, with the distance to the board edge.
@@ -129,7 +137,7 @@ export function explainSelection(pool: readonly PoolRow[], selection: SelectionR
         position: code,
         score: rival.score,
         gap,
-        capBlocked: gap < 0,
+        capBlocked: blocked(marginal, rival),
       })
     }
   }

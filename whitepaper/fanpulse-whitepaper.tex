@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\title{Decision Science for Fan-Powered Football Awards:\\Integer Programming Team-of-the-Week Selection\\and Empirical-Bayes Ranking Boards in FanPulse}
+\author{Ayad Mutafi\thanks{Corresponding author. Repository: \url{https://github.com/AyadMutafi}.}\\[0.2em]\small FanPulse --- Community Football Analytics}
+\date{December 25, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+FanPulse is a community platform in which football supporters vote on player performance after every matchday, producing weekly awards that must be trustworthy, reproducible, and resistant to small-sample distortion. This white paper documents the decision-science layer that converts fan evidence into two families of published outputs. Weekly \emph{Top-5 ranking boards} are computed with a frozen, transparently published composite score whose sentiment and evidence components are stabilized by empirical-Bayes shrinkage and ordered by Wilson lower bounds, so that low-evidence players cannot outrank well-evidenced ones by noise alone. The \emph{Team of the Week} (TOTW) selection is cast as a binary integer linear program with formation, positional, club-diversity, and eligibility constraints, solved in milliseconds inside the web runtime, and accompanied by an explainability layer (leave-one-out re-solves, binding-constraint reports, published weight panels); the \emph{Flop of the Week} (FOTW) is its single-player mirror, selected under the same evidence gate. We further document the engineering process itself: the methodology, codebase plan, and governance model were produced by an agentic large language model (GLM-5.3-Flash, Z.ai) operating in an acting-CTO role under human executive oversight, with an integrity policy that forbids fabricated evidence and fabricated citations. We report observed strengths and limitations of this agentic workflow, including a blocked workstream that the system escalated rather than improvised.
+\end{abstract}
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} football analytics; integer programming; empirical Bayes; Wilson score interval; explainability; agentic AI. \textbf{arXiv:} math.OC (primary); cs.AI; cs.MA.
+
+\section{Introduction}
+Weekly community awards are among the strongest drivers of engagement on FanPulse, a platform where supporters of English Premier League clubs vote on player performance after each matchday. Every gameweek, the platform must answer two deceptively simple questions from the same pool of fan evidence: which five players top the weekly boards, and which eleven players form a statistically defensible Team of the Week. Treating both as naive sortings of one popularity score fails for three reasons. Fan evidence per player is small-sample and unevenly distributed, so three passionate mentions do not outweigh forty measured ones. The two problems are structurally different: boards are an \emph{ordering} problem, while TOTW is a \emph{constrained selection} problem with positional and club-level feasibility. And the platform runs in a browser runtime, so any solution must be fast, pure-JavaScript, and deterministic.
+
+This paper contributes four things. First, it maps the two product problems to distinct appropriate methodologies rather than forcing one tool onto both: boards use small-sample statistics (empirical-Bayes shrinkage and Wilson lower bounds), TOTW uses binary integer linear programming (ILP), and FOTW --- the Flop of the Week --- is the single-player mirror case selected under the same evidence gate. Second, it specifies a composite score whose weights are frozen per gameweek and published in the interface, converting scoring philosophy into auditable policy. Third, it defines an explainability layer --- leave-one-out re-solves, binding constraint reports, and weight panels --- that makes every selection reconstructible by a non-technical fan. Fourth, it documents an end-to-end agentic engineering workflow in which GLM-5.3-Flash acted as engineering lead under human executive oversight, with governance controls that kept production safe and an integrity policy that refused fabricated evidence and citations.
+
+\section{Product Requirements and Design Constraints}
+Five non-negotiable requirements were agreed with the platform's executive before implementation. \emph{Determinism}: identical inputs must produce byte-identical outputs, which rules out stochastic sampling and iteration-order tie-breaking. \emph{Statistical honesty}: noisy small-sample signals must not be presented as confident rankings, motivating classical small-sample tools from the sabermetrics tradition \cite{albert2001,lewis2003,silver2012}. \emph{Explainability}: every board and selection must be reconstructible from visible inputs and visible weights. \emph{Community primacy}: the Tier-1 artifact is the community-voted Fan XI; the decision-science layer supplements it and never overwrites it. \emph{Runtime feasibility}: solving must complete inside the existing JavaScript application with no external solver service.
+
+Two integrity constraints bind the whole design. Evidence may come only from an explicit allowlist of sources, and no evidence or citation may ever be fabricated --- by the system or by the AI agent operating it. Where tooling is missing, as in the currently blocked population of social-media evidence, the correct behavior is to report a blocked workstream rather than improvise substitutes. The same allowlisted social-media posts (X and Reddit) are the intended input for the sentiment component of Section~3.2, alongside on-platform votes; until the ingestion workstream unblocks, the platform runs on on-platform votes and match ratings only, and discloses that state.
+
+\section{Dual Top-5 Ranking Boards}
+
+\subsection{Composite performance score}
+Each candidate player $p$ receives a composite score
+\begin{equation}
+s_p \;=\; w_r\, r_p \;+\; w_v\, \tilde{v}_p \;+\; w_e\, \tilde{e}_p, \qquad (w_r, w_v, w_e) = (0.3,\ 0.5,\ 0.2),
+\label{eq:score}
+\end{equation}
+where $r_p$ is the normalized objective performance component, $\tilde{v}_p$ the shrunk fan-sentiment component, and $\tilde{e}_p$ the evidence component. Fan sentiment carries the largest weight by executive policy: FanPulse is a community platform, the community voice is its primary signal, and the objective components serve as stabilizers on that voice rather than the other way round. The weights are frozen before any gameweek is computed and displayed in a published weights panel; they are never tuned after results are known (Table~\ref{tab:weights}).
+
+\begin{table}[h]
+\centering
+\caption{Composite score components and frozen weights (Equation~\ref{eq:score}).}
+\label{tab:weights}
+\begin{tabular}{llll}
+\toprule
+Component & Symbol & Weight & Role \\
+\midrule
+Match rating & $r_p$ & 0.30 & objective on-pitch performance \\
+Fan sentiment (shrunk) & $\tilde{v}_p$ & 0.50 & community voice, stabilized --- the primary signal \\
+Evidence & $\tilde{e}_p$ & 0.20 & verifiable support, confidence-weighted \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Empirical-Bayes shrinkage}
+Raw sentiment $\hat{v}_p$ is measured over $n_p$ fan evidence items --- allowlisted social-media posts (X and Reddit) and on-platform votes --- on a $[0, 1]$ scale. Because low-$n$ players produce extreme but uninformative sentiment, we shrink toward a position-level prior mean $\mu_{\text{pos}}$ in the spirit of classical empirical-Bayes estimation \cite{efron1975}:
+\begin{equation}
+\tilde{v}_p \;=\; \frac{n_p}{n_p + \kappa}\, \hat{v}_p \;+\; \frac{\kappa}{n_p + \kappa}\, \mu_{\text{pos}}, \qquad \kappa = 30.
+\label{eq:shrink}
+\end{equation}
+With $\kappa = 30$, a player supported by three evidence items is pulled strongly toward the position mean, while one supported by ninety items is pulled only weakly; where no position prior is defined, sentiment is pulled toward the neutral value 0.5. This prevents a vocal micro-community from manufacturing a board-topping score from a handful of posts. The constant $\kappa$ was fixed in advance as policy rather than fitted to any gameweek, preserving the determinism requirement of Section~2.
+
+\subsection{Wilson lower bound for evidence confidence}
+Evidence reliability is scored with the Wilson score interval lower bound \cite{wilson1927}. For a player whose allowlisted evidence contains a proportion $\hat{p}_p$ of supportive items out of $n_p$, the confidence score is
+\begin{equation}
+q_p \;=\; \frac{ \hat{p}_p + \dfrac{z^2}{2 n_p} \;-\; z \sqrt{ \hat{p}_p (1-\hat{p}_p)/n_p + z^2/(4 n_p^2) } }{ 1 + z^2/n_p }, \qquad z = 1.96,
+\label{eq:wilson}
+\end{equation}
+which orders players by a conservative, near-worst-case view of their evidence: three supportive items out of three still yields a modest $q_p$, while the same proportion over fifty items yields a much larger one. The bound $q_p$ feeds the evidence component $\tilde{e}_p$ and gates TOTW eligibility (Section~4). Boards then order players by composite score with a fixed lexicographic tie-break --- score descending, minutes played descending, alphabetical by name --- which is total, independent of input enumeration order, and therefore byte-identical across runs and machines.
+
+\section{Team of the Week and Flop of the Week via Integer Programming}
+
+\subsection{Model}
+TOTW selection is the constrained-optimization heart of the system \cite{wolsey2020}. For each eligible player let $x_p \in \{0,1\}$ indicate selection; the model is
+\begin{equation}
+\begin{aligned}
+\max_{x} \quad & \sum_{p} s_p\, x_p \\
+\text{s.t.} \quad & \sum_{p} x_p = 11, \qquad \sum_{p \in \mathrm{GK}} x_p = 1, \\
+& 3 \le \sum_{p \in \mathrm{DEF}} x_p \le 5, \quad 2 \le \sum_{p \in \mathrm{MID}} x_p \le 5, \quad 1 \le \sum_{p \in \mathrm{FWD}} x_p \le 3, \\
+& \sum_{p \in C} x_p \le 2 \quad \text{for every club } C, \\
+& x_p = 0 \ \text{unless } (m_p \ge 60) \ \lor \ (m_p \ge 30 \ \land \ q_p \ge \tau), \qquad x_p \in \{0,1\},
+\end{aligned}
+\label{eq:ilp}
+\end{equation}
+where $m_p$ is minutes played in the gameweek and $\tau$ a fixed evidence-confidence floor for the partial-minute case. The eligibility gate encodes a product judgment: a player must either play a substantial match (60 minutes) or play at least half an hour while carrying sufficiently reliable allowlisted evidence. The per-club cap prevents one club from dominating the XI.
+
+Flop of the Week (FOTW) is deliberately simpler --- the unconstrained argmin of $s_p$ over eligible players, naming the week's worst-supported individual performance rather than a lineup. The identical eligibility gate applies, and the same deterministic tie-break discipline is used: an anti-award demands the same substantial minutes and reliable evidence as a Team selection, so the label cannot land on a fringe player on the strength of a handful of low-quality posts. The same small-sample discipline that prevents manufactured hype also prevents manufactured scapegoats.
+
+\subsection{Solving and explainability}
+The model is solved with \texttt{javascript-lp-solver}, a pure-JavaScript branch-and-bound implementation, over a candidate pool of a few hundred binaries; in development the solve completes in milliseconds, entirely client-side. Because the linear relaxation is solved at every branch, the system obtains an LP lower bound alongside the integer solution, functioning as a free optimality certificate for the published XI, and the same lexicographic tie-break as Section~3 keeps co-optimal solutions deterministic. Three mechanisms make the result transparent: \emph{leave-one-out re-solves} quantify each selected player's marginal contribution to the objective; \emph{binding-constraint reports} reveal which constraints were tight --- the forwards cap, say, or a club's two-player limit --- and hence why a highly scored player was left out; and the \emph{published weights panel} makes scoring philosophy visible rather than implied, converting fan disagreement from argument into diagnosis.
+
+\section{Integrity Governance and System Integration}
+The decision-science XI ships as a separately labeled board and is never written into the community's Tier-1 Fan XI. Four source files that own voting state and week locking --- the vote store, the day-one logic, the week lock, and the player ballot --- are designated red-line files that the AI engineering agent may not modify. A defect in the optimization layer therefore cannot corrupt the community artifact, and rolling the optimization layer back cannot disturb voting history. Evidence governance mirrors statistical governance: only allowlisted sources feed the evidence component, ingested content is sanitized before scoring, and the population of the evidence base from external posts is currently blocked pending web tooling. A missing data pipeline must surface as a visible blocked workstream, never as silently invented data.
+
+\section{Agentic Engineering with GLM-5.3-Flash}
+
+\subsection{Operating model}
+The engineering process was itself an experiment in agentic software delivery. GLM-5.3-Flash, a large language model by Z.ai, held a standing \emph{acting-CTO} role with three properties. It owned the methodology: tasked with selecting the operations-research techniques, it independently mapped boards to shrinkage plus Wilson ordering and TOTW to integer programming, correctly recognizing that one unified technique would be methodologically wrong. It owned repository governance: dedicated feature branches, separate audit-fix commits, a suspended in-progress branch when priorities changed, and red-line files treated as untouchable. And it operated under human oversight: the CEO approved the research synthesis and the integration plan before any implementation began. Work was decomposed into explicitly numbered tasks in strict sequence, with parallelizable items delegated to subagents carrying their task identifiers so parallel outputs could be merged deterministically (Table~\ref{tab:workflow}).
+
+\begin{table}[h]
+\centering
+\caption{Agentic workflow: tasks, outputs, and observed status.}
+\label{tab:workflow}
+\begin{tabular}{llll}
+\toprule
+Task & Phase & Output & Status \\
+\midrule
+1 & OR research synthesis & ILP + shrinkage methodology & approved \\
+2 & Integration plan & three-layer architecture & approved \\
+3-a & Ranking boards & dual Top-5 implementation & in progress \\
+3-b & ILP selector & solver + explainability & scheduled \\
+A & External evidence & allowlisted post ingestion & blocked (tooling) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Observed performance and limitations}
+Assessed qualitatively against Section~2, the workflow performed strongly on methodology selection, constraint modeling, and communication discipline. It produced a complete, citation-grounded methodology in a single pass; identified the category error of treating a small-sample ranking problem as an optimization problem (and vice versa); and chose a solver matching the deployment runtime rather than a theoretically superior tool the platform cannot run. Across the engagement no production code was touched ahead of the approved sequence, red-line files were never modified, and source-handle validation for the evidence allowlist passed with all ten handles verified.
+
+Two behaviors run against common autonomous-agent failure modes. The model declined to populate the blocked evidence workstream with plausible-looking but fabricated posts, and declined to invent citations during research; both refusals were explicit. It also surfaced the missing web-tooling dependency as a formal blocker with a stated integrity policy instead of improvising a workaround that would have looked productive.
+
+The limits are equally clear. The agent has no independent ground truth, so its self-assessments are only as good as the verification loops built around them --- executive approval gates and golden-XI regression fixtures are therefore mandatory, not optional. It cannot replace missing infrastructure: the blocked workstream waits on tooling, not on model capability. And its performance here was evaluated on methodology and governance rather than shipped implementation, so we treat this as a successful \emph{process} demonstration and defer product-level claims until the feature is measured in production.
+
+\section{Discussion and Future Work}
+The FanPulse decision layer illustrates a broader pattern for community platforms: popularity surfaces and optimization surfaces are different products and should be engineered with different mathematics, unified by a transparent frozen scoring policy. Known limitations define the roadmap. The shrinkage constant and composite weights are policy choices that should be validated by tracking how boards would differ under alternative parameters. Solver performance should be benchmarked against a commercial-grade solver as the candidate pool grows, though current millisecond behavior and the relaxation certificate make this non-urgent. The evidence pipeline connects once web tooling is available, with the blocked status published rather than hidden until then. Finally, the agentic workflow will be re-evaluated on the implementation tasks with browser-verified end-to-end testing as the completion criterion, so the platform accumulates not just a feature but a measured case study in AI-assisted delivery under human oversight.
+
+\section*{Acknowledgments}
+The methodology, architecture plan, and governance model documented here were produced by GLM-5.3-Flash (Z.ai) operating in an agentic engineering role; the author directed the process, approved all decisions, and reviewed all content.
+
+\begin{thebibliography}{9}
+\bibitem{wilson1927} E.~B. Wilson. Probable inference, the law of succession, and statistical inference. \emph{Journal of the American Statistical Association}, 22(158):209--212, 1927.
+\bibitem{efron1975} B. Efron and C. Morris. Data analysis using Stein's estimator and its generalizations. \emph{Journal of the American Statistical Association}, 70(350):311--319, 1975.
+\bibitem{wolsey2020} L.~A. Wolsey. \emph{Integer Programming}. Wiley, 2nd edition, 2020.
+\bibitem{albert2001} J. Albert and J. Bennett. \emph{Curve Ball: Baseball, Statistics, and the Role of Chance in the Game}. Copernicus (Springer), New York, 2001.
+\bibitem{lewis2003} M. Lewis. \emph{Moneyball: The Art of Winning an Unfair Game}. W.~W. Norton, New York, 2003.
+\bibitem{silver2012} N. Silver. \emph{The Signal and the Noise: Why So Many Predictions Fail --- But Some Don't}. Penguin Press, New York, 2012.
+\end{thebibliography}
+
+\end{document}

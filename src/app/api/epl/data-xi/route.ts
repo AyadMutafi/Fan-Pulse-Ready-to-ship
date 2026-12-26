@@ -3,6 +3,8 @@ import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { buildProvisional, readLock } from '@/lib/week-lock'
 import { selectDataXI } from '@/lib/or/selector'
 import { explainSelection } from '@/lib/or/explain'
+import { getDb } from '@/lib/db'
+import { getLatestMatchweek } from '@/lib/totw-generator'
 import { WEIGHT_RULE } from '@/lib/or/composite'
 
 // Data XI (beta): ILP-selected best and flop boards computed read-only from
@@ -23,16 +25,22 @@ export async function GET(request: NextRequest) {
   try {
     const latest = await readLock(0)
     const latestFanWeek = latest?.matchweek ?? 0
-    const matchweek = params.get('latest') === '1' || !requested ? latestFanWeek : requested
+    const matchweek =
+      params.get('latest') === '1' || !requested
+        ? latestFanWeek || (await getLatestMatchweek(getDb()))
+        : requested
     if (!matchweek)
-      return NextResponse.json({ dataXI: null, explanation: null, matchweek, latestFanWeek, source: null }, { headers })
+      return NextResponse.json(
+        { dataXI: null, explanation: null, matchweek, latestFanWeek, source: null },
+        { headers },
+      )
     const lock = matchweek === latestFanWeek ? latest : await readLock(matchweek)
     let pool = lock?.pool?.length ? lock.pool : null
     let provisional = false
     let source: 'locked' | 'provisional' | null = pool ? 'locked' : null
     // Living layer: before the Day+1 freeze the board stays alive and is
     // labelled provisional. Read-only computation, never a lock write.
-    if (!pool) {
+    if (!lock) {
       const live = await buildProvisional(matchweek)
       if (live?.pool?.length) {
         pool = live.pool
@@ -41,7 +49,10 @@ export async function GET(request: NextRequest) {
       }
     }
     if (!pool)
-      return NextResponse.json({ dataXI: null, explanation: null, matchweek, latestFanWeek, source: null }, { headers })
+      return NextResponse.json(
+        { dataXI: null, explanation: null, matchweek, latestFanWeek, source: null },
+        { headers },
+      )
     const selection = selectDataXI(pool, { side })
     if (!selection)
       return NextResponse.json(
@@ -52,7 +63,10 @@ export async function GET(request: NextRequest) {
           latestFanWeek,
           provisional,
           source,
-          reason: 'Not enough eligible players for any formation',
+          reason:
+            side === 'flop'
+              ? 'Awaiting verified reactions'
+              : 'No complete XI meets the formation and club limits',
         },
         { headers },
       )

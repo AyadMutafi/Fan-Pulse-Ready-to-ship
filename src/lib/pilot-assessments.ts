@@ -1,5 +1,5 @@
 import ratings from './epl-match-ratings-mw15.json' with { type: 'json' }
-import { eplSocialArchive as archive } from './epl-social-archive.ts'
+import archive from './epl-watchlist-mw14.json' with { type: 'json' }
 import { extractStatusIdFromXUrl } from './validate-x-url.ts'
 import { clubVote, type Votes } from './matchday.ts'
 import { evaluatePlayer } from './player-evaluation.ts'
@@ -60,37 +60,6 @@ export function pilotWeeks(votes: Votes | undefined, reviewed: readonly WeeklyEd
 function key(name: string) {
   const normalized = name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
   return normalized === 'gabriel dos santos magalhães' ? 'gabriel magalhães' : normalized
-}
-
-export interface MatchRatingRow {
-  playerId: string
-  name: string
-  clubCode: string
-  position: string
-  matchRating: number
-  ratingValue: number
-  evidenceUrl: string
-}
-
-// Highest rated tracked appearances for a matchweek, independent of any fan
-// sentiment. Consumers must label these rows honestly ("Match rating only")
-// and link the real rated match. Presentation fallback only: it never feeds
-// evaluatePlayer or cumulative standings, and it never invents sentiment,
-// quotes or URLs.
-export function matchRatingRowsForWeek(week: number, limit = 10): MatchRatingRow[] {
-  return appearances
-    .filter(row => row.week === week)
-    .sort((a, b) => b.matchRating - a.matchRating || a.name.localeCompare(b.name))
-    .slice(0, limit)
-    .map(row => ({
-      playerId: row.playerId,
-      name: row.name,
-      clubCode: row.clubCode,
-      position: row.position,
-      matchRating: row.matchRating,
-      ratingValue: row.matchRating / 1000,
-      evidenceUrl: row.evidenceUrl,
-    }))
 }
 
 export function rateLineup<T extends { teamCode: string; playerName: string }>(players: T[], week: number, editions: readonly WeeklyEdition[]) {

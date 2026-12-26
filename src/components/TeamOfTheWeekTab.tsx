@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, ChevronLeft, ChevronRight, MessagesSquare, Share2, Shield, Zap } from 'lucide-react'
 import { boardMood, completeFanXI, fetchTOTW, FORMATION_ROWS, type TOTWPlayerData } from '@/lib/totw-view'
+import DualTop5Boards from './DualTop5Boards'
 import { TOTWPulseDialog } from './TOTWPulseDialog'
 import { TOTWShareDialog } from './TOTWShareDialog'
 import { FieldLines, WeeklyTile } from './WeeklyTile'
@@ -190,6 +191,7 @@ export default function TeamOfTheWeekTab() {
           Share XI
         </button>
       )}
+      {mw > 0 && <DualTop5Boards matchweek={mw} />}
       {selected && (
         <TOTWPulseDialog
           player={selected}
