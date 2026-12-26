@@ -23,6 +23,33 @@
       "fragment": "Cherki is the real"
     },
     {
+      "week": 1,
+      "playerId": 737066,
+      "player": "Erling Haaland",
+      "opponent": "AFC Bournemouth",
+      "fixtureDate": "2026-08-23",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1vw9cqe/comment/p5ffkfw/",
+      "fragment": "Haaland missed one chance"
+    },
+    {
+      "week": 1,
+      "playerId": 737066,
+      "player": "Erling Haaland",
+      "opponent": "AFC Bournemouth",
+      "fixtureDate": "2026-08-23",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1vw9cqe/comment/p5fj41h/",
+      "fragment": "Haaland was amazing at everything except shooting"
+    },
+    {
+      "week": 1,
+      "playerId": 618878,
+      "player": "Gianluigi Donnarumma",
+      "opponent": "AFC Bournemouth",
+      "fixtureDate": "2026-08-23",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1vw9cqe/comment/p5f73p9/",
+      "fragment": "Donnarumma? kept us in the game"
+    },
+    {
       "week": 2,
       "playerId": 654096,
       "player": "Declan Rice",
@@ -59,6 +86,33 @@
       "fragment": "Odegaard take a bow"
     },
     {
+      "week": 3,
+      "playerId": 562727,
+      "player": "David Raya",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-09-06",
+      "comment": "https://www.reddit.com/r/Gunners/comments/1w92fca/comment/p876yb2/",
+      "fragment": "Raya is worth his weight"
+    },
+    {
+      "week": 3,
+      "playerId": 562727,
+      "player": "David Raya",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-09-06",
+      "comment": "https://www.reddit.com/r/Gunners/comments/1w92fca/comment/p87btjz/",
+      "fragment": "David Raya must have come"
+    },
+    {
+      "week": 3,
+      "playerId": 562727,
+      "player": "David Raya",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-09-06",
+      "comment": "https://www.reddit.com/r/Gunners/comments/1w92fca/comment/p87wqsy/",
+      "fragment": "praise david raya"
+    },
+    {
       "week": 4,
       "playerId": 618878,
       "player": "Gianluigi Donnarumma",
@@ -66,6 +120,15 @@
       "fixtureDate": "2026-09-13",
       "comment": "https://www.reddit.com/r/MCFC/comments/1wfdsuq/comment/p9l38an/",
       "fragment": "What a save by Donnarumma"
+    },
+    {
+      "week": 4,
+      "playerId": 618878,
+      "player": "Gianluigi Donnarumma",
+      "opponent": "Manchester United",
+      "fixtureDate": "2026-09-13",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1wfdsuq/comment/p9ldn5y/",
+      "fragment": "That Donna save"
     },
     {
       "week": 5,
@@ -95,6 +158,15 @@
       "fragment": "Dias and Nunes definitely"
     },
     {
+      "week": 5,
+      "playerId": 1104053,
+      "player": "Rayan Cherki",
+      "opponent": "Sunderland",
+      "fixtureDate": "2026-09-20",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1wlj9j8/comment/paz7yq5/",
+      "fragment": "Cherki kept slowing down the tempo"
+    },
+    {
       "week": 6,
       "playerId": 614006,
       "player": "Rúben Dias",
@@ -102,6 +174,15 @@
       "fixtureDate": "2026-10-11",
       "comment": "https://www.reddit.com/r/MCFC/comments/1x3dx41/comment/pfaeibq/",
       "fragment": "Dias’ best match"
+    },
+    {
+      "week": 6,
+      "playerId": 933576,
+      "player": "Antoine Semenyo",
+      "opponent": "Liverpool",
+      "fixtureDate": "2026-10-11",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1x39nha/comment/pf9mizn/",
+      "fragment": "Semenyo pushing araujo"
     },
     {
       "week": 7,
@@ -131,6 +212,15 @@
       "fragment": "semenyo touch still"
     },
     {
+      "week": 7,
+      "playerId": 618878,
+      "player": "Gianluigi Donnarumma",
+      "opponent": "Ipswich Town",
+      "fixtureDate": "2026-10-17",
+      "comment": "https://www.reddit.com/r/MCFC/comments/1x8dwp5/comment/phbydpw/",
+      "fragment": "Donnarumma, Dias and Guehi frighten me"
+    },
+    {
       "week": 8,
       "playerId": 618878,
       "player": "Gianluigi Donnarumma",
@@ -138,6 +228,15 @@
       "fixtureDate": "2026-10-24",
       "comment": "https://www.reddit.com/r/avfc/comments/1xe8lnv/comment/19rl2phpl6ns5/",
       "fragment": "Donnarumma is the most overrated"
+    },
+    {
+      "week": 8,
+      "playerId": 737066,
+      "player": "Erling Haaland",
+      "opponent": "Aston Villa",
+      "fixtureDate": "2026-10-24",
+      "comment": "https://www.reddit.com/r/avfc/comments/1xe8lnv/comment/19rl277z1pc6c/",
+      "fragment": "Haaland climbs over everyone"
     },
     {
       "week": 9,
@@ -149,6 +248,15 @@
       "fragment": "Raya, great performance"
     },
     {
+      "week": 9,
+      "playerId": 654096,
+      "player": "Declan Rice",
+      "opponent": "Liverpool",
+      "fixtureDate": "2026-11-01",
+      "comment": "https://www.reddit.com/r/Gunners/comments/1xlagjx/comment/19rzr1qiszqv9/",
+      "fragment": "Rice is literally turning into De Bruyne"
+    },
+    {
       "week": 10,
       "playerId": 1096353,
       "player": "Cole Palmer",
@@ -156,6 +264,33 @@
       "fixtureDate": "2026-11-08",
       "comment": "https://www.reddit.com/r/chelseafc/comments/1xr2mhw/comment/19sc28fg7m4zn/",
       "fragment": "Palmer and Rogers especially looked off"
+    },
+    {
+      "week": 10,
+      "playerId": 1137668,
+      "player": "Moisés Caicedo",
+      "opponent": "Sunderland",
+      "fixtureDate": "2026-11-08",
+      "comment": "https://www.reddit.com/r/chelseafc/comments/1xr2mhw/comment/19sc2sq4ycc04/",
+      "fragment": "Caicedo defend Brobbey"
+    },
+    {
+      "week": 10,
+      "playerId": 422685,
+      "player": "Bruno Fernandes",
+      "opponent": "Aston Villa",
+      "fixtureDate": "2026-11-08",
+      "comment": "https://www.reddit.com/r/ManchesterUnited/comments/1xr0zba/comment/19sc60jyc2asi/",
+      "fragment": "Bruno getting frustrated"
+    },
+    {
+      "week": 10,
+      "playerId": 863098,
+      "player": "Matheus Cunha",
+      "opponent": "Aston Villa",
+      "fixtureDate": "2026-11-08",
+      "comment": "https://www.reddit.com/r/ManchesterUnited/comments/1xr0zba/comment/19sc2p2sojb50/",
+      "fragment": "Cunha is at his best"
     },
     {
       "week": 11,
@@ -176,6 +311,33 @@
       "fragment": "Wirtz should have a million"
     },
     {
+      "week": 11,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Manchester United",
+      "fixtureDate": "2026-11-22",
+      "comment": "https://www.reddit.com/r/reddevils/comments/1y2t7f8/comment/19t11cu99cpz4/",
+      "fragment": "Isak is NEVER getting there"
+    },
+    {
+      "week": 11,
+      "playerId": 1152455,
+      "player": "Florian Wirtz",
+      "opponent": "Manchester United",
+      "fixtureDate": "2026-11-22",
+      "comment": "https://www.reddit.com/r/reddevils/comments/1y2t7f8/comment/19t12h87tnptu/",
+      "fragment": "No booking for Wirtz"
+    },
+    {
+      "week": 11,
+      "playerId": 422685,
+      "player": "Bruno Fernandes",
+      "opponent": "Liverpool",
+      "fixtureDate": "2026-11-22",
+      "comment": "https://www.reddit.com/r/reddevils/comments/1y2t7f8/comment/19t14gquf041v/",
+      "fragment": "Bruno should have thrown his leg out"
+    },
+    {
       "week": 12,
       "playerId": 690107,
       "player": "Alexander Isak",
@@ -183,6 +345,42 @@
       "fixtureDate": "2026-11-29",
       "comment": "https://www.reddit.com/r/soccer/comments/1y8f7eu/comment/19tdbqqmd3shw/",
       "fragment": "Isak was awful"
+    },
+    {
+      "week": 12,
+      "playerId": 846005,
+      "player": "Dominik Szoboszlai",
+      "opponent": "Everton",
+      "fixtureDate": "2026-11-29",
+      "comment": "https://www.reddit.com/r/soccer/comments/1y8f7eu/comment/19tdc4zcmadc3/",
+      "fragment": "Szobo had poor deliveries"
+    },
+    {
+      "week": 12,
+      "playerId": 1152455,
+      "player": "Florian Wirtz",
+      "opponent": "Everton",
+      "fixtureDate": "2026-11-29",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1y8c44u/comment/19tdbaozpwko4/",
+      "fragment": "Nobody can knock Wirtz today"
+    },
+    {
+      "week": 12,
+      "playerId": 1152455,
+      "player": "Florian Wirtz",
+      "opponent": "Everton",
+      "fixtureDate": "2026-11-29",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1y8c44u/comment/19tdbaeui90o2/",
+      "fragment": "Wirtz needs more applause"
+    },
+    {
+      "week": 12,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Everton",
+      "fixtureDate": "2026-11-29",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1y8c44u/comment/19tdbgehfxwgw/",
+      "fragment": "Isak is so bad"
     },
     {
       "week": 13,
@@ -203,6 +401,33 @@
       "fragment": "Wirtz is absolutely IMMENSE"
     },
     {
+      "week": 13,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Sunderland",
+      "fixtureDate": "2026-12-02",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1ybb7y5/comment/19tj8y94776f6/",
+      "fragment": "Isak looks knackered"
+    },
+    {
+      "week": 13,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Sunderland",
+      "fixtureDate": "2026-12-02",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1ybb7y5/comment/19tj9hp6x81mp/",
+      "fragment": "Isak needs a loooong rest"
+    },
+    {
+      "week": 13,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Sunderland",
+      "fixtureDate": "2026-12-02",
+      "comment": "https://www.reddit.com/r/LiverpoolFC/comments/1ybb7y5/comment/19tjgbhunj5tw/",
+      "fragment": "Isak's tiredness is going to cost us points"
+    },
+    {
       "week": 14,
       "playerId": 1137668,
       "player": "Moisés Caicedo",
@@ -212,6 +437,42 @@
       "fragment": "Massive Caicedo"
     },
     {
+      "week": 14,
+      "playerId": 1137668,
+      "player": "Moisés Caicedo",
+      "opponent": "Liverpool",
+      "fixtureDate": "2026-12-05",
+      "comment": "https://www.reddit.com/r/soccer/comments/1ydgqas/comment/19to2a8v5n0h0/",
+      "fragment": "caicedo is an animal"
+    },
+    {
+      "week": 14,
+      "playerId": 690107,
+      "player": "Alexander Isak",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-12-05",
+      "comment": "https://www.reddit.com/r/soccer/comments/1ydgqas/comment/19to0z7bzo2sl/",
+      "fragment": "Isak was on the pitch"
+    },
+    {
+      "week": 14,
+      "playerId": 319784,
+      "player": "Alisson Becker",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-12-05",
+      "comment": "https://www.reddit.com/r/soccer/comments/1ydgqas/comment/19to2bckg1f6s/",
+      "fragment": "Without Alisson, this would have been"
+    },
+    {
+      "week": 14,
+      "playerId": 319784,
+      "player": "Alisson Becker",
+      "opponent": "Chelsea",
+      "fixtureDate": "2026-12-05",
+      "comment": "https://www.reddit.com/r/soccer/comments/1ydgqas/comment/19to1vfoxdfz4/",
+      "fragment": "saves of the season from alisson"
+    },
+    {
       "week": 15,
       "playerId": 1096353,
       "player": "Cole Palmer",
@@ -219,6 +480,15 @@
       "fixtureDate": "2026-12-12",
       "comment": "https://www.reddit.com/r/chelseafc/comments/1yjbx1g/comment/19u0y2soez50j/",
       "fragment": "Palmer and Rogers both got on the scoresheet"
+    },
+    {
+      "week": 15,
+      "playerId": 1137668,
+      "player": "Moisés Caicedo",
+      "opponent": "Manchester City",
+      "fixtureDate": "2026-12-12",
+      "comment": "https://www.reddit.com/r/chelseafc/comments/1yjbx1g/comment/19u0y297yg6cl/",
+      "fragment": "Caicedo picking up a knock impacted him"
     }
   ]
 }

@@ -1,4 +1,5 @@
 // Read-only research inventory. No writes to the weekly pipeline or the database.
+import { check, collect, timingFromFeed, windowFor } from './historical-window.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
@@ -9,19 +10,8 @@ assert.equal(review.season, archive.season)
 assert.equal(review.status, 'research-only')
 assert.equal(review.cutoffVerified, false)
 
-// Optional approved Reddit /api/info Listing export. Never log authors or bodies.
-const listing = process.argv[2] ? read(process.argv[2]) : null
-const metadata = new Map()
-if (listing) {
-  assert.equal(listing.kind, 'Listing')
-  for (const { kind, data } of listing.data.children) {
-    if (kind !== 't1') continue
-    assert(!metadata.has(data.id), 'Duplicate metadata ID')
-    metadata.set(data.id, data)
-  }
-}
 const weeks = Array.from({ length: 15 }, (_, i) => ({
-  week: i + 1, appearances: 0, players: new Set(), comments: 0, utcMatched: 0,
+  week: i + 1, appearances: 0, players: new Set(), comments: 0, utcMatched: 0, inWindow: 0,
 }))
 for (const player of archive.players)
   for (const match of player.matches)
@@ -38,7 +28,7 @@ for (const row of review.comments) {
     m.date === fixtureDate && m.minutes > 0), 'No matching appearance for ' + comment)
   const link = /^https:\/\/www\.reddit\.com\/r\/(\w+)\/comments\/([a-z0-9]+)\/comment\/([a-z0-9]+)\/$/.exec(comment)
   assert(link, 'Expected a direct Reddit comment')
-  const [, sub, thread, id] = link
+  const [, , , id] = link
   assert(!seen.has(id), 'Duplicate comment ' + id)
   assert(fragment.trim() && fragment.split(/\s+/).length <= 10)
   seen.add(id)
@@ -46,22 +36,38 @@ for (const row of review.comments) {
   const bucket = weeks[week - 1]
   bucket.players.add(playerId)
   bucket.comments++
-  const post = metadata.get(id)
-  if (post) {
-    assert.equal(post.link_id, 't3_' + thread)
-    assert.equal(post.subreddit.toLowerCase(), sub.toLowerCase())
-    assert.equal(post.edited, false, 'Review edits separately')
-    assert(post.body.includes(fragment), 'Changed or unavailable text for ' + id)
-    assert(Number.isSafeInteger(post.created_utc) && post.created_utc > 0)
-    bucket.utcMatched++
-    console.log(id, new Date(post.created_utc * 1000).toISOString())
+}
+
+// Offline by default. Never print or persist raw Reddit bodies or authors.
+const [, , source, timingPath] = process.argv
+const live = source === '--live'
+const listing = live ? await collect([...seen], process.env) : source ? read(source) : null
+const timing = timingPath ? read(timingPath) : live ? await timingFromFeed(process.env) : null
+const metadata = new Map()
+if (source) {
+  assert.equal(listing?.kind, 'Listing')
+  for (const { kind, data } of listing.data.children) {
+    if (kind !== 't1') continue
+    assert(!metadata.has(data.id), 'Duplicate metadata ID')
+    metadata.set(data.id, data)
   }
 }
+const results = review.comments.map(row => {
+  const id = row.comment.split('/').at(-2)
+  const player = archive.players.find(p => p.playerId === row.playerId)
+  const result = check(row, metadata.get(id), windowFor(row, player.club, timing))
+  const bucket = weeks[row.week - 1]
+  if (result.created) bucket.utcMatched++
+  if (result.status === 'in-window') bucket.inWindow++
+  return { id, week: row.week, ...result }
+})
+if (source) console.table(results)
 console.table(weeks.map(({ players, ...week }) => ({ ...week, covered: players.size })))
 console.log({
   comments: seen.size, players: ids.size,
   covered: weeks.reduce((n, w) => n + w.players.size, 0),
   appearances: weeks.reduce((n, w) => n + w.appearances, 0),
   missingMetadata: [...seen].filter(id => !metadata.has(id)).map(id => 't1_' + id),
-  cutoffVerified: false,
+  inWindow: results.filter(r => r.status === 'in-window').length,
+  unresolved: results.filter(r => !r.cutoff).length,
 })

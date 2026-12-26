@@ -125,7 +125,7 @@ export function redditEnabled(env: Env) {
     env.REDDIT_APPROVED === '1'
   )
 }
-async function redditSession(env: Env) {
+export async function redditSession(env: Env) {
   const agent = env.REDDIT_USER_AGENT!
   const basic = Buffer.from(env.REDDIT_CLIENT_ID + ':' + env.REDDIT_CLIENT_SECRET).toString('base64')
   const result = await api(
