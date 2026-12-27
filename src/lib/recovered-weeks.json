@@ -1,0 +1,492 @@
+[
+  {
+    "edition": {
+      "matchweek": 2,
+      "publishedAt": "2026-09-01T20:57:39.000Z",
+      "players": [
+        {
+          "name": "Bukayo Saka",
+          "clubCode": "ARS",
+          "position": "MF",
+          "playerId": "fpl-12",
+          "posts": [
+            {
+              "url": "https://x.com/xrongest/status/2094520613117313535",
+              "authorKey": "275c4b8805b115c34646b186f023bc542c164b3bd7d700c3065af93463e21c3f",
+              "stance": 1,
+              "excerpt": "SAKA!!!!!! Get in there!"
+            },
+            {
+              "url": "https://x.com/jarwokuat/status/2094530678360879220",
+              "authorKey": "6504d824142aefacb2758867628db0d13922d35b528a464f825dc4eb41ae4e55",
+              "stance": 1,
+              "excerpt": "Arsenal 👍🏻👏🏻👏🏻👏🏻 (Saka)"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 2,
+      "finishes": {
+        "11": "2026-08-28T20:53:47Z",
+        "12": "2026-08-29T15:52:38Z",
+        "13": "2026-08-29T15:54:37Z",
+        "14": "2026-08-29T13:26:59Z",
+        "15": "2026-08-29T18:20:51Z",
+        "16": "2026-08-30T14:57:50Z",
+        "17": "2026-08-30T14:54:23Z",
+        "18": "2026-08-30T17:26:46Z",
+        "19": "2026-08-30T14:50:47Z",
+        "20": "2026-08-31T20:57:39Z"
+      },
+      "ratings": {
+        "fpl-12": {
+          "value": 10,
+          "url": "https://fantasy.premierleague.com/api/event/2/live/",
+          "matches": [
+            {
+              "bps": 46,
+              "percent": 100,
+              "fixture": 20
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 4,
+      "publishedAt": "2026-09-15T20:52:41.000Z",
+      "players": [
+        {
+          "name": "Florian Wirtz",
+          "clubCode": "LIV",
+          "position": "MF",
+          "playerId": "LIV-florian-wirtz",
+          "posts": [
+            {
+              "url": "https://x.com/Danny7Gallagher/status/2098781906624004488",
+              "authorKey": "040d0273e62d18695c8a76b1ca2ff76d56530e8048de046517d06173fe918c90",
+              "stance": 1,
+              "excerpt": "Florian Wirtz is everywhere for Liverpool"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 4,
+      "finishes": {
+        "31": "2026-09-12T15:58:47Z",
+        "32": "2026-09-12T15:58:41Z",
+        "33": "2026-09-12T15:56:25Z",
+        "34": "2026-09-12T15:58:28Z",
+        "35": "2026-09-12T15:50:51Z",
+        "36": "2026-09-12T20:55:49Z",
+        "37": "2026-09-12T18:21:27Z",
+        "38": "2026-09-13T14:54:10Z",
+        "39": "2026-09-13T17:23:44Z",
+        "40": "2026-09-14T20:52:41Z"
+      },
+      "ratings": {
+        "LIV-florian-wirtz": {
+          "value": 5.645161290322581,
+          "url": "https://fantasy.premierleague.com/api/event/4/live/",
+          "matches": [
+            {
+              "bps": 14,
+              "percent": 56.45161290322581,
+              "fixture": 35
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 7,
+      "publishedAt": "2026-10-20T20:57:49.000Z",
+      "players": [
+        {
+          "name": "Erling Haaland",
+          "clubCode": "MCI",
+          "position": "FW",
+          "playerId": "fpl-411",
+          "posts": [
+            {
+              "url": "https://x.com/cloudyraven4/status/2111511588469354664",
+              "authorKey": "ef6d93a702426618c0129e850259bfd4a1d47b53ec85393a9a83994dd51e23c2",
+              "stance": 1,
+              "excerpt": "Haaland doesn’t chase records"
+            },
+            {
+              "url": "https://x.com/maliba_harith/status/2111525650376908987",
+              "authorKey": "457af10bde9479effb00286e1039a860378898b8549bb3c27bdd20c2b08a0791",
+              "stance": 1,
+              "excerpt": "Haaland is a goal machine"
+            },
+            {
+              "url": "https://x.com/BrightO2025/status/2111514387374850181",
+              "authorKey": "68e51fb289be3994904943e6fd609a9450dca154450a0779240e14393939efdc",
+              "stance": 1,
+              "excerpt": "Haaland makes scoring goals look easy"
+            },
+            {
+              "url": "https://x.com/RashidUnas/status/2111599781311344853",
+              "authorKey": "73d035b41e68776033180048365acb7ee56b3c32aa9ca0a38204c2fc0b0f562c",
+              "stance": 1,
+              "excerpt": "Erling Haaland is the greatest striker"
+            },
+            {
+              "url": "https://x.com/thomasbinfield5/status/2111753282234298533",
+              "authorKey": "6c286f50ae945b031501c20c45a123d251bc343fd1730c765046c346c1ff3a08",
+              "stance": 1,
+              "excerpt": "Brilliant erling well done"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 7,
+      "finishes": {
+        "61": "2026-10-18T14:57:55Z",
+        "62": "2026-10-17T16:04:49Z",
+        "63": "2026-10-18T14:53:45Z",
+        "64": "2026-10-17T13:35:08Z",
+        "65": "2026-10-17T15:53:58Z",
+        "66": "2026-10-18T14:53:24Z",
+        "67": "2026-10-17T16:02:38Z",
+        "68": "2026-10-17T18:24:55Z",
+        "69": "2026-10-18T17:24:18Z",
+        "70": "2026-10-19T20:57:49Z"
+      },
+      "ratings": {
+        "fpl-411": {
+          "value": 10,
+          "url": "https://fantasy.premierleague.com/api/event/7/live/",
+          "matches": [
+            {
+              "bps": 71,
+              "percent": 100,
+              "fixture": 67
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 9,
+      "publishedAt": "2026-11-03T21:57:16.000Z",
+      "players": [
+        {
+          "name": "Declan Rice",
+          "clubCode": "ARS",
+          "position": "MF",
+          "playerId": "fpl-13",
+          "posts": [
+            {
+              "url": "https://x.com/adamkeys_/status/2116960081451311160",
+              "authorKey": "8439c354baf71615636d4addceef7138c930c835c9c666aedb8e3dd713d5645f",
+              "stance": 1,
+              "excerpt": "Cherish every moment you watch Declan Rice"
+            },
+            {
+              "url": "https://x.com/Afc_DW/status/2116961543757627872",
+              "authorKey": "20c106fca7c111d4729fb2cc02ca91424d394c821b34dc96ecfd6815e01d6a0c",
+              "stance": 1,
+              "excerpt": "Declan rice is the best midfielder"
+            },
+            {
+              "url": "https://x.com/TILIKI_OS/status/2116961371849912480",
+              "authorKey": "d005a1b89ee04a6e568d726957c7d6f7f0cafe28fb9f6efdbe0d6353c7de2f52",
+              "stance": 1,
+              "excerpt": "Declan Rice. Best central midfielder"
+            },
+            {
+              "url": "https://x.com/WoklzYT/status/2116961080001896812",
+              "authorKey": "0fb42e876f581eb963638cbf2c1489c352db7af6d536939e9b210700479b48f2",
+              "stance": 1,
+              "excerpt": "Declan Rice has actually got even better"
+            },
+            {
+              "url": "https://x.com/Philopearl_Afc/status/2116951739878305988",
+              "authorKey": "6327183e8ea0a50cb88aa16c35d89440b4d6a4a67cebaecb91a12b39f7161fc4",
+              "stance": 1,
+              "excerpt": "Declan Rice, I’m lost for words"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 9,
+      "finishes": {
+        "81": "2026-10-31T21:57:21Z",
+        "82": "2026-10-31T16:56:10Z",
+        "83": "2026-10-31T16:51:26Z",
+        "84": "2026-10-31T14:30:43Z",
+        "85": "2026-10-31T16:56:59Z",
+        "86": "2026-10-31T16:54:50Z",
+        "87": "2026-11-01T18:26:11Z",
+        "88": "2026-10-31T16:53:13Z",
+        "89": "2026-11-02T21:57:16Z",
+        "90": "2026-10-31T19:24:57Z"
+      },
+      "ratings": {
+        "fpl-13": {
+          "value": 9.5,
+          "url": "https://fantasy.premierleague.com/api/event/9/live/",
+          "matches": [
+            {
+              "bps": 32,
+              "percent": 95,
+              "fixture": 87
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 11,
+      "publishedAt": "2026-11-24T22:02:16.000Z",
+      "players": [
+        {
+          "name": "Florian Wirtz",
+          "clubCode": "LIV",
+          "position": "MF",
+          "playerId": "LIV-florian-wirtz",
+          "posts": [
+            {
+              "url": "https://x.com/ypaullow/status/2124874421731000674",
+              "authorKey": "b84fe2e6654edc65a35433a518a5e0ffbc2ce599ab1e2cb6fe13107f0b13d606",
+              "stance": 1,
+              "excerpt": "Star Boy Florian wirtz"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 11,
+      "finishes": {
+        "101": "2026-11-21T16:50:51Z",
+        "102": "2026-11-21T16:52:51Z",
+        "103": "2026-11-23T22:02:16Z",
+        "104": "2026-11-21T16:58:11Z",
+        "105": "2026-11-21T16:56:23Z",
+        "106": "2026-11-22T15:57:31Z",
+        "107": "2026-11-22T18:24:21Z",
+        "108": "2026-11-21T14:21:23Z",
+        "109": "2026-11-21T19:27:07Z",
+        "110": "2026-11-21T16:55:25Z"
+      },
+      "ratings": {
+        "LIV-florian-wirtz": {
+          "value": 10,
+          "url": "https://fantasy.premierleague.com/api/event/11/live/",
+          "matches": [
+            {
+              "bps": 69,
+              "percent": 100,
+              "fixture": 107
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 13,
+      "publishedAt": "2026-12-04T21:53:15.000Z",
+      "players": [
+        {
+          "name": "Bruno Borges Fernandes",
+          "clubCode": "MUN",
+          "position": "MF",
+          "playerId": "fpl-426",
+          "posts": [
+            {
+              "url": "https://x.com/Begz_001/status/2128261596241641510",
+              "authorKey": "133dd6a1352c0fa5e4b9f4221e90c58af8af124e2bb40858c4cdda7967041ffe",
+              "stance": -1,
+              "excerpt": "Bruno's poor performance"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 13,
+      "finishes": {
+        "121": "2026-12-02T22:10:29Z",
+        "122": "2026-12-02T22:04:25Z",
+        "123": "2026-12-02T22:06:56Z",
+        "124": "2026-12-02T21:24:52Z",
+        "125": "2026-12-01T21:53:20Z",
+        "126": "2026-12-02T21:32:05Z",
+        "127": "2026-12-02T21:28:25Z",
+        "128": "2026-12-02T21:21:23Z",
+        "129": "2026-12-02T22:07:42Z",
+        "130": "2026-12-03T21:53:15Z"
+      },
+      "ratings": {
+        "fpl-426": {
+          "value": 2.2580645161290325,
+          "url": "https://fantasy.premierleague.com/api/event/13/live/",
+          "matches": [
+            {
+              "bps": 4,
+              "percent": 22.580645161290324,
+              "fixture": 129
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "edition": {
+      "matchweek": 14,
+      "publishedAt": "2026-12-07T18:21:07.000Z",
+      "players": [
+        {
+          "name": "Bruno Borges Fernandes",
+          "clubCode": "MUN",
+          "position": "MF",
+          "playerId": "fpl-426",
+          "posts": [
+            {
+              "url": "https://x.com/Manu18781/status/2129343434347450724",
+              "authorKey": "cf3f12f6103ee451a5cb42871674c666e572a21fa23405d0b39944f152355837",
+              "stance": 0,
+              "excerpt": "where has that Bruno been all season?"
+            },
+            {
+              "url": "https://x.com/FundingPredicts/status/2129355535396823495",
+              "authorKey": "04776815e30eee41d2f21323d0127c6baf7bb8cba9a5382eb2b49c41fccc7ca7",
+              "stance": -1,
+              "excerpt": "Bruno and Brilliance in the same sentence?"
+            },
+            {
+              "url": "https://x.com/blac_iish/status/2129509683635372448",
+              "authorKey": "360fafac5f6289c9f62a247c6c49283ceee6bd872688df626c6f3c210f049972",
+              "stance": 1,
+              "excerpt": "Bruno's goal is the coldest"
+            },
+            {
+              "url": "https://x.com/quincyquinn11/status/2129422052595814739",
+              "authorKey": "36a966021b80c9f055f81d91cb35f053befa2015f459dfde714564908ba714e2",
+              "stance": 0,
+              "excerpt": "Bruno does this every game"
+            },
+            {
+              "url": "https://x.com/skyhigh20002/status/2129543083427594446",
+              "authorKey": "bc14eb01c344fe48727722375dc824bc5fd168a168f6832b066887be5efabf2f",
+              "stance": -1,
+              "excerpt": "Brilliance isnt the word"
+            }
+          ]
+        },
+        {
+          "name": "Declan Rice",
+          "clubCode": "ARS",
+          "position": "MF",
+          "playerId": "fpl-13",
+          "posts": [
+            {
+              "url": "https://x.com/PSGINT_/status/2129674575495491910",
+              "authorKey": "444cfa243477f59ef97d8117f7a1906148881afb994a8d772984edb8c54d0709",
+              "stance": 1,
+              "excerpt": "Declan Rice is such a Great player"
+            }
+          ]
+        },
+        {
+          "name": "Erling Haaland",
+          "clubCode": "MCI",
+          "position": "FW",
+          "playerId": "fpl-411",
+          "posts": [
+            {
+              "url": "https://x.com/aidden18871/status/2129316512909623596",
+              "authorKey": "ebf3bc28b68607899bc0809d6e890794534cf575ce5a14629ef00bb53d4e241c",
+              "stance": 1,
+              "excerpt": "GOALLLLL!!!!! HAALAND"
+            },
+            {
+              "url": "https://x.com/edu_onyia/status/2129316579431358552",
+              "authorKey": "b4f7e25225b8694290e26a6cd055650a68ffb702a01c860841eebc848ecfd123",
+              "stance": 1,
+              "excerpt": "The inevitable!!!! ⚽️ haaland"
+            },
+            {
+              "url": "https://x.com/kirakirapinko28/status/2129317093288145249",
+              "authorKey": "b0111bfa9d89d935dc46e31b51d62bd6c921ec1fdd5b8e97f2a7b5afb74f2b9b",
+              "stance": 1,
+              "excerpt": "As expected, Erling!"
+            }
+          ]
+        }
+      ]
+    },
+    "round": {
+      "week": 14,
+      "finishes": {
+        "131": "2026-12-05T16:55:37Z",
+        "132": "2026-12-05T16:55:18Z",
+        "133": "2026-12-05T21:55:29Z",
+        "134": "2026-12-05T14:26:48Z",
+        "135": "2026-12-06T15:53:08Z",
+        "136": "2026-12-05T16:53:01Z",
+        "137": "2026-12-05T18:31:58Z",
+        "138": "2026-12-06T15:58:14Z",
+        "139": "2026-12-05T19:21:10Z",
+        "140": "2026-12-06T18:21:07Z"
+      },
+      "ratings": {
+        "fpl-426": {
+          "value": 10,
+          "url": "https://fantasy.premierleague.com/api/event/14/live/",
+          "matches": [
+            {
+              "bps": 63,
+              "percent": 100,
+              "fixture": 137
+            }
+          ]
+        },
+        "fpl-13": {
+          "value": 9.5,
+          "url": "https://fantasy.premierleague.com/api/event/14/live/",
+          "matches": [
+            {
+              "bps": 27,
+              "percent": 95,
+              "fixture": 140
+            }
+          ]
+        },
+        "fpl-411": {
+          "value": 8.870967741935484,
+          "url": "https://fantasy.premierleague.com/api/event/14/live/",
+          "matches": [
+            {
+              "bps": 19,
+              "percent": 88.70967741935483,
+              "fixture": 133
+            }
+          ]
+        }
+      }
+    }
+  }
+]

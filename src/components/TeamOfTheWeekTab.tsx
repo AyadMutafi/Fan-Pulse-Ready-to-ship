@@ -69,12 +69,12 @@ export default function TeamOfTheWeekTab() {
             role="status"
             className={`mt-2 inline-flex w-fit items-center rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] ${provisional ? 'border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'border-emerald-700/50 bg-emerald-700/10 text-emerald-700 dark:text-emerald-300'}`}
           >
-            {provisional ? 'Provisional · Live fan feeling · freezes Day+1' : 'Final · Day+1'}
+            {provisional ? 'Provisional · Live fan feeling · freezes Day+1' : data?.history?.coverage?.[mw] ? 'Recovered archive' : 'Final · Day+1'}
           </p>
         )}
         {ready && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            MW {mw} · {provisional ? 'Updates as reactions arrive' : 'Locked lineup'} ·{' '}
+            MW {mw} · {provisional ? 'Updates as reactions arrive' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
             {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
@@ -92,7 +92,7 @@ export default function TeamOfTheWeekTab() {
           <select aria-label="Select matchweek" className="h-11 min-w-0 max-w-[68%] rounded-lg border bg-background px-2"
             value={mw} onChange={e => setWeek(Number(e.target.value))}>
             {Array.from({length:lastWeek}, (_,i) => lastWeek-i).map(w => (
-              <option key={w} value={w}>Matchweek {w}{data?.history && !data.history.available.includes(w) ? ' · No XI' : ''}</option>
+              <option key={w} value={w}>Matchweek {w}{data?.history && !data.history.available.includes(w) ? (data.history.coverage?.[w] ? ' · Partial' : ' · No XI') : ''}</option>
             ))}
           </select>
           <button

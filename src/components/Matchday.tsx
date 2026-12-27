@@ -585,7 +585,7 @@ export default function Matchday() {
               >
                 {availableWeeks.map((mw) => (
                   <option key={mw} value={mw}>
-                    Matchweek {mw}{history && !history.available.includes(mw) ? ' · Awaiting evidence' : mw === latestWeek ? ' · Latest' : ''}
+                    Matchweek {mw}{history && !history.available.includes(mw) ? (history.coverage?.[mw] ? ' · Partial' : ' · Awaiting evidence') : mw === latestWeek ? ' · Latest' : ''}
                   </option>
                 ))}
               </select>
