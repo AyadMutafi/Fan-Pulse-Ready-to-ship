@@ -1,4 +1,5 @@
 import { signalRating, type Signal } from './fan-xi.ts'
+import { observedMood } from './observed-mood.ts'
 import { fanRating } from './fan-rating.ts'
 export { playerMoods, playerMood, validScore } from './fan-rating.ts'
 
@@ -37,7 +38,12 @@ export function scoreToMoodEmoji(value: unknown): string | null {
 }
 
 export function weeklyMood(player: Signal) {
-  return signalRating(player) ?? undefined
+  const eligible = signalRating(player)
+  if (!eligible) return undefined
+  // Older source-only editions already carry observed sentiment.
+  if (!player.stats) return eligible
+  if (player.stats.T !== player.playerPosts) return undefined
+  return observedMood(player.stats, player.evidenceUrl) ?? undefined
 }
 
 export const boardMood = weeklyMood

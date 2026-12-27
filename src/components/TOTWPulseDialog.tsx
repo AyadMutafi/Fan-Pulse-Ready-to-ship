@@ -1,5 +1,6 @@
 'use client'
 
+import { observedMood } from '@/lib/observed-mood'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, Check, Radio } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -40,7 +41,8 @@ export function TOTWPulseDialog({
 }) {
   const reduced = useReducedMotion()
   const mood = boardMood(player)
-  const tier = playerMood(player.sentiment)
+  const observation = player.stats && observedMood(player.stats, player.evidenceUrl)
+  const tier = playerMood(mood?.score)
   if (!mood || !player.evidenceUrl || !tier || !player.quote) return null
   const mix = channels.flatMap(([key, label, caption]) => {
     const score = player.sources?.[key]
@@ -92,18 +94,24 @@ export function TOTWPulseDialog({
           </div>
           <dl className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-wide">
             <div className="rounded-xl bg-muted p-3">
-              <dt>Final rating</dt>
+              <dt>Fan mood</dt>
               <dd className="mt-1 text-3xl font-black italic leading-none text-orange-600 dark:text-orange-400">
-                {mood.score}%
+                {mood.score}/100
               </dd>
             </div>
             <div className="rounded-xl bg-muted p-3">
-              <dt>Stability</dt>
+              <dt>Fan reaction</dt>
               <dd className="mt-1 text-xs font-black italic text-emerald-700 dark:text-emerald-300">
                 {persona[tier.label]}
               </dd>
             </div>
           </dl>
+          {observation && (
+            <p className="text-sm text-center">
+              {observation.positive} of {observation.total} positive{observation.early ? ' · Early sample' : ''}
+              <span className="block text-xs text-muted-foreground">Support lower bound {observation.supportFloor}% · Wilson interval</span>
+            </p>
+          )}
           {mix.length > 0 && (
             <section className="space-y-2">
               <h3 className="flex items-center justify-between gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -136,13 +144,13 @@ export function TOTWPulseDialog({
           )}
           <section className="rounded-xl border p-3">
             <p className="mb-2 text-xs text-muted-foreground">
-              {player.playerPosts}{' '}
+              Selection basis · {player.playerPosts}{' '}
               {player.stats?.epl == null
                 ? 'reactions · Fan only'
                 : player.bpsMatches
                   ? 'reactions · 70% fans + 30% BPS percentile'
                   : 'reactions · 70% fans + 30% EPL'}{' '}
-              · {tier.label}
+              · The emoji shows observed mood only.
             </p>
             {player.bpsMatches && player.officialUrl && (
               <a

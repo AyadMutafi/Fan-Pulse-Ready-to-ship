@@ -72,7 +72,7 @@ export default function TeamOfTheWeekTab() {
         )}
         {ready && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            MW {mw} · {provisional ? 'Updates as reactions arrive' : 'Final rating'} ·{' '}
+            MW {mw} · {provisional ? 'Updates as reactions arrive' : 'Locked lineup'} ·{' '}
             {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
@@ -111,7 +111,7 @@ export default function TeamOfTheWeekTab() {
                       player.teamCode +
                       ', ' +
                       mood.score +
-                      '% final rating, ' +
+                      ' out of 100 observed fan mood, ' +
                       mood.label
                     }
                     onClick={(e) => {

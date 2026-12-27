@@ -56,7 +56,7 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
         ))}
       </div>
       {!data.awaiting && data[mode].length > 0 && (
-        <p className="mb-2 text-xs text-muted-foreground">Tap a player to see the original post.</p>
+        <p className="mb-2 text-xs text-muted-foreground">Emoji = fan mood. Tap a player for the source.</p>
       )}
       {data.awaiting || !data[mode].length ? (
         <p role="status" className="py-4 text-sm">
@@ -77,8 +77,15 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
                 <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
                   {p.playerName}
                   <span className="block text-xs text-muted-foreground">
-                    {p.teamCode} · {p.reactions} {p.reactions === 1 ? 'reaction' : 'reactions'}{p.renormalized ? ' · No rating' : ''}
+                    {p.teamCode}{p.renormalized ? ' · No match rating' : ''}
                   </span>
+                  {p.mood && p.evidenceUrl && (
+                    <span className="block text-xs font-medium">
+                      {p.mood.positive} of {p.mood.total} positive
+                      {p.mood.early && <span className="text-amber-800 dark:text-amber-300"> · Early sample</span>}
+                      {mode === 'trusted' && <span className="block text-muted-foreground">Support lower bound {p.mood.supportFloor}%</span>}
+                    </span>
+                  )}
                 </span>
                 {p.mood && p.evidenceUrl && (
                   <span role="img" aria-label={p.mood.label} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-4xl leading-none">
@@ -92,6 +99,7 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
       )}
       <details className="text-xs">
         <summary className="cursor-pointer py-3 font-semibold">How rankings work</summary>
+        <p>Both boards show the same observed mood. Positive reactions count fully, mixed reactions half and negative reactions zero. Rank accounts for uncertainty separately. Below {data.policy.kappa} reactions the neutral prior outweighs the sample. The support lower bound uses the Wilson interval, not the emoji score.</p>
         <p>{mode === 'hyped' ? data.policy.composite : data.policy.trusted}</p>
         {mode === 'hyped' && <p>{data.policy.missingRating}</p>}
         <p>{mode === 'hyped' ? 'Overall score · 50% fans, 30% rating, 20% evidence' : 'Conservative estimate of fan support'}</p>

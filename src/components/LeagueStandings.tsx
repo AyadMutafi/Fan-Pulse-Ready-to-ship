@@ -2,7 +2,7 @@
 
 import ClubLogo from '@/components/common/ClubLogo'
 import { fanMood } from '@/lib/fan-mood'
-import { clubVote, type Votes } from '@/lib/matchday'
+import { revealedVote, type Votes } from '@/lib/matchday'
 import type { LeagueTable } from '@/lib/epl-table'
 import { useState } from 'react'
 
@@ -24,7 +24,7 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
     <section aria-labelledby="league-heading">
       <h2 id="league-heading" className="text-xl font-bold tracking-tight">Premier League standings</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Based on match results{table.provisional && ' including provisional scores'}. Club mood comes from FanPulse votes.
+        Based on match results{table.provisional && ' including provisional scores'}. Vote for a club to reveal its fan mood.
       </p>
       <div className="mt-3 rounded-2xl border bg-card px-2 sm:px-5">
         <table className="w-full text-center text-xs sm:text-sm tabular-nums">
@@ -36,7 +36,7 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
             </tr>
           </thead>
           <tbody>{rows.map(row => {
-            const vote = clubVote(votes, row.code)
+            const vote = revealedVote(votes, row.code)
             const mood = vote && fanMood(vote.score)
             const myVote = votes?.myVotes.find(v => v.teamCode === row.code)
             return (
@@ -66,7 +66,7 @@ export function LeagueStandings({ table, votes }: { table: LeagueTable; votes?: 
                   >
                     {mood.emoji}
                   </span>
-                ) : <span title="Awaiting club votes" aria-label="Awaiting club votes">—</span>}</td>
+                ) : <span title="Vote to reveal" aria-label="Vote to reveal">—</span>}</td>
               </tr>
             )
           })}</tbody>
