@@ -26,7 +26,7 @@ export interface FanEdition {
 export interface Signal {
   bpsMatches?: {bps:number;fixture:number;percent:number}[]
   officialUrl?: string
-  stats?: { T: number; epl: number | null }
+  stats?: { P?: number; raw?: number; T: number; epl: number | null }
   sentiment: number | null
   evidenceUrl?: string
   quote?: string

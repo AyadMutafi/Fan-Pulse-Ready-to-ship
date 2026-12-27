@@ -14,7 +14,7 @@ import { PlayerBallot } from './PlayerBallot'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
 import { Dialog, DialogTrigger, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
-import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
+import { castVote, reactionReasons, revealedVote, type ReactionReason, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
 import { FansVsPerformance } from './FansVsPerformance'
 import { LeagueStandings } from './LeagueStandings'
 import { WeeklyRanks, useWeekRanks } from './WeeklyRanks'
@@ -92,18 +92,23 @@ function ClubBallot() {
   const opener = useRef<HTMLButtonElement>(null)
   const [selected, select] = useState<EPLClubInfo>()
   const [open, setOpen] = useState(false)
-  const [confirmed, confirm] = useState<{ club: EPLClubInfo; score: number }>()
+  const [confirmed, confirm] = useState<{ club: EPLClubInfo; score: number; reason: ReactionReason | null }>()
+  const [choice, choose] = useState<number>()
+  const [reason, setReason] = useState<ReactionReason | null>(null)
+  const [revealed, reveal] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const { session, ballot } = useClubBallot()
+  const result = selected && !ballot.isError && !saving ? revealedVote(ballot.data, selected.code) : undefined
+  const ownMood = choice === undefined ? null : fanMood(choice)
   async function submit(club: EPLClubInfo, score: number) {
     if (!session || saving) return
     setSaving(true)
     setError('')
     try {
-      await castVote(session, club.code, score)
-      confirm({ club, score })
-      setOpen(false)
+      await castVote(session, club.code, score, reason)
+      confirm({ club, score, reason })
+      reveal(true)
       // Read back the stored aggregate. Never average rounded averages in the UI.
       await ballot.refetch()
     } catch (err) {
@@ -137,7 +142,7 @@ function ClubBallot() {
         )}
       </div>
       <p className="text-sm text-muted-foreground mt-1 sm:mt-0">
-        Tap a badge to vote on club mood.
+        Pick a club. Vote to see how other fans feel.
       </p>
       {ballot.isError && <Retry retry={() => ballot.refetch()} label="Club totals" />}
       <div
@@ -147,7 +152,7 @@ function ClubBallot() {
           : 'mt-3 flex snap-x snap-proximity gap-2 overflow-x-auto pb-2'}
       >
         {EPL_CLUBS.map((club) => {
-          const vote = ballot.isError ? undefined : clubVote(ballot.data, club.code)
+          const vote = ballot.isError ? undefined : revealedVote(ballot.data, club.code)
           const mine =
             confirmed?.club.code === club.code || ballot.data?.myVotes.some((v) => v.teamCode === club.code)
           return (
@@ -157,6 +162,12 @@ function ClubBallot() {
               onClick={(event) => {
                 opener.current = event.currentTarget
                 setError('')
+                const previous = ballot.data?.myVotes.find(v => v.teamCode === club.code)
+                const last = confirmed?.club.code === club.code ? confirmed : undefined
+                const saved = ballot.isError ? last ?? previous : previous ?? last
+                choose(saved?.score)
+                setReason(saved?.reason ?? null)
+                reveal(Boolean(saved))
                 select(club)
                 setOpen(true)
               }}
@@ -192,7 +203,7 @@ function ClubBallot() {
           className="rounded-xl flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm font-medium bg-emerald-500/10"
         >
           <span>
-            Vote saved · {confirmed.club.name} · {confirmed.score}/100
+            Vote saved · {confirmed.club.name} · {fanMood(confirmed.score)?.label}
           </span>
           <FanCardButton
             className="min-h-11 !bg-emerald-800"
@@ -233,36 +244,67 @@ function ClubBallot() {
             </DialogClose>
           </div>
           <DialogDescription>
-            Choose a score out of 100. Voting again replaces your vote for this club on this browser.
+            {revealed ? 'Your latest vote counts once for this club.' : 'How do you feel about this club? You can change your vote later.'}
           </DialogDescription>
-          <div className="divide-y rounded-xl border">
-            {MOODS.map((m) => {
-              const current =
-                selected &&
-                (selected.code === confirmed?.club.code
-                  ? confirmed.score
-                  : ballot.data?.myVotes.find((v) => v.teamCode === selected.code)?.score)
-              return (
-                <button
-                  key={m.score}
-                  disabled={saving}
-                  aria-pressed={current === m.score}
-                  onClick={() => selected && submit(selected, m.score)}
-                  className="flex items-center w-full gap-2 min-h-14 px-2 sm:px-4 py-2 text-sm font-semibold hover:bg-muted active:bg-accent aria-pressed:bg-emerald-500/10 disabled:opacity-60"
-                >
-                  <span className="text-2xl" aria-hidden>
-                    {m.emoji}
-                  </span>
-                  {m.label}
-                  {current === m.score && (
-                    <Check aria-hidden className="size-4 text-emerald-700 dark:text-emerald-300" />
-                  )}
-                  <span className="ml-auto tabular-nums text-muted-foreground">{m.score}</span>
-                </button>
-              )
-            })}
-          </div>
-          {saving && <p role="status">Saving vote…</p>}
+          {revealed ? (
+            <div aria-live="polite" className="space-y-3">
+              <div className="rounded-xl bg-emerald-500/10 p-3 text-center">
+                <p className="text-xs font-bold uppercase tracking-wide">Your reaction</p>
+                <p className="text-xl font-bold">{ownMood?.emoji} {ownMood?.label}</p>
+                {reason && <p className="text-sm">{reason}</p>}
+              </div>
+              {saving ? <p role="status">Vote saved. Updating totals…</p> : result?.split ? (
+                result.count === 1 ? <p>You’re the first to vote. Check back for the fan split.</p> :
+                <div className="space-y-2 text-sm">
+                  <p className="font-semibold">{result.count} votes including yours</p>
+                  {(['positive', 'mixed', 'negative'] as const).map(key => {
+                    const count = result.split![key]
+                    const pct = Math.round(100 * count / result.count)
+                    return (
+                      <div key={key}>
+                        <div className="flex justify-between"><span className="capitalize">{key}</span><span>{count} · {pct}%</span></div>
+                        <div aria-hidden className="mt-1 h-2 rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style={{width: pct + '%'}} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : <Retry retry={() => ballot.refetch()} label="Vote saved. Club totals" />}
+              <button disabled={saving} onClick={() => reveal(false)} className="min-h-11 w-full rounded-xl border font-semibold">Change my vote</button>
+            </div>
+          ) : (
+            <>
+              <div role="group" aria-label="Your reaction" className="divide-y rounded-xl border">
+                {MOODS.map(m => (
+                  <button key={m.score} disabled={saving} aria-pressed={choice === m.score}
+                    onClick={() => choose(m.score)}
+                    className="flex min-h-11 w-full items-center gap-3 px-3 text-sm font-semibold hover:bg-muted aria-pressed:bg-emerald-500/10">
+                    <span aria-hidden className="text-2xl">{m.emoji}</span>{m.label}
+                    {choice === m.score && <Check aria-hidden className="ml-auto size-4" />}
+                  </button>
+                ))}
+              </div>
+              <fieldset disabled={saving}>
+                <legend className="mb-1 text-sm font-semibold">What influenced you? (optional)</legend>
+                <div className="flex flex-wrap gap-1">
+                  {reactionReasons.map(item => (
+                    <button key={item} aria-pressed={reason === item}
+                      onClick={() => setReason(reason === item ? null : item)}
+                      className="min-h-11 rounded-full border px-3 text-xs font-semibold aria-pressed:bg-emerald-700 aria-pressed:text-white">
+                      {item}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Your reason is saved with your vote. Tap it again to remove it.</p>
+              </fieldset>
+              <button disabled={saving || choice === undefined}
+                onClick={() => selected && choice !== undefined && submit(selected, choice)}
+                className="min-h-12 w-full rounded-xl bg-emerald-700 font-bold text-white disabled:opacity-50">
+                {saving ? 'Saving…' : 'Vote & reveal'}
+              </button>
+            </>
+          )}
           {error && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}

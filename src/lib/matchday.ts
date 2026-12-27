@@ -62,9 +62,21 @@ export function scoreline(home: number | null, away: number | null) {
     : 'Score pending'
 }
 
+export const reactionReasons = ['Tactics', 'Finishing', 'Defence', 'Officiating', 'Team selection'] as const
+export type ReactionReason = typeof reactionReasons[number]
+
+export function isReason(value: unknown): value is ReactionReason {
+  return reactionReasons.some(reason => value === reason)
+}
+
+export function savedReason(context: string) {
+  const value = context.startsWith('CLUB:') ? context.slice(5) : null
+  return isReason(value) ? value : null
+}
+
 export interface Votes {
-  votes: { teamCode: string; score: number; count: number }[]
-  myVotes: { teamCode: string; score: number }[]
+  votes: { teamCode: string; score: number; count: number; split?: { positive: number; mixed: number; negative: number } }[]
+  myVotes: { teamCode: string; score: number; reason?: ReactionReason | null }[]
 }
 
 export function clubVote(data: Votes | undefined, code: string) {
@@ -79,11 +91,17 @@ export function clubVote(data: Votes | undefined, code: string) {
   )
 }
 
-export async function castVote(sessionId: string, teamCode: string, score: number) {
+// Keep the original aggregate available for server/pilot calculations.
+// Club cards and standings reveal only the current session's voted clubs.
+export function revealedVote(data: Votes | undefined, code: string) {
+  return data?.myVotes.some(v => v.teamCode === code) ? clubVote(data, code) : undefined
+}
+
+export async function castVote(sessionId: string, teamCode: string, score: number, reason?: ReactionReason | null) {
   const response = await fetch('/api/fan-vote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId, teamCode, score }),
+    body: JSON.stringify({ sessionId, teamCode, score, reason }),
     signal: AbortSignal.timeout(12000),
   })
   if (response.status === 429) throw new Error('Too many votes. Try again in a minute.')
@@ -93,7 +111,8 @@ export async function castVote(sessionId: string, teamCode: string, score: numbe
       success === true &&
       vote?.teamCode === teamCode &&
       vote.score === score &&
-      vote.sessionId === sessionId
+      vote.sessionId === sessionId &&
+      (reason === undefined || vote.reason === reason)
     )
       return
   }

@@ -1,3 +1,4 @@
+import { isReason, savedReason, type Votes } from '@/lib/matchday'
 import { voteDb } from '@/lib/vote-store'
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
@@ -9,26 +10,34 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const session = searchParams.get('session') || searchParams.get('sessionId') || ''
 
-    const grouped = await voteDb().fanVote.groupBy({
-      by: ['teamCode'],
-      _avg: { score: true },
+    const db = voteDb()
+    const mine = session ? await db.fanVote.findMany({
+      where: { sessionId: session },
+      select: { teamCode: true, score: true, context: true },
+    }) : []
+    const myVotes = mine.map(v => ({ teamCode: v.teamCode, score: v.score, reason: savedReason(v.context) }))
+    const revealed = new Set(myVotes.map(v => v.teamCode))
+
+    // A bounded histogram (integer scores 0–100) gives the exact mean and split
+    // from the same read. Never return another session's reason.
+    const grouped = await db.fanVote.groupBy({
+      by: ['teamCode', 'score'],
       _count: { score: true },
     })
-    const votes = grouped.flatMap(row => row._avg.score === null ? [] : [{
-      teamCode: row.teamCode,
-      score: Math.round(row._avg.score),
-      count: row._count.score,
-    }])
-
-    // Session-specific votes
-    let myVotes: Array<{ teamCode: string; score: number }> = []
-    if (session) {
-      const mine = await voteDb().fanVote.findMany({
-        where: { sessionId: session },
-        select: { teamCode: true, score: true },
-      })
-      myVotes = mine.map(v => ({ teamCode: v.teamCode, score: v.score }))
+    const totals = new Map<string, { sum: number; count: number; positive: number; mixed: number; negative: number }>()
+    for (const { teamCode, score, _count } of grouped) {
+      const t = totals.get(teamCode) ?? { sum: 0, count: 0, positive: 0, mixed: 0, negative: 0 }
+      t.sum += score * _count.score
+      t.count += _count.score
+      t[score >= 60 ? 'positive' : score >= 50 ? 'mixed' : 'negative'] += _count.score
+      totals.set(teamCode, t)
     }
+    const votes: Votes['votes'] = Array.from(totals, ([teamCode, t]) => ({
+      teamCode, score: Math.round(t.sum / t.count), count: t.count,
+      ...(revealed.has(teamCode) ? {
+        split: { positive: t.positive, mixed: t.mixed, negative: t.negative },
+      } : {}),
+    }))
 
     return NextResponse.json({ votes, myVotes }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (err) {
@@ -106,6 +115,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const reason: unknown = body.reason
+    if (reason != null && !isReason(reason)) {
+      return NextResponse.json({ error: 'Unknown reaction reason' }, { status: 400 })
+    }
+    // Reserve a namespace in the existing context field for club-level ballots.
+    const context = reason == null ? 'GENERAL' : 'CLUB:' + reason
     const normalizedCode = teamCode.toUpperCase()
 
     // Upsert vote by [teamCode, sessionId] unique constraint
@@ -116,10 +131,11 @@ export async function POST(request: NextRequest) {
           sessionId,
         },
       },
-      update: { score },
+      update: { score, context },
       create: {
         teamCode: normalizedCode,
         score,
+        context,
         sessionId,
       },
     })
@@ -130,6 +146,7 @@ export async function POST(request: NextRequest) {
         teamCode: vote.teamCode,
         score: vote.score,
         sessionId: vote.sessionId,
+        reason: savedReason(vote.context),
       },
     })
   } catch (err) {
