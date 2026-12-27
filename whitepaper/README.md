@@ -2,6 +2,10 @@
 
 Publication-ready materials describing the FanPulse decision-science layer (dual Top-5 boards + TOTW/FOTW selector).
 
+## Revision 3 proposal for CTO review
+
+[Four-page source](fanpulse-rev3.tex) reconciles the weekly Top 5, analytical award and separate fan lineup paths at commit 92fca281. Pages 3 and 4 propose an experiment for younger supporters and a club analytics service. Neither is deployed. Run `tectonic whitepaper/fanpulse-rev3.tex` and verify four pages with pdfinfo. The original Rev 2 source and distribution workflow remain unchanged pending approval.
+
 ## Contents
 
 | File | Purpose |

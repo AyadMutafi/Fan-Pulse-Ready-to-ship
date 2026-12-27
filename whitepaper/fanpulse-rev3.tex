@@ -1,0 +1,127 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{amsmath,xcolor,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={FanPulse: Decision science for football awards and club intelligence},pdfauthor={Ayad Mutafi}}
+\definecolor{pine}{HTML}{00654F}
+\definecolor{ink}{HTML}{142E32}
+\definecolor{mint}{HTML}{E5F5EF}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength{\parskip}{7pt}
+\setlength{\parindent}{0pt}
+\newcommand{\topline}[3]{{\color{pine}\bfseries FANPULSE\hfill RESEARCH\quad / \quad #1\quad OF\quad 04\par\hrule height 1.4pt}\vspace{14pt}
+{\color{pine}\small\bfseries #2\par}
+{\fontsize{24}{27}\selectfont\bfseries #3\par}\vspace{6pt}}
+\newcommand{\subh}[1]{\par\vspace{4pt}{\color{pine}\large\bfseries #1\par}}
+\newcommand{\note}[1]{\par\begingroup\setlength{\fboxsep}{10pt}\colorbox{mint}{\parbox{\dimexpr\linewidth-20pt\relax}{\raggedright #1}}\par\endgroup}
+\newcommand{\foot}[1]{\vfill{\color{pine}\hrule}\vspace{5pt}{\footnotesize #1\hfill FanPulse\quad / \quad Revision 3\quad / \quad 27 Dec 2026}}
+\begin{document}\color{ink}\raggedright
+\topline{01}{AYAD MUTAFI \quad / \quad COMMUNITY FOOTBALL ANALYTICS}{Decision science for football awards and club intelligence}
+\textbf{Abstract.} A supporter choosing an emoji and a club deciding how to respond to criticism need different answers. We audit the weekly rankings and team selection in FanPulse [1]. We then propose a voting experiment and a method for clubs to distinguish disagreement from weak coverage. The proposals on pages 3 and 4 have not been deployed.
+
+\subh{What does a weekly ranking measure?}
+Let $P,N,U$ count positive, negative and mixed or neutral reactions from eligible deduplicated posts and matched ballots. Write $n=P+N+U>0$. A ballot alone cannot qualify a player. The pool requires an accepted post link and a usable excerpt. Provisional results can change. The lock deadline is 24 hours after the final verified full-time timestamp in the round.
+
+\textbf{Most Hyped} ranks the composite $s$. Let $r$ be the normalized match input when available. The neutral prior has a fixed strength of 30 reactions. Define
+\[
+ v=\frac{P+U/2}{n},\qquad \tilde v=\frac{nv+15}{n+30},\qquad
+ s=0.30r+0.50\tilde v+0.20q .
+\]
+When $r$ is missing, disclose it and use $s=(0.50\tilde v+0.20q)/0.70$. No zero is inserted. \textbf{Most Trusted} ranks $q$, the lower endpoint of the Wilson interval [2]. With $p=P/n$ and $z=1.96$,
+\[
+ q=\frac{p+z^2/(2n)-z\sqrt{p(1-p)/n+z^2/(4n^2)}}{1+z^2/n}.
+\]
+Both boards break ties by larger $n$, then ascending player ID. The emoji represents the respective board metric. A missing source suppresses the badge.
+
+\note{\textbf{Why a leader can look mixed.} In the provisional MW16 response, Jacob Ramsey had four positive reactions and no match input. Thus $\tilde v=0.559$, $q=0.510$ and $100s=54.49$. The mixed tier hides unanimous observed support. A clearer caption would read \emph{4 of 4 positive. Early sample.}}
+
+The 20\% term measures conservative support. It shares observations with sentiment and cannot independently establish source quality. The prior is fixed by policy. Correlated posts weaken the interpretation of nominal interval coverage.
+\subh{A reporting safeguard}
+A conservative score for picking winners is asymmetric when used to identify a loser. A low lower bound can mean too little evidence to establish support. It need not imply active criticism. Before publishing an adverse interpretation, examine the negative share and its uncertainty separately. Do not change the award weights after observing results.
+\foot{01\quad Ranking and evidence}
+\newpage
+\topline{02}{OPERATIONS RESEARCH \quad / \quad IMPLEMENTATION AUDIT}{Which eleven did the system select?}
+The original design distinguishes a community lineup from a constrained analytical award. A club asking why a player was omitted needs to know which objective and eligibility rules applied.
+
+\subh{The analytical award}
+Let $E$ be the eligible pool. For player $i$, $x_i=1$ indicates selection. For each formation $(d,m,f)$, solve
+\[
+\begin{aligned}
+\max\quad &\sum_{i\in E}s_i x_i,\qquad x_i\in\{0,1\},\\
+\text{subject to}\quad &\sum_{i\in E}x_i=11,\quad
+ \sum_{i\in C}x_i\leq2\quad\text{for every club } C,\\
+& (n_{\rm GK},n_{\rm DF},n_{\rm MF},n_{\rm FW})=(1,d,m,f).
+\end{aligned}
+\]
+Here $n_j$ counts selected players at position $j$. Enumerate all eight triples with $d+m+f=10$, $3\le d\le5$, $2\le m\le5$ and $1\le f\le3$. Select the best feasible result. If none exists, return no XI. The individual Flop of the Week minimizes the same score over $E$ without a formation constraint.
+
+\textbf{Why the solver works.} Data XI processes one club at a time and retains the best partial lineup for each set of position counts. Once a club is processed, its allowance cannot affect future clubs. Equal count states have identical remaining choices. Keeping the better prefix is exact for this objective. Ties use total reaction volume and sorted IDs. This dynamic program solves the binary model without the external solver described in Revision 2.
+
+\subh{Three limits on what clubs can infer}
+\textbf{1 \quad Fan lineups.} The TOTW tab reads a separate snapshot. It selects two disjoint 4--3--3 teams, best first, with 70\% sentiment smoothed at strength 5 and 30\% match input, or sentiment alone when missing. Crisis XI is a team. It does not designate the individual analytical minimum.
+
+\textbf{2 \quad Minutes.} Revision 2 proposed 60 minutes, or at least 30 with $q\ge\tau$. The selector lacks this gate. Carry verified minutes and predeclare $\tau$ before using it. Withhold adverse individual awards when eligibility is unverified.
+
+\textbf{3 \quad Explanation.} A local swap can miss a stronger formation. Recompute the optimum without selected player $i$ and report $V^*-V^*_{-i}$. Flag infeasibility separately. This proposed check measures selection sensitivity, not the player's causal impact.
+\note{\textbf{Verification scope.} Five repository tests passed across the two board and selector suites. One compares the club-capped objective with exhaustive search on a 15-player fixture. This checks an implementation case, not population accuracy. The proposed minutes rule and full re-solves remain outside those guarantees.}
+\foot{02\quad Selection and limitations}
+\newpage
+\topline{03}{PROPOSED CONTRIBUTION \quad / \quad FAN EXPERIENCE}{Let supporters answer first}
+Deloitte's 2023 survey found that about half of Gen Z sports fans surveyed had used social media for comments or interaction while watching live events at home [3]. This motivates a test of shared matchday experiences. It does not establish that every young supporter wants the same interface.
+
+\subh{A matchday interaction to test}
+\note{\textbf{Before voting}\quad \emph{What changed the game for you?} Offer one optional reason alongside a reaction, such as finishing, pressing, selection or officiating. Let fans skip the reason and browse without voting.\\[7pt]
+\textbf{After voting}\quad Show the fan's own reaction beside the distribution. If evidence permits, show one reason on each side and link to the original discussions.\\[7pt]
+\textbf{At the lock}\quad Offer a private matchweek recap. Let the fan decide whether to share it. Include the matchweek, sample count and lock status.}
+
+\subh{Why order is part of the measurement}
+Self-determination theory distinguishes autonomy, competence and relatedness [4]. A voluntary answer gives the supporter control. A clear explanation helps them read the result. A comparison with fellow supporters offers belonging even when they disagree. These are testable design hypotheses, not psychological profiles derived from age.
+
+A randomized field experiment on a social news site showed that prior ratings can influence later ratings [5]. If FanPulse shows the crowd's verdict first, the interface could influence the signal clubs buy. With consent, distinguish answers given before and after exposure to the distribution. Do not count an edited vote as another fan.
+
+\subh{An experiment with a decision rule}
+Randomly assign consenting participants to the current flow or a vote-first comparison. Keep assignment stable across matchweeks. Define the primary outcome as the share of assigned users who return and submit a valid reaction in the next eligible matchweek. Include non-voters in the denominator. Set sample size, minimum useful improvement and stopping rules before launch.
+
+Track skipped votes, duplicates, moderation reports and changes in minority views by language. Separate direct ballots from external posts. Compare the same fixtures across arms and quantify uncertainty at participant level. Expand only if return improves without unacceptable harm to participation quality. Avoid public streak penalties and inferred ages.
+\subh{A club-facing deliverable}
+Give the supporter liaison officer a short post-match brief showing the leading concern, an opposing view and what is still uncertain. Ask the club to record one response. At the next fixture, invite supporters to say whether the issue improved. Treat any change as follow-up evidence, not proof that the response caused it.
+\foot{03\quad Engagement and measurement}
+\newpage
+\topline{04}{PROPOSED CONTRIBUTION \quad / \quad CLUB SERVICES}{Which concerns deserve review?}
+A supporter liaison team has limited time after a match. Its first question is whether criticism reflects a broad shift, a vocal subgroup or a change in which channels were observed.
+
+\subh{Separate disagreement from uncertainty}
+For each topic show balance $b=(P-N)/n$, the mixed or neutral share $u=U/n$ and opposing reactions $D=2\min(P,N)/n$. These summaries describe the sample. Separate neutral from individually mixed responses in future ballots.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Illustrative $(P,N,U)$ & $b$ & $D$ & $u$ & Suggested next step\\
+\midrule
+$(20,20,0)$ & 0 & 1 & 0 & Examine opposing reasons\\
+$(0,0,40)$ & 0 & 0 & 1 & Clarify the question\\
+$(2,2,0)$ & 0 & 1 & 0 & Seek more observations\\
+\bottomrule
+\end{tabular}
+\end{center}
+The examples are hypothetical. Compare matched fixture windows using fixed source and language weights $w_g$ summing to one. Calculate $\Delta=\sum_g w_g(b_{g,t}-b_{g,0})$. Flag missing strata rather than silently changing the mix. Report author concentration and coverage. Suppress small groups and identities. Observed participants cannot represent the whole fan base without further validation.
+
+\subh{Allocate analyst time}
+Let $h_j$ be review hours, $H$ available hours, $a_j$ a predeclared relevance weight and $L_j$ a lower confidence bound on a decline $-\Delta_j$. Among topics passing evidence, privacy and language checks, select
+\[
+ \max_{y_j\in\{0,1\}}\;\sum_j a_j\max(0,L_j)y_j
+ \qquad\text{subject to}\qquad\sum_j h_jy_j\le H .
+\]
+Group repeated authors and fixtures when estimating uncertainty. Defer when the data cannot support a bound. A human reviews evidence before a club brief is issued. Validate against supporter surveys. Keep commercial priorities outside public rankings.
+
+\subh{Sources and provenance}
+{\footnotesize
+{}[1] \href{https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/tree/92fca2818066b6d30ce5bfb373c1871ae6f8a6cd}{FanPulse, commit 92fca281}. Scoring, OR selector, Day+1 and boards API. MW16 read, 27 Dec 2026.\\
+{}[2] Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. \emph{JASA} 22, 209--212. \href{https://doi.org/10.1080/01621459.1927.10502953}{doi:10.1080/01621459.1927.10502953}.\\
+{}[3] Deloitte (2023). \href{https://www.deloitte.com/global/en/insights/industry/sports/immersive-sports-fandom.html}{Immersive sports fandom}. Sports fan insights survey.\\
+{}[4] Ryan, R. M. and Deci, E. L. (2000). Self-determination theory. \emph{American Psychologist} 55, 68--78. \href{https://pubmed.ncbi.nlm.nih.gov/11392867/}{PMID 11392867}.\\
+{}[5] Muchnik, L., Aral, S. and Taylor, S. (2013). Social influence bias. \emph{Science} 341, 647--651. \href{https://doi.org/10.1126/science.1240466}{doi:10.1126/science.1240466}.\par
+Revision 2 credited GLM-5.3-Flash for methodology and architecture. Astra assisted with the audit and proposed extensions. This draft awaits author and CTO review.}
+\foot{04\quad Club intelligence}
+\end{document}
