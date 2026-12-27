@@ -47,10 +47,20 @@ if __name__=='__main__':
     pages=json.loads(Path('tests/fixtures/football-800.json').read_text())
     discover='--discover' in sys.argv
     known={digest for p in pages for _,digest,_ in p['items']}
+    if '--holdout' in sys.argv:
+        if discover:sys.exit('Choose one mode')
+        holdout=json.loads(Path('tests/fixtures/football-48.json').read_text())
+        selections={(p['lang'],p['url']):p['items'] for p in holdout}
+        if any(h in known for p in holdout for _,h,_ in p['items']):
+            sys.exit('Holdout overlap')
+        pages=[dict(p,items=selections.pop((p['lang'],p['url']),[]))
+               for p in json.loads((cache/'sources.json').read_text())]
+        if selections:sys.exit('Missing holdout pages')
     if discover:
         pages=json.loads((cache/'sources.json').read_text())
     rows=[]
     for i,p in enumerate(pages):
+        if not discover and not p['items']:continue
         lang=p['lang']
         path=cache/f'{i}.html'
         if discover and not path.exists():continue

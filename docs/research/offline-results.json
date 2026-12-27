@@ -1,0 +1,890 @@
+{
+  "results": {
+    "fr": {
+      "agreement": {
+        "bothAnswered": 11,
+        "same": 11
+      },
+      "previous": {
+        "n": 100,
+        "clear": 59,
+        "answered": 10,
+        "correct": 5,
+        "coverage": 0.1,
+        "precision": 0.5,
+        "recall": 0.0847457627118644,
+        "confusion": {
+          "unclear->review": 38,
+          "negative->review": 39,
+          "positive->review": 8,
+          "mixed->review": 5,
+          "negative->positive": 1,
+          "positive->negative": 1,
+          "unclear->negative": 1,
+          "positive->positive": 3,
+          "unclear->positive": 1,
+          "unclear->mixed": 1,
+          "negative->negative": 2
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 59,
+        "answered": 21,
+        "correct": 12,
+        "coverage": 0.21,
+        "precision": 0.5714285714285714,
+        "recall": 0.2033898305084746,
+        "confusion": {
+          "unclear->review": 35,
+          "negative->review": 32,
+          "positive->positive": 3,
+          "mixed->review": 4,
+          "negative->positive": 1,
+          "positive->negative": 1,
+          "unclear->negative": 6,
+          "negative->negative": 9,
+          "positive->review": 8,
+          "mixed->positive": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 59,
+        "answered": 19,
+        "correct": 10,
+        "coverage": 0.19,
+        "precision": 0.5263157894736842,
+        "recall": 0.1694915254237288,
+        "confusion": {
+          "unclear->review": 35,
+          "negative->review": 34,
+          "positive->positive": 3,
+          "mixed->review": 4,
+          "negative->positive": 1,
+          "positive->negative": 1,
+          "unclear->negative": 6,
+          "negative->negative": 7,
+          "positive->review": 8,
+          "mixed->positive": 1
+        }
+      }
+    },
+    "es": {
+      "agreement": {
+        "bothAnswered": 9,
+        "same": 9
+      },
+      "previous": {
+        "n": 100,
+        "clear": 29,
+        "answered": 4,
+        "correct": 2,
+        "coverage": 0.04,
+        "precision": 0.5,
+        "recall": 0.06896551724137931,
+        "confusion": {
+          "unclear->review": 70,
+          "positive->review": 7,
+          "negative->review": 14,
+          "positive->positive": 2,
+          "mixed->review": 5,
+          "unclear->negative": 1,
+          "mixed->positive": 1
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 29,
+        "answered": 12,
+        "correct": 6,
+        "coverage": 0.12,
+        "precision": 0.5,
+        "recall": 0.20689655172413793,
+        "confusion": {
+          "unclear->review": 68,
+          "positive->positive": 4,
+          "unclear->positive": 3,
+          "negative->negative": 2,
+          "negative->review": 11,
+          "mixed->review": 4,
+          "positive->review": 5,
+          "mixed->negative": 2,
+          "negative->positive": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 29,
+        "answered": 11,
+        "correct": 6,
+        "coverage": 0.11,
+        "precision": 0.5454545454545454,
+        "recall": 0.20689655172413793,
+        "confusion": {
+          "unclear->review": 68,
+          "positive->positive": 4,
+          "unclear->positive": 3,
+          "negative->negative": 2,
+          "negative->review": 11,
+          "mixed->review": 5,
+          "positive->review": 5,
+          "mixed->negative": 1,
+          "negative->positive": 1
+        }
+      }
+    },
+    "pt": {
+      "agreement": {
+        "bothAnswered": 10,
+        "same": 8
+      },
+      "previous": {
+        "n": 100,
+        "clear": 63,
+        "answered": 14,
+        "correct": 14,
+        "coverage": 0.14,
+        "precision": 1,
+        "recall": 0.2222222222222222,
+        "confusion": {
+          "positive->review": 28,
+          "positive->positive": 12,
+          "negative->review": 21,
+          "unclear->review": 37,
+          "negative->negative": 2
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 63,
+        "answered": 10,
+        "correct": 6,
+        "coverage": 0.1,
+        "precision": 0.6,
+        "recall": 0.09523809523809523,
+        "confusion": {
+          "positive->review": 36,
+          "negative->review": 19,
+          "unclear->review": 35,
+          "positive->positive": 4,
+          "negative->positive": 2,
+          "unclear->positive": 1,
+          "negative->negative": 2,
+          "unclear->negative": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 63,
+        "answered": 12,
+        "correct": 8,
+        "coverage": 0.12,
+        "precision": 0.6666666666666666,
+        "recall": 0.12698412698412698,
+        "confusion": {
+          "positive->review": 34,
+          "negative->review": 19,
+          "positive->positive": 6,
+          "unclear->review": 35,
+          "negative->positive": 2,
+          "unclear->positive": 1,
+          "negative->negative": 2,
+          "unclear->negative": 1
+        }
+      }
+    },
+    "en": {
+      "agreement": {
+        "bothAnswered": 9,
+        "same": 7
+      },
+      "previous": {
+        "n": 100,
+        "clear": 67,
+        "answered": 12,
+        "correct": 12,
+        "coverage": 0.12,
+        "precision": 1,
+        "recall": 0.1791044776119403,
+        "confusion": {
+          "unclear->review": 33,
+          "negative->review": 55,
+          "negative->negative": 12
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 67,
+        "answered": 10,
+        "correct": 6,
+        "coverage": 0.1,
+        "precision": 0.6,
+        "recall": 0.08955223880597014,
+        "confusion": {
+          "unclear->review": 32,
+          "negative->review": 58,
+          "negative->negative": 6,
+          "negative->positive": 3,
+          "unclear->negative": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 67,
+        "answered": 10,
+        "correct": 6,
+        "coverage": 0.1,
+        "precision": 0.6,
+        "recall": 0.08955223880597014,
+        "confusion": {
+          "unclear->review": 32,
+          "negative->review": 58,
+          "negative->negative": 6,
+          "negative->positive": 3,
+          "unclear->negative": 1
+        }
+      }
+    },
+    "ar": {
+      "agreement": {
+        "bothAnswered": 17,
+        "same": 17
+      },
+      "previous": {
+        "n": 100,
+        "clear": 70,
+        "answered": 16,
+        "correct": 8,
+        "coverage": 0.16,
+        "precision": 0.5,
+        "recall": 0.11428571428571428,
+        "confusion": {
+          "positive->positive": 8,
+          "positive->review": 43,
+          "unclear->review": 25,
+          "negative->review": 10,
+          "mixed->review": 6,
+          "mixed->positive": 3,
+          "unclear->positive": 5
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 70,
+        "answered": 20,
+        "correct": 14,
+        "coverage": 0.2,
+        "precision": 0.7,
+        "recall": 0.2,
+        "confusion": {
+          "positive->review": 37,
+          "unclear->review": 25,
+          "negative->review": 10,
+          "positive->positive": 14,
+          "unclear->positive": 5,
+          "mixed->review": 8,
+          "mixed->positive": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 70,
+        "answered": 20,
+        "correct": 14,
+        "coverage": 0.2,
+        "precision": 0.7,
+        "recall": 0.2,
+        "confusion": {
+          "positive->review": 37,
+          "unclear->review": 25,
+          "negative->review": 10,
+          "positive->positive": 14,
+          "unclear->positive": 5,
+          "mixed->review": 8,
+          "mixed->positive": 1
+        }
+      }
+    },
+    "it": {
+      "agreement": {
+        "bothAnswered": 4,
+        "same": 4
+      },
+      "previous": {
+        "n": 100,
+        "clear": 38,
+        "answered": 2,
+        "correct": 0,
+        "coverage": 0.02,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 23,
+          "unclear->review": 60,
+          "mixed->review": 5,
+          "positive->review": 10,
+          "unclear->negative": 1,
+          "unclear->positive": 1
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 38,
+        "answered": 5,
+        "correct": 4,
+        "coverage": 0.05,
+        "precision": 0.8,
+        "recall": 0.10526315789473684,
+        "confusion": {
+          "negative->review": 21,
+          "unclear->review": 61,
+          "mixed->review": 5,
+          "positive->review": 8,
+          "positive->positive": 2,
+          "negative->negative": 2,
+          "unclear->positive": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 38,
+        "answered": 5,
+        "correct": 4,
+        "coverage": 0.05,
+        "precision": 0.8,
+        "recall": 0.10526315789473684,
+        "confusion": {
+          "negative->review": 21,
+          "unclear->review": 61,
+          "mixed->review": 5,
+          "positive->review": 8,
+          "positive->positive": 2,
+          "negative->negative": 2,
+          "unclear->positive": 1
+        }
+      }
+    },
+    "ca": {
+      "agreement": {
+        "bothAnswered": 11,
+        "same": 11
+      },
+      "previous": {
+        "n": 100,
+        "clear": 64,
+        "answered": 14,
+        "correct": 10,
+        "coverage": 0.14,
+        "precision": 0.7142857142857143,
+        "recall": 0.15625,
+        "confusion": {
+          "positive->review": 31,
+          "negative->review": 15,
+          "unclear->review": 35,
+          "mixed->review": 5,
+          "mixed->negative": 1,
+          "mixed->positive": 2,
+          "positive->positive": 10,
+          "unclear->positive": 1
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 64,
+        "answered": 23,
+        "correct": 12,
+        "coverage": 0.23,
+        "precision": 0.5217391304347826,
+        "recall": 0.1875,
+        "confusion": {
+          "positive->review": 25,
+          "negative->review": 13,
+          "unclear->review": 32,
+          "mixed->review": 7,
+          "mixed->positive": 1,
+          "positive->positive": 10,
+          "positive->negative": 6,
+          "unclear->positive": 2,
+          "unclear->negative": 2,
+          "negative->negative": 2
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 64,
+        "answered": 21,
+        "correct": 11,
+        "coverage": 0.21,
+        "precision": 0.5238095238095238,
+        "recall": 0.171875,
+        "confusion": {
+          "positive->review": 26,
+          "negative->review": 14,
+          "unclear->review": 32,
+          "mixed->review": 7,
+          "mixed->positive": 1,
+          "positive->positive": 10,
+          "positive->negative": 5,
+          "unclear->positive": 2,
+          "unclear->negative": 2,
+          "negative->negative": 1
+        }
+      }
+    },
+    "ro": {
+      "agreement": {
+        "bothAnswered": 5,
+        "same": 5
+      },
+      "previous": {
+        "n": 100,
+        "clear": 40,
+        "answered": 6,
+        "correct": 1,
+        "coverage": 0.06,
+        "precision": 0.16666666666666666,
+        "recall": 0.025,
+        "confusion": {
+          "negative->review": 17,
+          "unclear->review": 56,
+          "unclear->positive": 4,
+          "negative->negative": 1,
+          "positive->review": 20,
+          "mixed->review": 1,
+          "negative->positive": 1
+        }
+      },
+      "pretrained": {
+        "n": 100,
+        "clear": 40,
+        "answered": 11,
+        "correct": 5,
+        "coverage": 0.11,
+        "precision": 0.45454545454545453,
+        "recall": 0.125,
+        "confusion": {
+          "negative->review": 15,
+          "unclear->review": 56,
+          "positive->review": 17,
+          "positive->positive": 2,
+          "negative->negative": 3,
+          "mixed->review": 1,
+          "unclear->negative": 3,
+          "unclear->positive": 1,
+          "negative->positive": 1,
+          "positive->negative": 1
+        }
+      },
+      "football": {
+        "n": 100,
+        "clear": 40,
+        "answered": 8,
+        "correct": 5,
+        "coverage": 0.08,
+        "precision": 0.625,
+        "recall": 0.125,
+        "confusion": {
+          "negative->review": 16,
+          "unclear->review": 58,
+          "positive->review": 17,
+          "positive->positive": 2,
+          "negative->negative": 3,
+          "mixed->review": 1,
+          "unclear->negative": 1,
+          "unclear->positive": 1,
+          "positive->negative": 1
+        }
+      }
+    }
+  },
+  "extra": {
+    "fr": {
+      "agreement": {
+        "bothAnswered": 0,
+        "same": 0
+      },
+      "previous": {
+        "n": 6,
+        "clear": 3,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 2,
+          "unclear->review": 3,
+          "mixed->review": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 3,
+        "answered": 1,
+        "correct": 0,
+        "coverage": 0.16666666666666666,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 2,
+          "unclear->review": 3,
+          "mixed->negative": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 3,
+        "answered": 1,
+        "correct": 0,
+        "coverage": 0.16666666666666666,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 2,
+          "unclear->review": 3,
+          "mixed->negative": 1
+        }
+      }
+    },
+    "es": {
+      "agreement": {
+        "bothAnswered": 1,
+        "same": 1
+      },
+      "previous": {
+        "n": 6,
+        "clear": 3,
+        "answered": 1,
+        "correct": 0,
+        "coverage": 0.16666666666666666,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "unclear->review": 2,
+          "positive->review": 2,
+          "unclear->mixed": 1,
+          "negative->review": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 3,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "confusion": {
+          "unclear->review": 3,
+          "positive->positive": 1,
+          "positive->review": 1,
+          "negative->review": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 3,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "confusion": {
+          "unclear->review": 3,
+          "positive->positive": 1,
+          "positive->review": 1,
+          "negative->review": 1
+        }
+      }
+    },
+    "pt": {
+      "agreement": {
+        "bothAnswered": 0,
+        "same": 0
+      },
+      "previous": {
+        "n": 6,
+        "clear": 6,
+        "answered": 2,
+        "correct": 1,
+        "coverage": 0.3333333333333333,
+        "precision": 0.5,
+        "recall": 0.16666666666666666,
+        "confusion": {
+          "negative->positive": 1,
+          "mixed->review": 1,
+          "negative->review": 3,
+          "negative->negative": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 6,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 5,
+          "mixed->review": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 6,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 5,
+          "mixed->review": 1
+        }
+      }
+    },
+    "en": {
+      "agreement": {
+        "bothAnswered": 1,
+        "same": 1
+      },
+      "previous": {
+        "n": 6,
+        "clear": 5,
+        "answered": 2,
+        "correct": 1,
+        "coverage": 0.3333333333333333,
+        "precision": 0.5,
+        "recall": 0.2,
+        "confusion": {
+          "negative->review": 2,
+          "mixed->review": 1,
+          "negative->positive": 1,
+          "unclear->review": 1,
+          "negative->negative": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 5,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.2,
+        "confusion": {
+          "negative->review": 3,
+          "mixed->review": 1,
+          "unclear->review": 1,
+          "negative->negative": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 5,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.2,
+        "confusion": {
+          "negative->review": 3,
+          "mixed->review": 1,
+          "unclear->review": 1,
+          "negative->negative": 1
+        }
+      }
+    },
+    "ar": {
+      "agreement": {
+        "bothAnswered": 1,
+        "same": 1
+      },
+      "previous": {
+        "n": 6,
+        "clear": 6,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "positive->review": 4,
+          "negative->review": 2
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 6,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.16666666666666666,
+        "confusion": {
+          "positive->review": 3,
+          "positive->positive": 1,
+          "negative->review": 2
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 6,
+        "answered": 1,
+        "correct": 1,
+        "coverage": 0.16666666666666666,
+        "precision": 1,
+        "recall": 0.16666666666666666,
+        "confusion": {
+          "positive->review": 3,
+          "positive->positive": 1,
+          "negative->review": 2
+        }
+      }
+    },
+    "it": {
+      "agreement": {
+        "bothAnswered": 0,
+        "same": 0
+      },
+      "previous": {
+        "n": 6,
+        "clear": 3,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 3,
+          "unclear->review": 3
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 3,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 3,
+          "unclear->review": 3
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 3,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "negative->review": 3,
+          "unclear->review": 3
+        }
+      }
+    },
+    "ca": {
+      "agreement": {
+        "bothAnswered": 2,
+        "same": 2
+      },
+      "previous": {
+        "n": 6,
+        "clear": 2,
+        "answered": 2,
+        "correct": 1,
+        "coverage": 0.3333333333333333,
+        "precision": 0.5,
+        "recall": 0.5,
+        "confusion": {
+          "unclear->review": 4,
+          "positive->positive": 1,
+          "negative->positive": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 2,
+        "answered": 3,
+        "correct": 0,
+        "coverage": 0.5,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "unclear->negative": 2,
+          "unclear->review": 2,
+          "positive->review": 1,
+          "negative->positive": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 2,
+        "answered": 4,
+        "correct": 1,
+        "coverage": 0.6666666666666666,
+        "precision": 0.25,
+        "recall": 0.5,
+        "confusion": {
+          "unclear->negative": 2,
+          "unclear->review": 2,
+          "positive->positive": 1,
+          "negative->positive": 1
+        }
+      }
+    },
+    "ro": {
+      "agreement": {
+        "bothAnswered": 0,
+        "same": 0
+      },
+      "previous": {
+        "n": 6,
+        "clear": 2,
+        "answered": 1,
+        "correct": 0,
+        "coverage": 0.16666666666666666,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "unclear->review": 4,
+          "mixed->negative": 1,
+          "mixed->review": 1
+        }
+      },
+      "pretrained": {
+        "n": 6,
+        "clear": 2,
+        "answered": 1,
+        "correct": 0,
+        "coverage": 0.16666666666666666,
+        "precision": 0,
+        "recall": 0,
+        "confusion": {
+          "unclear->review": 3,
+          "mixed->review": 2,
+          "unclear->positive": 1
+        }
+      },
+      "football": {
+        "n": 6,
+        "clear": 2,
+        "answered": 0,
+        "correct": 0,
+        "coverage": 0,
+        "precision": null,
+        "recall": 0,
+        "confusion": {
+          "unclear->review": 4,
+          "mixed->review": 2
+        }
+      }
+    }
+  }
+}
