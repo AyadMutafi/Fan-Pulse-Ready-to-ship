@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { ratingLevel, ratingRule, ratingLevels } from '@/lib/player-evaluation'
 import { pilotWeeks } from '@/lib/pilot-assessments'
-import { FORMATION_ROWS, completeFanXI, type TOTWResponse } from '@/lib/totw-view'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import watchlist from '@/lib/epl-watchlist-mw14.json'
@@ -19,7 +18,6 @@ import { castVote, clubVote, completed, scoreline, upcoming, type Votes } from '
 import { FansVsPerformance } from './FansVsPerformance'
 import { LeagueStandings } from './LeagueStandings'
 import { WeeklyRanks, useWeekRanks } from './WeeklyRanks'
-import { DataXiPanel } from './DataXiPanel'
 import { MatchdaySponsor } from './MatchdaySponsor'
 import type { LeagueTable } from '@/lib/epl-table'
 
@@ -89,16 +87,6 @@ function useClubBallot() {
   return { session, ballot }
 }
 
-function useWeeklyPreview() {
-  return useQuery<TOTWResponse>({
-    queryKey: ['matchday', 'weekly-preview'],
-    queryFn: ({ signal }) => read('/api/epl/totw?latest=1&type=totw', signal),
-    staleTime: 300_000,
-    retry: false,
-  })
-}
-
-
 function ClubBallot() {
   const [expanded, setExpanded] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
@@ -133,29 +121,32 @@ function ClubBallot() {
     <section aria-labelledby="club-vote" className="@container">
       <div className="flex items-center justify-between gap-3">
         <h2 id="club-vote" className="text-balance text-xl sm:text-2xl font-extrabold tracking-tight">
-          How do you feel about your club?
+          Rate your club
         </h2>
         {EPL_CLUBS.length > 6 && (
           <button
             className="flex items-center gap-1 min-h-11 shrink-0 text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:underline"
             aria-controls="club-grid"
+            aria-label={expanded ? 'Show clubs in one row' : 'Show all clubs in a grid'}
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? 'Show less' : 'All clubs'}{' '}
+            {expanded ? 'One row' : 'All clubs'}{' '}
             <ChevronDown aria-hidden className={expanded ? 'size-4 rotate-180' : 'size-4'} />
           </button>
         )}
       </div>
       <p className="text-sm text-muted-foreground mt-1 sm:mt-0">
-        Pick a club. Scores average all saved votes.
+        Tap a badge to vote on club mood.
       </p>
       {ballot.isError && <Retry retry={() => ballot.refetch()} label="Club totals" />}
       <div
         id="club-grid"
-        className="grid grid-cols-2 @[17rem]:grid-cols-3 @[42rem]:grid-cols-6 gap-2 sm:gap-3 mt-3"
+        className={expanded
+          ? 'mt-3 grid grid-cols-2 gap-2 @[21rem]:grid-cols-3 @[32rem]:grid-cols-4'
+          : 'mt-3 flex snap-x snap-proximity gap-2 overflow-x-auto pb-2'}
       >
-        {EPL_CLUBS.slice(0, expanded ? EPL_CLUBS.length : 6).map((club) => {
+        {EPL_CLUBS.map((club) => {
           const vote = ballot.isError ? undefined : clubVote(ballot.data, club.code)
           const mine =
             confirmed?.club.code === club.code || ballot.data?.myVotes.some((v) => v.teamCode === club.code)
@@ -170,7 +161,7 @@ function ClubBallot() {
                 setOpen(true)
               }}
               title={`${mine ? 'Update vote for' : 'Vote for'} ${club.name}`}
-              className="relative flex flex-col items-center justify-start gap-1 bg-card border rounded-2xl px-1 py-3 hover:border-emerald-600 active:bg-emerald-500/10"
+              className="relative flex min-w-0 shrink-0 basis-[30%] max-w-28 snap-start flex-col items-center justify-start gap-1 rounded-2xl border bg-card px-1 py-3 hover:border-emerald-600 focus-visible:outline-offset-[-3px] motion-safe:transition-transform motion-safe:active:scale-95"
             >
               {mine && (
                 <Check className="absolute right-2 top-2 size-4 text-emerald-700 dark:text-emerald-300" />
@@ -183,7 +174,7 @@ function ClubBallot() {
               </span>
               <span
                 id={`total-${club.code}`}
-                className={`mt-auto text-xs tabular-nums ${vote ? 'text-foreground' : 'text-emerald-800 dark:text-emerald-300 font-semibold'}`}
+                className={`mt-auto text-xs tabular-nums [overflow-wrap:anywhere] ${vote ? 'text-foreground' : 'text-emerald-800 dark:text-emerald-300 font-semibold'}`}
               >
                 {vote
                   ? `${vote.score}/100 · ${vote.count} ${vote.count === 1 ? 'vote' : 'votes'}`
@@ -348,28 +339,28 @@ function Fixtures() {
         </div>
       ) : (
         <>
-          <div className="grid @[19rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 pt-5 pb-3 max-w-2xl mx-auto">
+          <div className="grid @[15rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 pt-5 pb-3 max-w-2xl mx-auto">
             {[
               { name: next.homeTeamName, code: next.homeTeamCode },
               { name: next.awayTeamName, code: next.awayTeamCode },
             ].map((team, i) => (
               <div
                 key={team.code}
-                className={`flex @[19rem]:flex-col items-center gap-2 ${i ? '@[19rem]:col-start-3 @[19rem]:row-start-1' : ''}`}
+                className={`flex @[15rem]:flex-col items-center gap-2 ${i ? '@[15rem]:col-start-3 @[15rem]:row-start-1' : ''}`}
               >
                 <span aria-hidden className="bg-white p-2 rounded-full inline-flex shrink-0">
                   <ClubLogo code={team.code} name={team.name} size={48} />
                 </span>
-                <span className="@[19rem]:text-center font-bold text-sm leading-tight sm:text-xl [overflow-wrap:anywhere]">
+                <span className="@[15rem]:text-center font-bold text-sm leading-tight sm:text-xl [overflow-wrap:anywhere]">
                   {team.name}
                 </span>
               </div>
             ))}
-            <div className="@[19rem]:col-start-2 row-start-1 text-center pt-1">
+            <div className="@[15rem]:col-start-2 row-start-1 text-center pt-1">
               <h2 className="text-xs text-emerald-100 font-medium">Next kick-off</h2>
               <time
                 dateTime={next.kickoffAt}
-                className="block text-3xl sm:text-4xl font-bold tracking-tight tabular-nums"
+                className="block text-3xl sm:text-4xl font-black tracking-tight tabular-nums"
               >
                 {new Date(next.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
               </time>
@@ -485,33 +476,6 @@ function Results() {
   )
 }
 
-function WeeklyPreview() {
-  const { data } = useWeeklyPreview()
-  const team = data?.totw
-  const slots = new Map(team?.players.map(p => [p.order, p]))
-  const show = team && team.players.length === 11 && slots.size === 11 &&
-    FORMATION_ROWS.flat().every(i => slots.get(i)?.teamCode?.trim() && slots.get(i)?.playerName?.trim()) &&
-    new Set(team.players.map(p => p.teamCode.trim().toUpperCase() + '|' + p.playerName.trim().toLowerCase().replace(/\s+/g, ' '))).size === 11
-  return (
-    <a href="#totw" className="my-4 flex min-h-11 items-center gap-3 rounded-2xl border bg-card p-3 hover:underline sm:p-4">
-      {show ? (
-        <span aria-hidden="true" className="flex w-28 shrink-0 flex-col gap-1 rounded-xl bg-[#073e2d] p-2 text-white">
-          {[...FORMATION_ROWS].reverse().map(row => (
-            <span key={row[0]} className="flex justify-evenly">
-              {row.map(i => <span key={i} className="text-[9px] font-bold">{slots.get(i)?.teamCode}</span>)}
-            </span>
-          ))}
-        </span>
-      ) : <Trophy className="size-5 shrink-0" />}
-      <span className="min-w-0">
-        <span className="block font-bold">Team of the Week</span>
-        {show && <span className="text-xs text-muted-foreground">MW {team.matchweek} · {completeFanXI(team.players) ? 'Fan XI' : 'Provisional XI'}</span>}
-      </span>
-      <ArrowUpRight aria-hidden="true" className="ml-auto size-4 shrink-0" />
-    </a>
-  )
-}
-
 function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[number] }) {
   const { player, ratingScore, weeks } = leader
   const rating = ratingLevel(ratingScore)
@@ -563,8 +527,11 @@ export default function Matchday() {
     <>
       <h1 className="sr-only">Matchday</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
-        <Fixtures />
-        <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-5">
+        <div className="min-w-0 space-y-4">
+          <Fixtures />
+          <ClubBallot />
+        </div>
+        <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-muted-foreground">Premier League · 2026/27</p>
             {activeBoard === 'week' && isProvisionalWeek && (
@@ -578,8 +545,8 @@ export default function Matchday() {
               </span>
             )}
           </div>
-          <h2 id="watchlist-heading" className="mt-1 text-xl font-extrabold">
-            Fans’ Choice · EPL Top 5
+          <h2 id="watchlist-heading" className="mt-1 text-2xl font-black tracking-tight">
+            Fans’ Choice <span className="text-emerald-700 dark:text-emerald-300">Top 5</span>
           </h2>
             <div role="group" aria-label="Choose Top 5 board" className="mt-3 grid grid-cols-2 rounded-xl bg-muted p-1 text-xs font-semibold">
               <button
@@ -600,7 +567,7 @@ export default function Matchday() {
               </button>
             </div>
           {activeBoard === 'week' && availableWeeks.length > 0 && (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="relative mt-2.5 flex items-center gap-2">
               <label htmlFor="top5-matchweek" className="sr-only">
                 Select matchweek
               </label>
@@ -608,7 +575,7 @@ export default function Matchday() {
                 id="top5-matchweek"
                 value={selectedWeek ?? latestWeek ?? ''}
                 onChange={(e) => setPickedWeek(Number(e.target.value))}
-                className="min-h-10 w-full rounded-lg border bg-background px-3 text-xs font-semibold hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="h-11 w-full appearance-none rounded-lg border bg-background pl-3 pr-9 py-0 text-sm font-semibold leading-normal hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 {availableWeeks.map((mw) => (
                   <option key={mw} value={mw}>
@@ -616,6 +583,7 @@ export default function Matchday() {
                   </option>
                 ))}
               </select>
+              <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4" />
             </div>
           )}
           {activeBoard === 'week' ? (
@@ -696,16 +664,17 @@ export default function Matchday() {
           </>}
         </aside>
       </div>
-      <WeeklyPreview />
-      <DataXiPanel matchweek={selectedWeek} />
       <FansVsPerformance />
-      <ClubBallot />
       <Results />
       <MatchdaySponsor slot="standings" />
       <nav
         aria-label="Explore"
         className="grid grid-cols-[repeat(auto-fit,minmax(min(8.5rem,100%),1fr))] gap-3"
       >
+        <a href="#totw" className="rounded-2xl flex items-center gap-2 bg-card p-3 sm:p-4 border text-sm font-semibold hover:border-emerald-600">
+          <Trophy aria-hidden className="size-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+          Team of the Week <ArrowUpRight aria-hidden className="size-4 shrink-0 ml-auto" />
+        </a>
         <a
           className="rounded-2xl flex items-center gap-2 bg-card p-3 sm:p-4 border text-sm font-semibold hover:border-emerald-600"
           href="#fpl"

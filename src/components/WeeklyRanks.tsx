@@ -55,11 +55,9 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
           </button>
         ))}
       </div>
-      <p className="mb-2 text-xs text-muted-foreground">
-        {mode === 'hyped'
-          ? 'Overall score · 50% fans, 30% rating, 20% evidence'
-          : 'Conservative estimate of fan support'}
-      </p>
+      {!data.awaiting && data[mode].length > 0 && (
+        <p className="mb-2 text-xs text-muted-foreground">Tap a player to see the original post.</p>
+      )}
       {data.awaiting || !data[mode].length ? (
         <p role="status" className="py-4 text-sm">
           Waiting for verified fan reactions{data.matchweek ? ' for MW ' + data.matchweek : ''}.
@@ -69,21 +67,21 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
           {data[mode].map((p) => (
             <li key={p.playerId} value={p.rank}>
               <a
-                className="flex min-h-14 items-center gap-2 py-2 text-sm hover:underline"
+                className="flex min-h-16 items-center gap-2 rounded-xl py-2 text-sm hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-emerald-600 motion-safe:transition-transform motion-safe:active:scale-[0.98]"
                 href={p.evidenceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <span className="w-4 font-bold">{p.rank}</span>
-                <ClubLogo code={p.teamCode} size={24} />
+                <span className={`grid size-7 shrink-0 place-items-center rounded-lg text-base font-black italic tabular-nums ${p.rank === 1 ? 'bg-emerald-700 text-white dark:bg-emerald-300 dark:text-emerald-950' : 'text-muted-foreground'}`}>{p.rank}</span>
+                <ClubLogo code={p.teamCode} size={28} />
                 <span className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">
                   {p.playerName}
                   <span className="block text-xs text-muted-foreground">
-                    {p.teamCode} · {p.reactions} reactions{p.renormalized ? ' · No rating' : ''}
+                    {p.teamCode} · {p.reactions} {p.reactions === 1 ? 'reaction' : 'reactions'}{p.renormalized ? ' · No rating' : ''}
                   </span>
                 </span>
                 {p.mood && p.evidenceUrl && (
-                  <span role="img" aria-label={p.mood.label} className="text-3xl">
+                  <span role="img" aria-label={p.mood.label} className="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-4xl leading-none">
                     {p.mood.emoji}
                   </span>
                 )}
@@ -96,7 +94,7 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
         <summary className="cursor-pointer py-3 font-semibold">How rankings work</summary>
         <p>{mode === 'hyped' ? data.policy.composite : data.policy.trusted}</p>
         {mode === 'hyped' && <p>{data.policy.missingRating}</p>}
-        <p>Tap a player to open the source post.</p>
+        <p>{mode === 'hyped' ? 'Overall score · 50% fans, 30% rating, 20% evidence' : 'Conservative estimate of fan support'}</p>
       </details>
     </section>
   )
