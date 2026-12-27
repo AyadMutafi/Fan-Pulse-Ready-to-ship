@@ -29,7 +29,9 @@ export function discover({lang,url},html){
 }
 export async function collect(dir,expand=false,limit=Infinity){
   fs.mkdirSync(dir,{mode:0o700})
-  const sources=pages.map(({lang,url})=>({lang,url}))
+  const pinned=process.argv.includes("--training")
+  const extra=pinned?JSON.parse(fs.readFileSync("tests/fixtures/football-expansion.json")):[]
+  const sources=[...new Map([...pages,...extra].map(p=>[p.url,p])).values()].map(({lang,url})=>({lang,url}))
   const seen=new Set(sources.map(s=>s.url))
   let failures=0
   await Promise.all(Object.keys(hosts).map(async lang=>{

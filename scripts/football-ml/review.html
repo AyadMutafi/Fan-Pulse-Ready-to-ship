@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>FanPulse · LANG_CODE fan review</title>
+<style>
+body{max-width:42rem;margin:auto;padding:1rem;background:#101416;color:#eee;font:17px/1.5 system-ui}
+small,h1{color:#56e9b5}section{padding:1rem;background:#1c2426;border-radius:1rem;margin:1rem 0}
+select,input,button{font:inherit;border:0;border-radius:.5rem;padding:.55rem}button{background:#56e9b5;color:#10221b;font-weight:bold}
+</style>
+<small>FANPULSE / LANG_CODE</small><h1>How does the fan feel?</h1>
+<p>Read each excerpt independently. Rate the fan’s view of the football event, team or player. Use positive for praise, negative for criticism and mixed for both. Choose unclear if the context is missing, neutral or ambiguous. Exclude unrelated, unsafe or wrong-language material. Skip any task by closing this file. Some comments contain profanity.</p>
+<p>Participation is voluntary and unpaid. Work offline without translation tools or other reviewers. Nothing is sent automatically. Closing loses progress. Return only the downloaded JSON privately to the coordinator.</p>
+<form><label>Assigned code <input name="code" required pattern="[a-zA-Z0-9_\-]{4,40}"></label>
+PROMPTS_HERE
+<label><input type="checkbox" required> I am a native speaker of LANG_CODE, reviewed independently, and consent to use of my pseudonymous labels in FanPulse research.</label>
+<p><button>Save responses</button></p></form>
+<script>
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault()
+ const {code,...votes}=Object.fromEntries(new FormData(e.target))
+ const data={lang:'LANG_CODE',code,attested:true,votes}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+ a.download='LANG_CODE-'+code+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+</script></html>
