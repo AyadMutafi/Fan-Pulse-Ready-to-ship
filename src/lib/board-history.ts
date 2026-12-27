@@ -1,0 +1,50 @@
+import { readLock, buildProvisional } from './week-lock'
+import { ballotSeason } from './player-ballot'
+import { publishedFanWeeks } from './published-fan-weeks'
+import { getLatestMatchweek } from './totw-generator'
+import { getDb } from './db'
+import { voteDb } from './vote-store'
+import { completeFanXI } from './totw-view'
+import { seasonRanking } from './season-ranking'
+import archive from './epl-match-ratings-mw15.json'
+
+type Locked = NonNullable<Awaited<ReturnType<typeof readLock>>>
+type Live = NonNullable<Awaited<ReturnType<typeof buildProvisional>>>
+
+// One season read instead of a request per matchweek from each browser.
+// readLock also initializes the season table on a new installation.
+export async function boardHistory(requested: number, type: 'top' | 'totw' | 'flops') {
+  const [latest, completed] = await Promise.all([readLock(0), getLatestMatchweek(getDb())])
+  const results = new Map<number, Locked | Live>()
+  if (latest) {
+    results.set(latest.matchweek, latest)
+    const older = await voteDb().$queryRaw<{payload:string}[]>`SELECT payload FROM WeeklyLock
+      WHERE season=${ballotSeason} AND week < ${latest.matchweek}`
+    for (const row of older) {
+      const lock: Locked = JSON.parse(row.payload)
+      results.set(lock.matchweek, lock)
+    }
+  }
+  for (const {matchweek} of publishedFanWeeks) {
+    if (results.has(matchweek)) continue
+    const live = await buildProvisional(matchweek)
+    if (live) results.set(matchweek,live)
+  }
+  const rounds = [...results.values()].sort((a,b) => b.matchweek-a.matchweek)
+  const available = rounds.filter(r => type === 'top' ? r.pool?.length : completeFanXI(r[type] ?? []))
+    .map(r => r.matchweek)
+  const lastWeek = Math.max(completed, rounds[0]?.matchweek ?? 0)
+  const matchweek = requested || available[0] || lastWeek
+  const result = results.get(matchweek)
+  const lock = result && 'lockedAt' in result ? result : null
+  const live = result && 'computedAt' in result ? result : null
+  const matches = available.includes(matchweek) ? [] : archive.players.flatMap(player =>
+    player.matches.filter(m => m.week === matchweek && m.minutes > 0 && m.url?.startsWith('https://'))
+      .map(m => ({name:player.name, club:player.club, opponent:m.opponent, url:m.url})))
+  const history = { lastWeek, available, matches }
+  const season = type === 'top' ? seasonRanking(rounds.map(r => ({
+    matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
+  })), matchweek) : undefined
+  return { lock, live, history, season, matchweek }
+}
+export type BoardHistory = Awaited<ReturnType<typeof boardHistory>>['history']

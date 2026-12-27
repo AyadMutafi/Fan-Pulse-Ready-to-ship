@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
-import { getLatestMatchweek } from '@/lib/totw-generator'
-import { buildProvisional, readLock } from '@/lib/week-lock'
+import { boardHistory } from '@/lib/board-history'
 import { matchDiscussion } from '@/lib/epl-discussions'
 
 export const runtime = 'nodejs'
@@ -16,17 +15,10 @@ export async function GET(request: NextRequest) {
   if (!['flops', 'totw'].includes(type) || !Number.isInteger(requested) || requested < 0 || requested > 38)
     return NextResponse.json({ error: 'Invalid selection' }, { status: 400 })
   try {
-    const latest = await readLock(0)
-    const latestFanWeek = latest?.matchweek ?? 0
-    const matchweek =
-      params.get('latest') === '1' || !requested
-        ? latestFanWeek || (await getLatestMatchweek(getDb()))
-        : requested
-    const lock = matchweek === latestFanWeek ? latest : await readLock(matchweek)
+    const { lock, live, history, matchweek } = await boardHistory(
+      params.get('latest') === '1' ? 0 : requested, type === 'flops' ? 'flops' : 'totw')
+    const latestFanWeek = history.available[0] ?? 0
     const lockedPlayers = type === 'flops' ? lock?.flops : lock?.totw
-    // Living layer: before the Day+1 freeze the board stays alive and is
-    // labelled provisional. Read-only computation, never a lock write.
-    const live = lockedPlayers?.length ? null : await buildProvisional(matchweek)
     const livePlayers = live ? (type === 'flops' ? live.flops : live.totw) : undefined
     const totw =
       lockedPlayers?.length === 11
@@ -57,7 +49,7 @@ export async function GET(request: NextRequest) {
       {
         totw,
         matchweek,
-        latestFanWeek,
+        latestFanWeek, history,
         type,
         provisional: !lock && !!live,
         hasMatchData: !!lock || !!live || matches.length > 0,
