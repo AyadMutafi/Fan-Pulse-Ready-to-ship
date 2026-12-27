@@ -24,6 +24,7 @@ export interface TOTWData {
   provisional?: boolean
 }
 export interface TOTWResponse {
+  history?: import("./board-history").BoardHistory
   totw: TOTWData | null
   matchweek: number
   latestFanWeek?: number

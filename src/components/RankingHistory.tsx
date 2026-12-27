@@ -1,0 +1,69 @@
+import type { BoardHistory } from '@/lib/board-history'
+import type { HomeBoards } from '@/lib/home-boards'
+import ClubLogo from '@/components/common/ClubLogo'
+
+export function ArchiveSources({history}: {history?: BoardHistory}) {
+  if (!history?.matches.length) return null
+  return (
+    <details className="my-3 rounded-xl border bg-card p-3 text-left text-sm">
+      <summary className="cursor-pointer font-semibold">Match archive · {history.matches.length} appearances</summary>
+      <p className="my-2 text-xs text-muted-foreground">
+        These records confirm who played. Fan rankings require verified reactions from that matchweek.
+      </p>
+      <ul className="max-h-64 divide-y overflow-y-auto">
+        {history.matches.map(m => (
+          <li key={m.name + m.url}>
+            <a className="block py-2 font-semibold hover:underline" href={m.url} target="_blank" rel="noopener noreferrer">
+              {m.name} ↗
+              <span className="block text-xs font-normal text-muted-foreground">{m.club} v {m.opponent}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+export function SeasonRanks({data}: {data: HomeBoards}) {
+  const season = data.season
+  if (!season) return <p role="status">Season results unavailable.</p>
+  return (
+    <section aria-label="Season rankings" className="mt-3 text-sm">
+      <p className="font-semibold">Through MW {season.through} · {season.counted.length} of {season.through} weeks counted</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Only weekly Most Hyped Top 5 finishes earn points. Missing weeks are excluded.
+      </p>
+      {season.counted.length > 0 && <p className="my-2 text-xs">Included · {season.counted.map(w =>
+        'MW ' + w + (season.live.includes(w) ? ' (provisional)' : '')).join(', ')}</p>}
+      {!season.leaders.length && <p className="my-4" role="status">No verified weekly finishes through MW {season.through}.</p>}
+      <ol className="divide-y">
+        {season.leaders.map((p,i) => (
+          <li key={p.playerId}>
+            <details>
+              <summary className="flex min-h-16 cursor-pointer items-center gap-2 py-2">
+                <span className="font-bold tabular-nums">{i+1}</span>
+                <ClubLogo code={p.teamCode} size={24} />
+                <span className="min-w-0 flex-1 font-bold">{p.playerName}
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {p.results.length} {p.results.length === 1 ? 'finish' : 'finishes'} · {p.total.toFixed(2)} pts
+                  </span>
+                </span>
+                {p.mood && p.results[0]?.url && <span role="img" aria-label={p.mood.label} className="text-3xl">{p.mood.emoji}</span>}
+              </summary>
+              {p.results.map(r => (
+                <a key={r.week} href={r.url} target="_blank" rel="noopener noreferrer"
+                  className="flex min-h-11 items-center justify-between gap-2 text-xs underline">
+                  <span>MW {r.week} · #{r.rank}</span><span>{r.score.toFixed(2)} pts ↗</span>
+                </a>
+              ))}
+            </details>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Tap a player for weekly sources. Points add unrounded weekly scores out of 100.
+        Emojis show average fan mood across those finishes.
+      </p>
+    </section>
+  )
+}

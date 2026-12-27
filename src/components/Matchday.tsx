@@ -3,16 +3,13 @@
 import { Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
-import { ratingLevel, ratingRule, ratingLevels } from '@/lib/player-evaluation'
-import { pilotWeeks } from '@/lib/pilot-assessments'
+import { SeasonRanks, ArchiveSources } from './RankingHistory'
 import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
-import watchlist from '@/lib/epl-watchlist-mw14.json'
-import { publishedEplWeeks, seasonLeaders } from '@/lib/epl-weekly-editions'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { PlayerBallot } from './PlayerBallot'
 import { FanTalkPanel } from '@/components/FanTalkPanel'
-import { Dialog, DialogTrigger, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
+import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, reactionReasons, revealedVote, type ReactionReason, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
 import { FansVsPerformance } from './FansVsPerformance'
@@ -518,40 +515,9 @@ function Results() {
   )
 }
 
-function SeasonMood({ leader }: { leader: ReturnType<typeof seasonLeaders>[number] }) {
-  const { player, ratingScore, weeks } = leader
-  const rating = ratingLevel(ratingScore)
-  const [open, setOpen] = useState(false)
-  if (!rating) return <span className="text-xs text-muted-foreground">Unrated</span>
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger aria-label={`${player.name} · ${rating.label} · View fan rating`}
-        className="my-1 inline-grid size-14 place-items-center rounded-2xl border bg-muted/40 text-4xl leading-none hover:bg-muted motion-safe:transition-transform motion-safe:active:scale-95">
-        {rating.emoji}
-      </DialogTrigger>
-      <DialogContent mobileSheet>
-        <div aria-hidden="true" className="text-center text-6xl">{rating.emoji}</div>
-        <DialogTitle className="text-center text-2xl font-extrabold">{player.name}</DialogTitle>
-        <DialogDescription className="text-center">
-          {player.clubCode} · {player.position} · EPL Top 5
-        </DialogDescription>
-        <p className="text-center font-bold">{rating.label} · {weeks} assessed {weeks === 1 ? 'week' : 'weeks'}</p>
-        <p className="text-sm text-muted-foreground">The emoji shows the average weighted rating. {leader.fallbackWeeks} of {weeks} weeks used overall club sentiment.</p>
-        <a className="inline-flex min-h-11 items-center justify-center gap-1 font-semibold underline" href={player.evidenceUrl}>
-          Latest match rating <ArrowUpRight className="size-4" aria-hidden="true" />
-        </a>
-        {player.postsUrl && <a className="min-h-11 text-center underline" href={player.postsUrl}>Read player posts</a>}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 export default function Matchday() {
-  const { ballot } = useClubBallot()
-  const weeks = pilotWeeks(ballot.data, publishedEplWeeks)
   const [board, setBoard] = useState<'week' | 'season'>('week')
   const [pickedWeek, setPickedWeek] = useState<number | null>(null)
-  const leaders = seasonLeaders(weeks, 'total')
   const latest = useWeekRanks(null)
   const latestWeek = latest.data?.matchweek || null
   const selectedWeek = pickedWeek ?? latestWeek
@@ -559,11 +525,9 @@ export default function Matchday() {
   const activeBoard = board
   const isLatestSelected = selectedWeek === latestWeek
   const isProvisionalWeek = selected.data?.provisional
-  const pilotWeekNumbers = new Set(weeks.map(w => w.matchweek))
-  const pilotMaxWeek = weeks.length ? Math.max(...weeks.map(week => week.matchweek)) : 14
-  const availableWeeks = latestWeek
-    ? Array.from({ length: latestWeek }, (_, idx) => latestWeek - idx)
-    : []
+  const history = selected.data?.history ?? latest.data?.history
+  const lastWeek = history?.lastWeek || latestWeek || 0
+  const availableWeeks = Array.from({length:lastWeek}, (_,i) => lastWeek-i)
 
   return (
     <>
@@ -581,9 +545,9 @@ export default function Matchday() {
                 Provisional
               </span>
             )}
-            {activeBoard === 'season' && (
+            {activeBoard === 'season' && selectedWeek && (
               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                Through MW {pilotMaxWeek}
+                Through MW {selectedWeek}
               </span>
             )}
           </div>
@@ -605,10 +569,10 @@ export default function Matchday() {
                 onClick={() => setBoard('season')}
                 className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white"
               >
-                Season pilot
+                Season
               </button>
             </div>
-          {activeBoard === 'week' && availableWeeks.length > 0 && (
+          {availableWeeks.length > 0 && (
             <div className="relative mt-2.5 flex items-center gap-2">
               <label htmlFor="top5-matchweek" className="sr-only">
                 Select matchweek
@@ -621,89 +585,19 @@ export default function Matchday() {
               >
                 {availableWeeks.map((mw) => (
                   <option key={mw} value={mw}>
-                    Matchweek {mw}{mw === latestWeek ? ' (Latest)' : pilotWeekNumbers.has(mw) ? ' (Archive)' : ''}
+                    Matchweek {mw}{history && !history.available.includes(mw) ? ' · Awaiting evidence' : mw === latestWeek ? ' · Latest' : ''}
                   </option>
                 ))}
               </select>
               <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4" />
             </div>
           )}
-          {activeBoard === 'week' ? (
-            <WeeklyRanks query={selected} />
-          ) : leaders.length ? (
-            <table className="my-3 w-full table-fixed text-left text-sm">
-              <caption className="pb-2 text-left text-xs text-muted-foreground">
-                Season total · Through MW {pilotMaxWeek} · Ranked by cumulative score. Emojis show averages.
-              </caption>
-              <thead className="text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="w-8 py-2">Pos</th>
-                  <th scope="col">Player</th>
-                  <th scope="col" className="w-16 text-right">Rating</th>
-                </tr>
-              </thead>
-              <tbody>
-                {leaders.map(leader => {
-                  const { rank, player, ratingScore } = leader
-                  const rating = ratingLevel(ratingScore)
-                  return (
-                    <tr key={player.playerId} className="border-t">
-                      <td className="text-2xl">
-                        <span className="sr-only">Rank {rank}</span>
-                        <span aria-hidden="true">{['🥇', '🥈', '🥉'][rank - 1] ?? rank}</span>
-                      </td>
-                      <th scope="row" className="py-1 pr-1 font-semibold [overflow-wrap:anywhere]">
-                        {rating ? (
-                          <a className="flex min-h-11 min-w-11 items-center hover:underline" href={player.evidenceUrl}>
-                            <ClubLogo code={player.clubCode} size={26} />
-                            <span className="ml-2">{player.name}<span className="block text-xs text-muted-foreground">{player.clubCode} · {player.position} · {leader.weeks} {leader.weeks === 1 ? 'week' : 'weeks'}</span></span>
-                          </a>
-                        ) : player.name}
-                      </th>
-                      <td className="text-right">
-                        <SeasonMood leader={leader} />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          ) : (
-            <div className="mt-3">
-              <p className="mb-2 text-xs text-muted-foreground">Unranked · A–Z · Linked posts through MW14</p>
-              <ul aria-label="Unranked players" className="divide-y">
-                {[...watchlist].sort((a, b) => a.name.localeCompare(b.name)).map(player => (
-                  <li key={player.slug}>
-                    <details className="group">
-                      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
-                        <ClubLogo code={player.clubCode} name={player.club} size={26} />
-                        <span className="min-w-0">{player.name}</span>
-                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                          {player.fixtures.reduce((total, fixture) => total + fixture.reactions.length, 0)} posts
-                        </span>
-                        <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
-                      </summary>
-                      <p className="pt-1 text-sm">{player.summary}</p>
-                      <a className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline" href={`/epl/watchlist/mw14#${player.slug}`}>
-                        Read posts about {player.name} <ArrowUpRight aria-hidden="true" className="size-4" />
-                      </a>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {activeBoard === 'season' && <>
-          <details className="border-t py-2 text-sm">
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{leaders.length ? 'How to read the ratings' : 'How players qualify for the Top 5'}</summary>
-            {!leaders.length && <p className="mb-2">Open a player to read individual posts. A rating needs both a match rating and eligible sentiment.</p>}
-            <p>{ratingRule} Club sentiment uses the current average of saved club votes, so fallback weeks can change. Season total adds those weeks. Emojis always show the mean. Tied players share the same position.</p>
-            <ol className="mt-3 grid grid-cols-2 gap-2">{ratingLevels.map(level => (
-              <li key={level.label} className="flex items-center gap-1 text-xs"><span className="text-xl">{level.emoji}</span>{level.label}</li>
-            ))}</ol>
-          </details>
-          <a href="/epl/standings/evidence" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline">Season pilot evidence <ArrowUpRight aria-hidden="true" className="size-4" /></a>
-          </>}
+          {activeBoard === 'week' || !selected.data || selected.isError ? (
+            <>
+              <WeeklyRanks query={selected} />
+              {selected.data?.awaiting && <ArchiveSources history={selected.data.history} />}
+            </>
+          ) : <SeasonRanks data={selected.data} />}
         </aside>
       </div>
       <FansVsPerformance />

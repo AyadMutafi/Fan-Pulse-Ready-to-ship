@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getDb } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
-import { getLatestMatchweek } from '@/lib/totw-generator'
-import { buildProvisional, readLock } from '@/lib/week-lock'
+import { boardHistory } from '@/lib/board-history'
 import { homeBoards } from '@/lib/home-boards'
 
 export const runtime = 'nodejs'
@@ -15,21 +13,13 @@ export async function GET(request: NextRequest) {
   if (!Number.isInteger(requested) || requested < 0 || requested > 38)
     return NextResponse.json({ error: 'Invalid matchweek' }, { status: 400 })
   try {
-    const latest = await readLock(0)
-    const latestFanWeek = latest?.matchweek ?? 0
-    const matchweek =
-      params.get('latest') === '1' || !requested
-        ? latestFanWeek || (await getLatestMatchweek(getDb()))
-        : requested
-    const lock = matchweek === latestFanWeek ? latest : await readLock(matchweek)
-    // Same living-layer precedence as the XI route: the locked pool wins; the
-    // provisional pool keeps the boards alive until the Day+1 freeze.
-    const live = lock ? null : await buildProvisional(matchweek)
+    const { lock, live, history, season, matchweek } = await boardHistory(
+      params.get('latest') === '1' ? 0 : requested, 'top')
     const pool = lock?.pool ?? live?.pool ?? []
     const boards = homeBoards(pool)
     return NextResponse.json(
       {
-        matchweek,
+        matchweek, history, season,
         provisional: !lock && !!live,
         publishedAt: lock?.lockedAt ?? null,
         awaiting: pool.length === 0,
