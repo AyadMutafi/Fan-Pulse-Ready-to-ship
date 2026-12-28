@@ -13,6 +13,27 @@ let stage='identity',status='starting'
 createServer((req,res)=>{res.end(status)}).listen(Number(process.env.PORT||10000),'0.0.0.0')
 try{
 assert.equal(process.env.RENDER_SERVICE_ID,'srv-dckbmdrncjis73cgrph0')
+// QA-only, aggregate status only. Unverified metadata is diagnostic and never authorizes access.
+const {url,authToken}=voteConfig(process.env)
+const quoted=/^["']|["']$/.test(authToken)
+const prefixed=/^(Bearer\s|TURSO_AUTH_TOKEN=)/i.test(authToken)
+let time='unknown'
+try {
+ const [,payload]=authToken.split('.')
+ const {exp,nbf}=JSON.parse(Buffer.from(payload,'base64url').toString())
+ time=typeof exp==='number' && exp<=Date.now()/1000?'expired':typeof nbf==='number'&&nbf>Date.now()/1000?'early':typeof exp==='number'?'within-window':'no-exp'
+} catch {}
+console.log('QA70 CONFIG',quoted?'quoted':prefixed?'prefix':/^[\w-]+\.[\w-]+\.[\w-]+$/.test(authToken)?'jwt':'other-format',time)
+try {
+ const resp=await fetch(new URL('/v2/pipeline',url),{
+  method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+authToken},
+  body:JSON.stringify({requests:[{type:'execute',stmt:{sql:'SELECT 1'}},{type:'close'}]})
+ })
+ const msg=resp.ok?'':await resp.text()
+ const reason=[/expired/i,/invalid signature/i,/malformed/i,/not yet valid/i,/invalid token/i,/not authorized/i,/database not found/i,/invalid audience/i].findIndex(pattern=>pattern.test(msg))
+ console.log('QA70 CONNECT',resp.status,['expired','signature','format','early','invalid','unauthorized','missing','audience'][reason]??'no-detail')
+} catch {console.log('QA70 CONNECT unavailable')}
 const db=new PrismaClient({adapter:new PrismaLibSQL(voteConfig(process.env),{timestampFormat:'unixepoch-ms'})})
 stage='read'
 const old=await db.playerBallot.findMany({where:{fixture:157,player:367},select:{mood:true,createdAt:true}})
