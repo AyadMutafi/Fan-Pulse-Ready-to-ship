@@ -129,7 +129,7 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
         </h2>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Weekly crowd signals from the same evidence-gated pool as the XI — shrunk, bounded, explainable.
+        The pitch shows fan mood. These rankings also consider sample size and available match ratings.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-black uppercase tracking-widest">
         {MODES.map(({ key, label }) => {
@@ -161,7 +161,7 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
           role="status"
           className="mt-3 inline-flex w-fit items-center rounded-full border border-amber-500/60 bg-amber-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] text-amber-700 dark:text-amber-400"
         >
-          Provisional · Live fan feeling · freezes Day+1
+          Provisional · awaiting confirmation
         </p>
       )}
       {isPending ? (

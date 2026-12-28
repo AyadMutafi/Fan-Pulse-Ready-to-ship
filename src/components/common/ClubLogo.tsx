@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { getClubCrest, shouldUseDarkText } from '@/lib/club-crests'
+import {leagueBadge} from '@/lib/totw-crests'
 import { getClubLogoUrl } from '@/lib/club-logos'
 
 import manifest from '../../../public/crests/epl/sources.json'
@@ -39,7 +40,7 @@ export interface ClubLogoProps {
  */
 export default function ClubLogo({ code, name, size = 24, title, className }: ClubLogoProps) {
   const source = getClubLogoUrl(code, name)
-  const logoUrl = source && (bundled.get(source) ?? source)
+  const logoUrl = leagueBadge(code) ?? (source && (bundled.get(source) ?? source))
   // The image may fail before hydration. Keep the shield visible until a load is confirmed.
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
 

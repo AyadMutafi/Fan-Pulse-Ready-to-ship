@@ -37,7 +37,7 @@ const cspHeader = [
   // crests.football-data.org hosts the authentic official club crest PNGs
   // for ~50 European clubs (EPL, La Liga, Serie A, Bundesliga, Ligue 1,
   // Portuguese, Dutch). No API key required for the public crest CDN.
-  "img-src 'self' https://flagcdn.com https://upload.wikimedia.org https://ui-avatars.com https://crests.football-data.org data:",
+  "img-src 'self' https://flagcdn.com https://upload.wikimedia.org https://ui-avatars.com https://crests.football-data.org https://resources.premierleague.com data:",
   "font-src 'self' data:",
   "connect-src 'self' https://cloud.umami.is",
   // Production: 'self' only (clickjacking protection).

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { boardHistory } from '@/lib/board-history'
+import { weeklyChoices } from '@/lib/participation'
 import { homeBoards } from '@/lib/home-boards'
 
 export const runtime = 'nodejs'
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
         provisional: !lock && !!live,
         publishedAt: lock?.lockedAt ?? null,
         awaiting: pool.length === 0,
-        ...boards,
+        ...boards, choices: pool.length >= 5 ? weeklyChoices(pool) : [],
       },
       { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' } },
     )

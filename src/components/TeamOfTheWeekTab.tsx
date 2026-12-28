@@ -9,6 +9,7 @@ import { ArchiveSources } from './RankingHistory'
 import DualTop5Boards from './DualTop5Boards'
 import { TOTWPulseDialog } from './TOTWPulseDialog'
 import { TOTWShareDialog } from './TOTWShareDialog'
+import { PersonalXI } from './FanExtras'
 import { FieldLines, WeeklyTile } from './WeeklyTile'
 
 export default function TeamOfTheWeekTab() {
@@ -69,12 +70,12 @@ export default function TeamOfTheWeekTab() {
             role="status"
             className={`mt-2 inline-flex w-fit items-center rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] ${provisional ? 'border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-400' : 'border-emerald-700/50 bg-emerald-700/10 text-emerald-700 dark:text-emerald-300'}`}
           >
-            {provisional ? 'Provisional · Live fan feeling · freezes Day+1' : data?.history?.coverage?.[mw] ? 'Recovered archive' : 'Final · Day+1'}
+            {provisional ? 'Provisional · awaiting confirmation' : data?.history?.coverage?.[mw] ? 'Recovered archive' : 'Final · Day+1'}
           </p>
         )}
         {ready && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            MW {mw} · {provisional ? 'Updates as reactions arrive' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
+            MW {mw} · {provisional ? 'Latest available reactions' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
             {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
@@ -199,6 +200,7 @@ export default function TeamOfTheWeekTab() {
           Share XI
         </button>
       )}
+      {ready && !crisis && <PersonalXI key={mw} week={mw} team={team.players}/>}
       {mw > 0 && <DualTop5Boards matchweek={mw} />}
       {selected && (
         <TOTWPulseDialog

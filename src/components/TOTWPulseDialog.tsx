@@ -102,7 +102,7 @@ export function TOTWPulseDialog({
             <div className="rounded-xl bg-muted p-3">
               <dt>Fan reaction</dt>
               <dd className="mt-1 text-xs font-black italic text-emerald-700 dark:text-emerald-300">
-                {persona[tier.label]}
+                {observation?.early ? tier.label+' · early sample' : persona[tier.label]}
               </dd>
             </div>
           </dl>
