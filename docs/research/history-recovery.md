@@ -36,3 +36,18 @@ The staged run replayed responses fetched from the sources below. FP_REPLAY poin
 The existing timing gate requires ten fixtures and twenty clubs. Kickoff is inclusive and the last FT plus 24 hours is exclusive. X timestamps are decoded from IDs and matched to reviewed dates. A [public embed](https://publish.x.com/oembed?url=https%3A%2F%2Fx.com%2Fxrongest%2Fstatus%2F2094520613117313535&omit_script=true) must agree with the original link, account and verbatim excerpt. The URL alone cannot qualify.
 
 Locks and existing live editions take priority. Replay uses the shared pool, ranking and formation code. Below five eligible players only sources appear. At five, the Top 5 and season points can be computed. Each XI requires a full 4-3-3 and the second XI excludes the first. No historical on-platform ballots were inferred. Replayed inputs are reviewed archive data, never a retroactive Day+1 lock.
+
+## Full-roster discovery · 28 December 2026
+
+Run with Node 24 from the repository root. A daily account automation starts on 29 December (Asia/Aden) and rotates one week per day. It is separate from Render and GitHub Actions. It reports privately and cannot publish or lock rankings. If a source rejects a request, report the failure and retry after cooldown. Never replace a successful archive with a failed run.
+
+```sh
+FP_REPORT=/tmp/fp-mw1.json node scripts/history-discovery.mjs 1
+# Omit the number for all 15 weeks. Save aggregate counts only in Git.
+node scripts/history-discovery.mjs --summary
+node scripts/recover-history.mjs
+```
+
+The dictionary covers FPL's registered pool. Search only positive-minute appearances using the historical fixture side where available. Reject missing or inconsistent lineups. Per week, reuse one PremierLeague page, ten fixture tags and twenty club tags on the [public hashtag endpoint](https://docs.joinmastodon.org/methods/timelines/#tag). Each page samples up to 40 items. The paging cursor targets the audited cutoff for league and match tags and kickoff plus 210 minutes for club tags. It is a retrieval hint. Check timestamps separately. This is a bounded sample of indexed public posts, with no guarantee of exhaustive coverage. A successful query can be empty. Mentions count unique normalized text within a fixture matching one player. Links count distinct original status IDs. Anchors identify known press, club or statistics accounts. Neither count represents verified reactions.
+
+Only linked originals can advance. Native Mastodon posts and classifier suggestions never score. Keep FP_REPORT private. Approved Reddit OAuth also requires REDDIT_NO_COST=1 for discovery. Do not supply paid keys. For an independently reviewed supporter post on X, add week, numeric fixture, playerId (fpl-ID), url, role (supporter), label, date and a short exact player-specific excerpt to reviewed-history-x.json. Confirm the account, player, match and stance before adding. Recovery rechecks the original embed and timing. Use --stage on recover-history.mjs only after verification, inspect the diff and submit for review. No direct writes to production.

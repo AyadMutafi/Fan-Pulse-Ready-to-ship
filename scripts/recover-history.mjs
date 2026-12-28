@@ -5,7 +5,10 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { createHash } from 'node:crypto'
 import { check, collect, windowFor } from './historical-window.mjs'
 import { club, performance, liveUrl } from '../src/lib/round-feeds.ts'
-import { participants, attribute, socialWeek } from '../src/lib/social-week.ts'
+import { historicalElements, lineup, matcher, isAnchor } from './history-discovery.mjs'
+import { dictionary } from './player-coverage.mjs'
+import additions from '../docs/research/reviewed-history-x.json' with {type:'json'}
+import { attribute, socialWeek } from '../src/lib/social-week.ts'
 import { postIdentity } from '../src/lib/fan-xi.ts'
 import { hasEvidence } from '../src/lib/fan-rating.ts'
 import { decodeSnowflakeDate, extractStatusIdFromXUrl } from '../src/lib/validate-x-url.ts'
@@ -63,6 +66,25 @@ export function verifyX(row, embed, window, excerpt) {
   return {url:row.url,authorKey:digest('x:'+user.toLowerCase()),stance,excerpt}
 }
 
+// Only individually reviewed fan posts enter this path. Neither timeline text
+// nor the classifier's first-pass prediction can authorize a player score.
+export async function reviewedPosts(records, game, squad, aliases, end, load) {
+  const start=Date.parse(game.kickoff_time)
+  const match=matcher(squad,aliases)
+  const result=[]
+  for(const row of records) {
+    if(row.fixture!==game.id || row.week!==game.event || row.role!=='supporter' ||
+       typeof row.excerpt!=='string' || !row.excerpt.trim() || typeof row.url!=='string') continue
+    const id=extractStatusIdFromXUrl(row.url)
+    const player=squad.find(p=>p.playerId===row.playerId)
+    if(!id || !player || isAnchor(row.url) || match(row.excerpt)!==row.playerId) continue
+    const embed=await load('x'+id,'https://publish.x.com/oembed?url='+encodeURIComponent(row.url)+'&omit_script=true')
+    const post=verifyX(row,embed,{start,end},row.excerpt)
+    if(post) result.push({player,post})
+  }
+  return result
+}
+
 async function read(key,url) {
   if (process.env.FP_REPLAY) {
     try { return JSON.parse(readFileSync(join(process.env.FP_REPLAY,key),'utf8')) } catch { return null }
@@ -74,7 +96,7 @@ async function read(key,url) {
 }
 async function run() {
   const fixtures = await read('f',fpl+'fixtures/')
-  const {teams,elements} = await read('b',fpl+'bootstrap-static/')
+  const {teams,elements:current} = await read('b',fpl+'bootstrap-static/')
   const codes = new Map(teams.map(t=>[t.id,{code:t.short_name}]))
   const dates = new Set(fixtures.filter(g=>g.event>=1 && g.event<=15).map(g=>g.kickoff_time.slice(0,10).replaceAll('-','')))
   const docs = new Map()
@@ -96,6 +118,8 @@ async function run() {
   const seen = new Set()
   for(let week=1;week<=15;week++) {
     const games = fixtures.filter(g=>g.event===week)
+    const elements=historicalElements(games,current)
+    const aliases=dictionary(elements)
     const round = {week,finishes:{}}
     timing.rounds.push(round)
     const sources = {}
@@ -123,6 +147,14 @@ async function run() {
       entry.posts.push(post)
       selected.set(player.playerId,entry)
     }
+    const squads=new Map()
+    if(end) for(const game of games) {
+      const squad=lineup(game,elements,teams,rows)
+      squads.set(game.id,squad)
+      const hits=await reviewedPosts(additions,game,squad,aliases,end,read)
+      stats.x+=additions.filter(p=>p.fixture===game.id && p.week===week).length
+      for(const {player,post} of hits){stats.verifiedX++;add(player,post)}
+    }
     for(const person of archive.players) for(const match of person.matches) {
       if(match.week!==week || match.minutes<=0) continue
       const sample=watch.find(p=>p.name===person.name && p.club===person.club)
@@ -135,7 +167,7 @@ async function run() {
       if(!span || !end) continue
       const game=games.find(g=>Date.parse(g.kickoff_time)===span.start &&
         [team(g.team_h),team(g.team_a)].some(n=>club(n)===club(person.club)))
-      const squad=participants(game,elements,codes,rows)
+      const squad=squads.get(game.id)
       const players=squad.filter(p=>p.clubCode===codes.get(teams.find(t=>club(t.name)===club(person.club)).id).code &&
         (norm(p.name)===norm(person.name) || p.aliases.some(a=>norm(a)===norm(person.name)) ||
         (person.name==='Bruno Fernandes' && p.name==='Bruno Borges Fernandes')))
