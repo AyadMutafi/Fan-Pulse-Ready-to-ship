@@ -3,7 +3,28 @@ import type { HomeBoards } from '@/lib/home-boards'
 import ClubLogo from '@/components/common/ClubLogo'
 
 export function ArchiveSources({history}: {history?: BoardHistory}) {
-  if (!history?.matches.length) return null
+  if (!history) return null
+  return (
+    <>
+      {!!history.sources?.length && (
+        <section className="my-3 rounded-xl border p-3 text-left text-sm">
+          <h3 className="font-bold">Recovered reactions · {history.sources.length} {history.sources.length === 1 ? 'player' : 'players'}</h3>
+          <p className="mb-2 text-xs text-muted-foreground">Partial coverage. Only complete boards are published.</p>
+          {history.sources.map(p => (
+            <details key={p.name} className="border-t py-2">
+              <summary className="cursor-pointer">{p.name} · {p.urls.length} {p.urls.length === 1 ? 'post' : 'posts'}</summary>
+              {p.urls.map((url,i) => <a className="inline-flex min-h-11 items-center px-2 underline" key={url}
+                href={url} rel="noopener noreferrer" target="_blank">Source {i+1} ↗</a>)}
+            </details>
+          ))}
+        </section>
+      )}
+      {!!history.matches.length && <MatchSources history={history} />}
+    </>
+  )
+}
+
+function MatchSources({history}: {history:BoardHistory}) {
   return (
     <details className="my-3 rounded-xl border bg-card p-3 text-left text-sm">
       <summary className="cursor-pointer font-semibold">Match archive · {history.matches.length} appearances</summary>

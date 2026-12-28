@@ -1,3 +1,7 @@
+import recovered from './recovered-weeks.json'
+import { replayHistory } from './history-replay'
+import type { FanEdition } from './fan-xi'
+import type { Round } from './day-one'
 import { readLock, buildProvisional } from './week-lock'
 import { ballotSeason } from './player-ballot'
 import { publishedFanWeeks } from './published-fan-weeks'
@@ -15,7 +19,7 @@ type Live = NonNullable<Awaited<ReturnType<typeof buildProvisional>>>
 // readLock also initializes the season table on a new installation.
 export async function boardHistory(requested: number, type: 'top' | 'totw' | 'flops') {
   const [latest, completed] = await Promise.all([readLock(0), getLatestMatchweek(getDb())])
-  const results = new Map<number, Locked | Live>()
+  const results = new Map<number, Locked | Live | NonNullable<ReturnType<typeof replayHistory>>>()
   if (latest) {
     results.set(latest.matchweek, latest)
     const older = await voteDb().$queryRaw<{payload:string}[]>`SELECT payload FROM WeeklyLock
@@ -30,10 +34,18 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     const live = await buildProvisional(matchweek)
     if (live) results.set(matchweek,live)
   }
+  const coverage: Record<number,number> = {}
+  for (const {edition,round} of recovered as unknown as {edition:FanEdition;round:Round}[]) {
+    if (results.has(round.week)) continue
+    const replay = replayHistory(edition,round)
+    if (!replay) continue
+    coverage[round.week] = replay.sources.length
+    results.set(round.week,replay)
+  }
   const rounds = [...results.values()].sort((a,b) => b.matchweek-a.matchweek)
   const available = rounds.filter(r => type === 'top' ? r.pool?.length : completeFanXI(r[type] ?? []))
     .map(r => r.matchweek)
-  const lastWeek = Math.max(completed, rounds[0]?.matchweek ?? 0)
+  const lastWeek = Math.max(completed, latest?.matchweek ?? 0, ...rounds.map(r=>r.matchweek))
   const matchweek = requested || available[0] || lastWeek
   const result = results.get(matchweek)
   const lock = result && 'lockedAt' in result ? result : null
@@ -41,7 +53,8 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
   const matches = available.includes(matchweek) ? [] : archive.players.flatMap(player =>
     player.matches.filter(m => m.week === matchweek && m.minutes > 0 && m.url?.startsWith('https://'))
       .map(m => ({name:player.name, club:player.club, opponent:m.opponent, url:m.url})))
-  const history = { lastWeek, available, matches }
+  const sources = result && 'sources' in result ? result.sources : []
+  const history = { lastWeek, available, matches, coverage, sources }
   const season = type === 'top' ? seasonRanking(rounds.map(r => ({
     matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
   })), matchweek) : undefined

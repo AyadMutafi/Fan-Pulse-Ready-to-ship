@@ -1,0 +1,160 @@
+{
+  "reviewOnly": true,
+  "registered": 691,
+  "played": 467,
+  "redditEnabled": false,
+  "summary": [
+    {
+      "week": 1,
+      "appearances": 310,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 47,
+      "originalLinks": 22,
+      "anchors": 22,
+      "reddit": 0
+    },
+    {
+      "week": 2,
+      "appearances": 312,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 61,
+      "originalLinks": 32,
+      "anchors": 32,
+      "reddit": 0
+    },
+    {
+      "week": 3,
+      "appearances": 307,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 44,
+      "originalLinks": 23,
+      "anchors": 23,
+      "reddit": 0
+    },
+    {
+      "week": 4,
+      "appearances": 307,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 57,
+      "originalLinks": 28,
+      "anchors": 28,
+      "reddit": 0
+    },
+    {
+      "week": 5,
+      "appearances": 302,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 37,
+      "originalLinks": 20,
+      "anchors": 20,
+      "reddit": 0
+    },
+    {
+      "week": 6,
+      "appearances": 315,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 48,
+      "originalLinks": 15,
+      "anchors": 15,
+      "reddit": 0
+    },
+    {
+      "week": 7,
+      "appearances": 305,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 51,
+      "originalLinks": 26,
+      "anchors": 26,
+      "reddit": 0
+    },
+    {
+      "week": 8,
+      "appearances": 303,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 41,
+      "originalLinks": 16,
+      "anchors": 16,
+      "reddit": 0
+    },
+    {
+      "week": 9,
+      "appearances": 310,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 52,
+      "originalLinks": 27,
+      "anchors": 27,
+      "reddit": 0
+    },
+    {
+      "week": 10,
+      "appearances": 313,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 53,
+      "originalLinks": 23,
+      "anchors": 23,
+      "reddit": 0
+    },
+    {
+      "week": 11,
+      "appearances": 313,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 63,
+      "originalLinks": 32,
+      "anchors": 32,
+      "reddit": 0
+    },
+    {
+      "week": 12,
+      "appearances": 310,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 44,
+      "originalLinks": 28,
+      "anchors": 28,
+      "reddit": 0
+    },
+    {
+      "week": 13,
+      "appearances": 307,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 41,
+      "originalLinks": 24,
+      "anchors": 24,
+      "reddit": 0
+    },
+    {
+      "week": 14,
+      "appearances": 309,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 37,
+      "originalLinks": 25,
+      "anchors": 25,
+      "reddit": 0
+    },
+    {
+      "week": 15,
+      "appearances": 303,
+      "queries": 31,
+      "unavailable": 0,
+      "mentions": 43,
+      "originalLinks": 27,
+      "anchors": 27,
+      "reddit": 0
+    }
+  ],
+  "fixtures": 150,
+  "reviewQueue": 0
+}

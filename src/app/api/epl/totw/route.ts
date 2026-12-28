@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
             }
           : null
     const matches =
-      !lock && !live && matchweek
+      (!lock || 'recovered' in lock) && !live && !totw && matchweek
         ? await getDb().leagueMatch.findMany({
             where: { league: 'EPL', season: '2026-27', matchweek, status: 'completed' },
             select: { kickoffAt: true, homeTeamCode: true, awayTeamCode: true },
