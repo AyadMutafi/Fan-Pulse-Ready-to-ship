@@ -32,7 +32,7 @@ export function PlayerBallot({ fixture, home, away }: Props) {
       <DialogTrigger className="mt-3 min-h-11 w-full rounded-xl bg-emerald-800 text-sm font-bold text-white hover:bg-emerald-900">
         Rate the players<span className="sr-only"> · {home} v {away}</span>
       </DialogTrigger>
-      <DialogContent mobileSheet>
+      <DialogContent mobileSheet className="grid-cols-1">
         <DialogTitle className="pr-10 text-xl font-bold">Rate the players</DialogTitle>
         <DialogDescription>{home} v {away} · Your vote is about this match only. One vote per player in this browser. You can change it while voting is open.</DialogDescription>
         {open && <BallotForm fixture={fixture} home={home} away={away} />}
