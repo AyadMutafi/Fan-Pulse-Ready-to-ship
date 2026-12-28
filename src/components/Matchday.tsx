@@ -1,6 +1,8 @@
 'use client'
 
-import { Fragment, useRef, useState } from 'react'
+import { QuickPoll } from './QuickPoll'
+import { Trending } from './FanExtras'
+import { useEffect, Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Check, CalendarDays, ChevronDown, Trophy, ChartColumn, X } from 'lucide-react'
 import { SeasonRanks, ArchiveSources } from './RankingHistory'
@@ -85,6 +87,8 @@ function useClubBallot() {
 }
 
 function ClubBallot() {
+  const [favorite,pin]=useState('')
+  useEffect(()=>{try{pin(localStorage.getItem('fp-club')||'')}catch{}},[])
   const [expanded, setExpanded] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const [selected, select] = useState<EPLClubInfo>()
@@ -139,7 +143,17 @@ function ClubBallot() {
         )}
       </div>
       <p className="text-sm text-muted-foreground mt-1 sm:mt-0">
-        Pick a club. Vote to see how other fans feel.
+        Vote to see how other fans feel.
+        <label className="mt-2 flex items-center gap-2">Pin a club
+          <select className="min-h-11 rounded-xl border bg-card px-2" value={favorite} onChange={e=>{
+            pin(e.target.value)
+            try{localStorage.setItem('fp-club',e.target.value)}catch{}
+            document.getElementById('club-grid')?.scrollTo(0,0)
+          }}>
+            <option value="">No favourite</option>
+            {EPL_CLUBS.map(c=><option value={c.code} key={c.code}>{c.name}</option>)}
+          </select>
+        </label>
       </p>
       {ballot.isError && <Retry retry={() => ballot.refetch()} label="Club totals" />}
       <div
@@ -148,7 +162,7 @@ function ClubBallot() {
           ? 'mt-3 grid grid-cols-2 gap-2 @[21rem]:grid-cols-3 @[32rem]:grid-cols-4'
           : 'mt-3 flex snap-x snap-proximity gap-2 overflow-x-auto pb-2'}
       >
-        {EPL_CLUBS.map((club) => {
+        {[...EPL_CLUBS].sort((a,b)=>Number(b.code===favorite)-Number(a.code===favorite)).map((club) => {
           const vote = ballot.isError ? undefined : revealedVote(ballot.data, club.code)
           const mine =
             confirmed?.club.code === club.code || ballot.data?.myVotes.some((v) => v.teamCode === club.code)
@@ -452,7 +466,7 @@ function Results() {
   })
   return (
     <>
-      <section>
+      <section id="rate-results" className="scroll-mt-24">
         <h2 className="text-xl font-bold tracking-tight mb-3">Premier League results</h2>
         {results.data?.matches[0]?.savedOnly && (
           <p className="mb-3 text-sm text-muted-foreground">Showing saved results while the latest scores are unavailable.</p>
@@ -486,6 +500,7 @@ function Results() {
                   {m.fixtureId && (
                     <PlayerBallot fixture={m.fixtureId} home={m.homeTeam.code} away={m.awayTeam.code} />
                   )}
+                  {m.fixtureId && Date.now()-Date.parse(m.matchDate)<7*86400000 && <QuickPoll key={m.fixtureId} kind="match" target={m.fixtureId}/>}
                   {m.preview && (
                     <blockquote className="mt-3 border-l-2 border-emerald-500 pl-3 text-sm">
                       <p className="line-clamp-3 break-words">{m.preview.excerpt}</p>
@@ -523,7 +538,7 @@ export default function Matchday() {
   const selectedWeek = pickedWeek ?? latestWeek
   const selected = useWeekRanks(pickedWeek)
   const activeBoard = board
-  const isLatestSelected = selectedWeek === latestWeek
+  const seasonReady = (selected.data?.season?.counted.length ?? 0) >= 2
   const isProvisionalWeek = selected.data?.provisional
   const history = selected.data?.history ?? latest.data?.history
   const lastWeek = history?.lastWeek || latestWeek || 0
@@ -536,6 +551,8 @@ export default function Matchday() {
         <div className="min-w-0 space-y-4">
           <Fixtures />
           <ClubBallot />
+          <a href="#rate-results" className="block rounded-xl bg-emerald-700 p-3 text-center font-bold text-white">Rate players from recent matches ↓</a>
+          {latest.data && <Trending data={latest.data}/>}
         </div>
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
@@ -561,15 +578,15 @@ export default function Matchday() {
                 className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white"
               >
                 {selectedWeek !== null
-                  ? `MW ${selectedWeek}${isLatestSelected && isProvisionalWeek ? ' (Live)' : ''}`
+                  ? `MW ${selectedWeek}`
                   : 'Current week'}
               </button>
               <button
-                aria-pressed={activeBoard === 'season'}
+                disabled={!seasonReady} aria-pressed={seasonReady && activeBoard === 'season'}
                 onClick={() => setBoard('season')}
                 className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white"
               >
-                Season
+                {seasonReady ? "Season" : "Season · needs 2 weeks"}
               </button>
             </div>
           {availableWeeks.length > 0 && (
@@ -585,15 +602,16 @@ export default function Matchday() {
               >
                 {availableWeeks.map((mw) => (
                   <option key={mw} value={mw}>
-                    Matchweek {mw}{history && !history.available.includes(mw) ? (history.coverage?.[mw] ? ' · Partial' : ' · Awaiting evidence') : mw === latestWeek ? ' · Latest' : ''}
+                    Matchweek {mw}{history && !history.available.includes(mw) ? (history.coverage?.[mw] ? ' · Partial' : ' · Awaiting evidence') : mw === latestWeek ? ' · Latest ranked' : ''}
                   </option>
                 ))}
               </select>
               <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4" />
             </div>
           )}
-          {activeBoard === 'week' || !selected.data || selected.isError ? (
+          {activeBoard === 'week' || !seasonReady || !selected.data || selected.isError ? (
             <>
+              {selectedWeek && lastWeek>selectedWeek && <p className="my-2 text-xs text-muted-foreground">Showing MW {selectedWeek}. Results through MW {lastWeek}. Only verified reactions qualify.</p>}
               <WeeklyRanks query={selected} />
               {selected.data?.awaiting && <ArchiveSources history={selected.data.history} />}
             </>

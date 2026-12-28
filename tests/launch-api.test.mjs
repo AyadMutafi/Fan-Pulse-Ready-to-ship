@@ -23,7 +23,7 @@ function load(path, imports = {}) {
     exports,
     Date,
     URL,
-    process: { uptime: () => 10 },
+    process: { env: {}, uptime: () => 10 },
     require(name) {
       assert.ok(Object.hasOwn(imports, name), 'Unexpected dependency ' + name)
       return imports[name]
@@ -33,6 +33,7 @@ function load(path, imports = {}) {
 }
 
 const routes = {
+  '../../../../package.json': { default: { version: 'test' } },
   'next/server': { NextResponse: Response },
   '@/lib/rate-limit': {
     getClientIp(req) {

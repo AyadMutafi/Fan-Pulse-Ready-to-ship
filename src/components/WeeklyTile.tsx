@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { getTOTWCrestUrl } from '@/lib/totw-crests'
+import { leagueBadge, getTOTWCrestUrl } from '@/lib/totw-crests'
 import { boardMood, type TOTWPlayerData } from '@/lib/totw-view'
 
 export function WeeklyCrest({ code, size = 20 }: { code: string; size?: number }) {
-  const url = getTOTWCrestUrl(code)
+  const url = getTOTWCrestUrl(code) ?? leagueBadge(code)
   const [failed, setFailed] = useState('')
   return (
     <span className="grid shrink-0 place-items-center rounded-full bg-white p-0.5 text-[9px] font-black text-slate-900 shadow-md">
@@ -37,7 +37,7 @@ export function WeeklyTile({ player, flops }: { player: TOTWPlayerData; flops: b
         </span>
       </span>
       <span className="mt-2 block max-w-full truncate rounded-full bg-white px-2 py-1 text-[10px] font-black uppercase leading-none tracking-tight text-slate-950 shadow-sm">
-        {player.playerName.trim().match(/(?:\b(?:de|van|von|da|del|dos|der)\s+)*\S+$/i)?.[0]}
+        {player.playerName.trim().match(/(?:\b(?:mac|de|van|von|da|del|dos|der)\s+)*\S+$/i)?.[0]}
       </span>
     </>
   )

@@ -157,6 +157,7 @@ function BallotResults({
 }
 
 function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTarget }) {
+  const [search,filter]=useState('')
   const [choice, select] = useState(0)
   const [pending, setPending] = useState<Choice | null>(null)
   const [message, report] = useState('')
@@ -238,6 +239,15 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
             </>
           ) : (
           <>
+            {!target && <div>
+              <input type="search" disabled={!!pending} aria-label="Find a player" placeholder="Find a player or club" className="w-full rounded-xl border bg-background px-3 py-2" value={search} onChange={e=>filter(e.target.value)}/>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
+              {ballot.players.filter(p=>(p.name+' '+p.club).toLowerCase().includes(search.trim().toLowerCase())).map(p=>
+                <button key={p.id} disabled={!!pending} aria-pressed={choice===p.id} className="shrink-0 rounded-xl border p-2 text-left text-xs aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/10" onClick={()=>{select(p.id);report('')}}>
+                  <strong className="block">{p.name}</strong>{p.club} · {p.minutes} min {p.mine?'· Voted':''}
+                </button>)}
+              </div>
+            </div>}
             {!target && <label className="grid min-w-0 gap-2 text-sm font-semibold">
               Choose a player
               <select className="min-h-11 w-full min-w-0 rounded-lg border bg-background px-2" value={selected?.id ?? 0}
@@ -251,7 +261,7 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
               </select>
             </label>}
             <fieldset disabled={!selected || !!pending} className="grid min-w-0 grid-cols-5 gap-1">
-              <legend className="mb-2 text-sm">How did you feel about their performance?</legend>
+              <legend className="mb-2 text-sm">{selected ? 'Rate '+selected.name : 'Pick a player to rate'}</legend>
               {playerMoods.map(({label,emoji}) => (
                 <button key={label} type="button" aria-pressed={mine === label} onClick={() => vote(label)}
                   title={label} className="relative flex min-h-12 items-center justify-center rounded-xl border text-sm font-semibold hover:bg-muted aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/10 disabled:opacity-60">

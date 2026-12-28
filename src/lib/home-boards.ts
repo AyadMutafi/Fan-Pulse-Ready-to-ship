@@ -20,5 +20,6 @@ export type HomeBoards = ReturnType<typeof homeBoards> & {
   season?: ReturnType<typeof import("./season-ranking").seasonRanking>
   matchweek: number
   provisional: boolean
+  choices?: import('./participation').PickRow[]
   awaiting: boolean
 }

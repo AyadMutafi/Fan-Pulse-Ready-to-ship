@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeftRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import TransferPulseCard, { type TransferSagaSummary } from '@/components/TransferPulseCard'
 import TransferSagaDetail from '@/components/TransferSagaDetail'
+import { QuickPoll } from '../QuickPoll'
 import { recentReports } from '@/lib/transfer-pulse/reviewed-reports'
 import { verifiedSample } from '@/components/TransferReactions'
 
@@ -248,7 +249,7 @@ export default function TransfersTab() {
           <p className="mb-3 text-xs text-muted-foreground">Reviewed articles from the past 21 days. FanPulse tiers describe the source, not the likelihood of a move.</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reports.map(report => (
-              <a key={report.url} href={report.url} target="_blank" rel="noopener noreferrer"
+              <article key={report.url} className="rounded-2xl border bg-card p-3"><a href={report.url} target="_blank" rel="noopener noreferrer"
                 className="flex flex-col rounded-2xl border bg-card p-4 hover:border-emerald-500 focus-visible:outline-emerald-600">
                 <span className="flex items-center justify-between text-xs text-muted-foreground">
                   <span className="rounded-md bg-emerald-500/10 px-2 py-1 font-bold text-emerald-800 dark:text-emerald-300">Tier {report.tier}</span>
@@ -257,7 +258,7 @@ export default function TransfersTab() {
                 <h3 className="mb-1 mt-3 font-bold">{report.title}</h3>
                 <p className="mb-4 text-sm text-muted-foreground">{report.summary}</p>
                 <span className="mt-auto text-xs font-semibold underline">{report.source} ↗</span>
-              </a>
+              </a><QuickPoll kind="report" target={report.url}/></article>
             ))}
           </div>
         </section>
@@ -302,7 +303,7 @@ function EmptyState({ statusFilter }: { statusFilter: StatusFilter }) {
         <ShieldCheck className="size-6 text-[#666] dark:text-gray-400" />
       </div>
       <h3 className="text-sm font-bold text-[#1A1A1A] dark:text-white">
-        {isDebunked ? 'No debunked rumors archived yet' : 'No transfer rumors verified yet'}
+        {isDebunked ? 'No debunked rumors archived yet' : statusFilter==='completed'?'No confirmed moves yet':'No transfer rumors verified yet'}
       </h3>
       <p className="mt-1.5 text-xs text-[#666] dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
         Reports appear after we check the original source. <a href="#home" className="inline-flex items-center min-h-11 underline">Explore matchday discussions</a>
