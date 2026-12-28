@@ -63,6 +63,7 @@ test('no implicit API spend or unapproved Reddit calls', async (t) => {
 test('provider metadata, duplicates, author cap and URL gate survive the snapshot', async (t) => {
   const env = {
     REDDIT_APPROVED: '1',
+    REDDIT_NO_COST: '1',
     REDDIT_CLIENT_ID: 'id',
     REDDIT_CLIENT_SECRET: 'secret',
     REDDIT_USER_AGENT: 'app',
