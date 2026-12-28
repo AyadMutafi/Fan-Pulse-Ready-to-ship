@@ -35,17 +35,17 @@ try {
  console.log('QA70 CONNECT',resp.status,['expired','signature','format','early','invalid','unauthorized','missing','audience'][reason]??'no-detail')
 } catch {console.log('QA70 CONNECT unavailable')}
 const db=new PrismaClient({adapter:new PrismaLibSQL(voteConfig(process.env),{timestampFormat:'unixepoch-ms'})})
-stage='read'
-const old=await db.playerBallot.findMany({where:{fixture:157,player:367},select:{mood:true,createdAt:true}})
-stage='identity-check'
-const labels=new URL(url).hostname.split('.')[0]
-const [counts]=await db.$queryRawUnsafe(`SELECT 
-EXISTS(SELECT 1 FROM PlayerBallot) AS players,
-EXISTS(SELECT 1 FROM FanVote) AS clubs,
-EXISTS(SELECT 1 FROM FanVote WHERE teamCode='ARS' AND score=75 AND createdAt BETWEEN 1797831500000 AND 1797832300000) AS arsenal,
-EXISTS(SELECT 1 FROM FanVote WHERE length(teamCode)=3 AND teamCode NOT IN ('ARS','QZX') AND context LIKE 'CLUB:%') AS other,
-EXISTS(SELECT 1 FROM PlayerBallot WHERE fixture=157 AND player=367 AND CAST(createdAt AS TEXT)='1797831830353') AS exactTime`)
-console.log('QA70 ID',/(^|-)(qa|staging|stage|test|sandbox)(-|$)/.test(labels)?'qa-name':'unconfirmed', 'target',old.length>0,'balanced',old.some(p=>p.mood==='Balanced'),'flags',...['players','clubs','arsenal','other','exactTime'].map(k=>Number(counts[k])))
+stage='read-only'
+const rows=await db.$queryRawUnsafe(`SELECT id, score, context, CAST(createdAt AS TEXT) AS created, CAST(updatedAt AS TEXT) AS updated
+FROM FanVote WHERE context LIKE 'CLUB:%' AND length(context)>5
+ORDER BY createdAt,id LIMIT 100`)
+const verified=rows.filter(row=>matchday.savedReason(row.context) && row.id && row.created && row.updated && Number.isInteger(row.score))
+const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
+assert.ok(verified.length)
+assert.equal(new Set(verified.map(v=>v.id)).size,verified.length)
+console.log('QA70 SNAPSHOT',verified.length,digest(verified.map(v=>[v.id,v.score,v.context,v.created,v.updated])))
+const [dup]=await db.$queryRawUnsafe(`SELECT EXISTS(SELECT 1 FROM FanVote WHERE context LIKE 'CLUB:%' GROUP BY teamCode,sessionId HAVING count(*)>1) AS repeated`)
+console.log('QA70 DUPLICATES',Number(dup.repeated))
 status='checked'
 await db.$disconnect()
 }catch(e){status='failed';console.log('QA70 FAIL',mode,stage,e.name,String(e.code||'').slice(0,12),String(e.message).match(/\b(?:401|403|404|500|502|503|400|429|UNAUTHORIZED|not found|expired|FORBIDDEN|invalid token|fetch failed|ENOTFOUND|no such table|SQLITE_ERROR|invalid signature|timeout|TLS|unavailable|invalid date|unauthenticated|malformed|unexpected|not authorized|unauthorized|DATABASE_NOT_FOUND)\b/gi)?.slice(0,6))}
