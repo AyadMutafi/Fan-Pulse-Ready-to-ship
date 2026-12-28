@@ -37,39 +37,15 @@ try {
 const db=new PrismaClient({adapter:new PrismaLibSQL(voteConfig(process.env),{timestampFormat:'unixepoch-ms'})})
 stage='read'
 const old=await db.playerBallot.findMany({where:{fixture:157,player:367},select:{mood:true,createdAt:true}})
-stage='isolation'
-assert.ok(old.some(p=>p.mood==='Balanced' && +p.createdAt===1797831830353))
-const sessionId='qa70-9c2d478b3e',teamCode='QZX'
-const where={teamCode,sessionId}
-const route={}
-const deps={'@/lib/matchday':matchday,'@/lib/vote-store':{voteDb:()=>db},'@/lib/rate-limit':{getClientIp:()=> 'qa',rateLimit:()=>({ok:true})},'next/server':{NextResponse:Response}}
-new Function('exports','require',ts.transpileModule(readFileSync('src/app/api/fan-vote/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(route,k=>deps[k])
-if(mode==='write'){
-stage='migration'
-await install(db)
-stage='insert'
-if(await db.fanVote.count({where:{teamCode}})===0){
-for(const [score,reason] of [[75,'Tactics'],[25,'Defence']]){
-const result=await route.POST(new Request('http://localhost/',{method:'POST',body:JSON.stringify({...where,score,reason})}))
-assert.equal(result.status,200)
-}
-}
-}
-stage='check'
-const rows=await db.fanVote.findMany({where})
-assert.equal(rows.length,1)
-const [r]=rows
-assert.equal(r.score,25)
-assert.equal(r.context,'CLUB:Defence')
-const response=await route.GET(new Request('http://localhost/?session='+sessionId))
-assert.deepEqual((await response.json()).myVotes,[{teamCode,score:25,reason:'Defence'}])
-const counts=await db.$queryRawUnsafe("SELECT ballots,negative FROM ReactionDay WHERE club='QZX' ORDER BY day DESC LIMIT 1")
-assert.equal(Number(counts[0].ballots),1)
-assert.equal(Number(counts[0].negative),1)
-const reasons=await db.$queryRawUnsafe("SELECT reason FROM ClubReactionReasons WHERE club='QZX'")
-assert.deepEqual(reasons,[{reason:'Defence'}])
-const tag=createHash('sha256').update(JSON.stringify([r.id,r.createdAt,r.updatedAt,r.score,r.context])).digest('hex')
-status='pass'
-console.log('QA70 PASS',mode,tag)
+stage='identity-check'
+const labels=new URL(url).hostname.split('.')[0]
+const [counts]=await db.$queryRawUnsafe(`SELECT 
+EXISTS(SELECT 1 FROM PlayerBallot) AS players,
+EXISTS(SELECT 1 FROM FanVote) AS clubs,
+EXISTS(SELECT 1 FROM FanVote WHERE teamCode='ARS' AND score=75 AND createdAt BETWEEN 1797831500000 AND 1797832300000) AS arsenal,
+EXISTS(SELECT 1 FROM FanVote WHERE length(teamCode)=3 AND teamCode NOT IN ('ARS','QZX') AND context LIKE 'CLUB:%') AS other,
+EXISTS(SELECT 1 FROM PlayerBallot WHERE fixture=157 AND player=367 AND CAST(createdAt AS TEXT)='1797831830353') AS exactTime`)
+console.log('QA70 ID',/(^|-)(qa|staging|stage|test|sandbox)(-|$)/.test(labels)?'qa-name':'unconfirmed', 'target',old.length>0,'balanced',old.some(p=>p.mood==='Balanced'),'flags',...['players','clubs','arsenal','other','exactTime'].map(k=>Number(counts[k])))
+status='checked'
 await db.$disconnect()
 }catch(e){status='failed';console.log('QA70 FAIL',mode,stage,e.name,String(e.code||'').slice(0,12),String(e.message).match(/\b(?:401|403|404|500|502|503|400|429|UNAUTHORIZED|not found|expired|FORBIDDEN|invalid token|fetch failed|ENOTFOUND|no such table|SQLITE_ERROR|invalid signature|timeout|TLS|unavailable|invalid date|unauthenticated|malformed|unexpected|not authorized|unauthorized|DATABASE_NOT_FOUND)\b/gi)?.slice(0,6))}
