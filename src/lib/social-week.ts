@@ -122,10 +122,11 @@ export function redditEnabled(env: Env) {
     env.REDDIT_CLIENT_ID &&
     env.REDDIT_CLIENT_SECRET &&
     env.REDDIT_USER_AGENT &&
-    env.REDDIT_APPROVED === '1'
+    env.REDDIT_APPROVED === '1' && env.REDDIT_NO_COST === '1'
   )
 }
 export async function redditSession(env: Env) {
+  if (!redditEnabled(env)) throw Error('Approved no-cost Reddit access required')
   const agent = env.REDDIT_USER_AGENT!
   const basic = Buffer.from(env.REDDIT_CLIENT_ID + ':' + env.REDDIT_CLIENT_SECRET).toString('base64')
   const result = await api(
@@ -311,4 +312,3 @@ export async function socialWeek(
     ? { matchweek: week, publishedAt: new Date(due).toISOString(), players: [...selected.values()] }
     : null
 }
-
