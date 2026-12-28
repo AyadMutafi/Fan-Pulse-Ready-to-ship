@@ -53,22 +53,41 @@ test('context poll uses SQLite upserts, rejects unknown reports and suppresses s
     '@/lib/vote-store': { voteDb: () => db },
     '@/lib/rate-limit': { getClientIp: () => '', rateLimit: () => ({ ok: true }) },
     '@/lib/transfer-pulse/reviewed-reports': { recentReports: () => [{ url: target }] },
-    '@/lib/fpl-api': { fetchFixtures: async () => [] },
-    '@/lib/fixture-result': {},
+    '@/lib/fpl-api': {
+      fetchFixtures: async () =>
+        [1, 2, 3].map((id) => ({
+          id,
+          finished: id !== 2,
+          team_h_score: 1,
+          team_a_score: 0,
+          kickoff_time: id === 3 ? '2026-11-01' : '2026-12-01',
+        })),
+    },
+    '@/lib/fixture-result': await import('../src/lib/fixture-result.ts'),
   }
   const handlers = {}
   const { outputText } = ts.transpileModule(readFileSync('src/app/api/reactions/route.ts', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   })
-  new Function('exports', 'require', outputText)(handlers, (k) => imports[k])
+  new Function('exports', 'require', 'Date', outputText)(
+    handlers,
+    (k) => imports[k],
+    class extends Date {
+      static now() {
+        return Date.parse('2026-12-02')
+      }
+    },
+  )
   const post = (vote, id = crypto.randomUUID(), url = target) =>
     handlers.POST({
       headers: new Headers({ 'content-type': 'application/json', 'x-fanpulse-ballot': '1' }),
       cookies: { get: () => ({ value: id }) },
-      json: async () => ({ kind: 'report', target: url, vote }),
+      json: async () => ({ kind: typeof url === 'number' ? 'match' : 'report', target: url, vote }),
     })
   try {
     const id = crypto.randomUUID()
+    assert.equal((await post('yes', id, 1)).total, 1)
+    for (const target of [2, 3, 4]) assert.equal((await post('yes', id, target)).status, 422)
     assert.equal((await post('bad')).status, 400)
     assert.equal((await post('yes', id, target + '2')).status, 422)
     assert.equal((await post('yes', id)).total, 1)
@@ -79,4 +98,13 @@ test('context poll uses SQLite upserts, rejects unknown reports and suppresses s
     await db.$disconnect()
     rmSync(dir, { recursive: true })
   }
+})
+
+test('badge hosts are allowed by the production image policy', async () => {
+  const { leagueBadge } = await import('../src/lib/totw-crests.ts')
+  const policy = readFileSync('next.config.ts', 'utf8')
+    .split('\n')
+    .find((line) => line.includes('img-src '))
+  for (const code of ['BHA', 'BOU', 'HUL', 'COV', 'IPS', 'SUN'])
+    assert.ok(policy.includes(new URL(leagueBadge(code)).origin))
 })
