@@ -1,3 +1,4 @@
+import {scanForums,isForumRow} from './supporter-forums.mjs'
 import {communities} from './community-scan.mjs'
 import {discussionPool,leagueTags} from './supporter-threads.mjs'
 // Review-only, uncredentialed reads. No client, DB or publication dependency.
@@ -25,6 +26,7 @@ const distinct=xs=>new Set(xs).size
 export async function read(url){
   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
   if(!r.ok) throw Error('HTTP '+r.status)
+  if(['forum.lephoceen.fr','foros.acb.com'].includes(new URL(url).hostname))return r.text()
   return r.json()
 }
 
@@ -52,6 +54,7 @@ export async function timing(games,teams,readJSON,now){
 }
 
 export function decode(platform,p){
+  if(platform==='LePhoceen'||platform==='ForosACB')return isForumRow(platform,p)?p:undefined
   if(platform==='Lemmy'||platform==='ForumSCP'){
     const pattern=platform==='Lemmy'?/^https:\/\/lemmy\.world\/comment\/\d+$/:/^https:\/\/www\.forumscp\.com\/t\/83262\/\d+$/
     if(pattern.test(p?.url)&&typeof p.text==='string'&&p.author)return p
@@ -148,7 +151,12 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     &&state.players.some(p=>p.fixture===x.fixture&&p.id===x.player))
   for(const stat of Object.values(state.sources)) stat.selected=false
   for(const platform of platforms){
-    if(platform==='Communities'){
+    if(platform==='Communities'||platform==='Forums'){
+      Object.assign(state.sources,await scanForums(work,end,async url=>{
+        if(load===read)await pause(1000)
+        return load(url)
+      },now,(w,key,row)=>ingest(state,w.id,key,[row],w.match,w.start,end)))
+      if(platform==='Forums')continue
       const result=await communities(work,end,async url=>{
         if(load===read)await pause(650)
         return load(url)
