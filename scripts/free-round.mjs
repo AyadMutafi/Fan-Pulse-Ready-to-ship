@@ -4,8 +4,7 @@ import {historicalElements, lineup, matcher, leads} from './history-discovery.mj
 import {whistle} from './recover-history.mjs'
 import {liveUrl} from '../src/lib/round-feeds.ts'
 import {day, deadline} from '../src/lib/day-one.ts'
-import {classify} from './local-sentiment.mjs'
-import {predict} from './football-model.mjs'
+import {suggest} from './football-review.mjs'
 import {createHash} from 'node:crypto'
 import {setTimeout as pause} from 'node:timers/promises'
 
@@ -55,7 +54,7 @@ export function decode(platform,p){
     if(p?.visibility!=='public'||p.reblog||p.edited_at||p.sensitive||p.account?.bot||
       !p.account?.acct||typeof p.content!=='string'||!/^https:\/\/[a-z0-9.-]+\/(?:@[\w.-]+\/\d+|users\/[\w.-]+\/statuses\/\d+)$/i.test(p.url)) return
     return {url:p.url,author:p.account.acct,time:Date.parse(p.created_at),language:p.language,
-      text:p.content.replace(/<[^>]*>/g,' ').replace(/&\w+;/g,' ').replace(/\s+/g,' ').trim()}
+      text:p.content.replace(/<[^>]*>/g,' ').replace(/&#(?:39|x27);|&apos;/gi, "'").replace(/&\w+;/g,' ').replace(/\s+/g,' ').trim()}
   }
   if(platform!=='Bluesky') return
   const m=/^at:\/\/(did:plc:[a-z2-7]{24})\/app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p?.uri)
@@ -79,7 +78,13 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const post=decode(platform,p)
     if(!post||!(post.time>=start&&post.time<end)) {state.rejected.invalid++; continue}
     const {url,text,time}=post
-    if(state.items.some(x=>x.url===url)){state.rejected.repeat++; continue}
+    const previous=state.items.find(x=>x.url===url)
+    if(previous){
+      if(previous.fixture===fixture&&previous.player===match(text)&&previous.hash===digest(normalize(text)))
+        previous.suggestion=suggest(text,previous.language)
+      state.rejected.repeat++
+      continue
+    }
     const player=match(text)
     if(!player){state.rejected.unresolved++;continue}
     const hash=digest(normalize(text)),author=digest([state.season,state.week,platform,post.author].join('/'))
@@ -88,8 +93,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     }
     const lang=String(post.language??'').toLowerCase().split('-')[0]
     const language=/^(en|ar|fr|es|pt|ca|it|ro)$/.test(lang)?lang:'unknown'
-    const label=classify(text,[language])
-    const suggestion=label!=='review'&&predict(text,language)===label?label:'review'
+    const suggestion=suggest(text,language)
     state.items.push({fixture,platform,url,time,player,language,hash,author,suggestion})
   }
 }
@@ -137,20 +141,71 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     const stat=state.sources[platform]??={lastSuccess:null}
     Object.assign(stat,{ok:0,failed:0,error:null,received:0})
     stat.selected=true
-    source: for(const w of work) for(const tag of w.tags){
+    const threads=new Set()
+    const shared=new Map()
+    stat.extraPages=0
+    stat.threads=0
+    const fetchPage=async url=>{
+      if(load===read) await pause(600)
+      return load(url)
+    }
+    source: for(const w of work) for(const tag of [...w.tags,'FediFC','PremierLeague']){
       const url=platform==='Mastodon'
         ?'https://mastodon.social/api/v1/timelines/tag/'+encodeURIComponent(tag)+'?limit=40&max_id='+(BigInt(end)<<16n)
         :'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?'+new URLSearchParams({
           q:'#'+tag,sort:'latest',limit:'100',since:new Date(w.start).toISOString(),until:new Date(end).toISOString()})
       try{
-        if(load===read) await pause(500)
-        const data=await load(url)
-        const posts=platform==='Mastodon'?data:data.posts
-        if(!Array.isArray(posts)) throw Error('Bad response')
-        ingest(state,w.id,platform,posts,w.match,w.start,end)
-        stat.received+=posts.length
-        stat.ok++
-        stat.lastSuccess=now
+        const accept=posts=>{
+          if(!Array.isArray(posts)) throw Error('Bad response')
+          ingest(state,w.id,platform,posts,w.match,w.start,end)
+          stat.received+=posts.length
+          stat.ok++
+          stat.lastSuccess=now
+        }
+        // League-wide tags are fetched once. Require the actual fixture hashtag
+        // before applying player matching so overlapping games stay separate.
+        if(tag==='FediFC'||tag==='PremierLeague'){
+          const key=platform==='Mastodon'?tag:url
+          if(!shared.has(key)){
+            const result=await fetchPage(url)
+            const rows=platform==='Mastodon'?result:result.posts
+            if(!Array.isArray(rows)) throw Error('Bad response')
+            shared.set(key,rows)
+            stat.received+=rows.length
+            stat.ok++
+            stat.lastSuccess=now
+          }
+          const fixtureTag=new RegExp('#\\s*'+w.tags[0]+'(?![a-z0-9_])','i')
+          const specific=shared.get(key).filter(p=>fixtureTag.test(decode(platform,p)?.text.normalize('NFKC')??''))
+          ingest(state,w.id,platform,specific,w.match,w.start,end)
+          continue
+        }
+        const data=await fetchPage(url)
+        if(platform==='Bluesky'){accept(data.posts);continue}
+        accept(data)
+        // One older page per full tag and one active public thread per fixture.
+        // Use only local numeric IDs on the fixed host, never a remote Link URL.
+        const last=data.at(-1)
+        if(data.length===40 && /^\d{1,24}$/.test(last?.id) &&
+           Date.parse(last.created_at)>w.start && BigInt(last.id)<(BigInt(end)<<16n)){
+          const older=await fetchPage(url.replace(/max_id=\d+$/, 'max_id='+last.id))
+          accept(older)
+          stat.extraPages++
+        }
+        if(threads.has(w.id)) continue
+        const parent=data.find(p=>{
+          const row=decode(platform,p)
+          return row&&row.time>=w.start&&row.time<end&&/^\d{1,24}$/.test(p.id)&&
+            p.replies_count>0&&w.match(row.text)
+        })
+        if(parent){
+          threads.add(w.id)
+          const thread=await fetchPage('https://mastodon.social/api/v1/statuses/'+parent.id+'/context')
+          // Replies must mention a player themselves. No inherited sentiment.
+          accept(thread.descendants.filter(p=>p.in_reply_to_id===parent.id&&
+            Date.parse(p.created_at)>=Date.parse(parent.created_at)).slice(0,40))
+          stat.threads++
+        }
       }catch(err){
         stat.failed++
         stat.error=/^HTTP \d{3}$/.test(err.message)?err.message:'unavailable'
