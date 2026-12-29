@@ -11,7 +11,7 @@ export function isForumRow(key,row){
   const id=row?.url?.match(/(?:posts\/|#post)(\d+)\/?$/)?.[1]
   return !!id&&row.url===forumLink(key,id)&&typeof row.text==='string'&&!!row.author
 }
-function ownWords(body){
+export function ownWords(body){
   if(!body||/messageUserConsent|<script|<iframe/i.test(body))return ''
   const stack=[]
   let out=''
