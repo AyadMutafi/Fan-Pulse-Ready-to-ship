@@ -35,7 +35,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
-  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and one public thread per fixture. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
+  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
     return [s.week,s.checked?'Live scan':'Archive replay',c.links,c.mentioned,c.clubs,count(s.items,x=>x.suggestion!=='review'),c.originals]
@@ -43,6 +43,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   <p>X leads are linked originals before checking player relevance. Local suggestions require review. No source text or author identifiers appear in the aggregate report.</p>
   ${states.map(s=>{
     const c=coverage(s)
+    const discussion=s.sources.Mastodon?.discussion
     const langs=[...new Set(s.items.map(x=>x.language))]
     return `<h2>${s.season} · MW${s.week}</h2>
     <p>${s.model?'Local model · '+s.model.processed+' processed · '+s.model.agreement+' agreed':'Rules only'}</p>
@@ -50,6 +51,8 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
       [key,count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+    ${discussion?`<p>Latest scan · ${discussion.replies} distinct public replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
+    ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
     ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
     ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Model suggestion','Reason','Link'],s.items.map(x=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,x.reason??'rules',x.url]))}</details>`}
@@ -86,11 +89,12 @@ export async function monitor(dir,platforms,week,offline=false){
         const file=join(dir,season+'-'+w+'.json')
         const state=existsSync(file)?json(file):empty(season,w)
         if(state.season!==season||state.week!==w) throw Error('Wrong checkpoint')
-        if(!week&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
+        if(!week&&state.discussionVersion===1&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
            !state.pending.length&&platforms.length&&platforms.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
         const games=fixtures.filter(g=>g.event===w)
         await cycle(boot,games,state,platforms,undefined,now,extra,modelDir)
         state.expanded=true
+        state.discussionVersion=1
         save(file,JSON.stringify(state))
         console.log(JSON.stringify(coverage(state)))
         if(state.pending.length||platforms.some(k=>state.sources[k].failed)||
