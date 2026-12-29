@@ -38,3 +38,12 @@ Official [script-only scheduling](https://github.com/NousResearch/hermes-agent/b
 Mastodon expansion adds a bounded older page for full, in-window tags, two shared league feeds requiring the fixture tag, and direct public replies from at most one thread per match. Only fixed service hosts are contacted. No user-supplied URL is fetched. Search remains a sample. The lightweight local rules now recognize eight-language match phrases, and abstain on context conflicts, negations and common sarcasm markers. Revisited identical mentions are rescored. Prior unseen checkpoint rows keep their previous suggestions. Start a clean private directory for like-for-like comparisons.
 
 Use `node scripts/review-benchmark.mjs` with JSON on stdin from the existing fan-corpus.py procedure. Only use authorized local copies and full-body hash matches. Counts compare the PR #73 agreement baseline against the local candidate. Provisional forum labels are discussion-level, cannot validate player attribution and are not independent annotations. The two development/replay samples used the first three and next six accessible manifest pages per language, respectively, excluding changed or missing bodies. Only six languages yielded matching records. Eight-language example tests run with `node --test tests/free-football.test.mjs`. Test the launcher without network or inference with `python tests/test_free_hermes.py`.
+
+## Optional offline inference
+
+From the updated checkout with Node 24, run these once in PowerShell. The model download uses the existing pinned revision and checksums.
+
+    npm ci --prefix scripts/football-ml --ignore-scripts --no-audit --no-fund
+    node scripts/football-ml/weights.mjs "$HOME/.fanpulse-review/model"
+
+Keep the default profile's fanpulse-free no-agent job. The monitor detects the model directory automatically. Rename the model directory out of the way to revert to rules. Incomplete or corrupt weights cause a failed scan. The application never imports the private queue. Model agreement is an internal review suggestion only. Check target means that a confident overall reaction lacks a compatible player cue. Revisit links before attributing any opinion. No raw text is saved by the monitor. Extra supporter tags and early samples on busy feeds increase the number of public reads. Historical rounds outside the 72-hour scan window need an explicit week argument.
