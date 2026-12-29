@@ -63,6 +63,7 @@ export function decode(platform,p){
     time:Date.parse(p.record.createdAt),text:p.record.text,language:p.record.langs?.[0]}
 }
 
+const transient=new WeakMap()
 export function ingest(state,fixture,platform,posts,match,start,end){
   for(const p of posts){
     // Linked originals are lookup leads, not additional Mastodon reactions.
@@ -81,7 +82,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const previous=state.items.find(x=>x.url===url)
     if(previous){
       if(previous.fixture===fixture&&previous.player===match(text)&&previous.hash===digest(normalize(text)))
-        previous.suggestion=suggest(text,previous.language)
+        {previous.suggestion=suggest(text,previous.language); transient.set(previous,text)}
       state.rejected.repeat++
       continue
     }
@@ -94,7 +95,9 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const lang=String(post.language??'').toLowerCase().split('-')[0]
     const language=/^(en|ar|fr|es|pt|ca|it|ro)$/.test(lang)?lang:'unknown'
     const suggestion=suggest(text,language)
-    state.items.push({fixture,platform,url,time,player,language,hash,author,suggestion})
+    const item={fixture,platform,url,time,player,language,hash,author,suggestion}
+    transient.set(item,text)
+    state.items.push(item)
   }
 }
 
@@ -102,7 +105,7 @@ export function empty(season,week){
   return {season,week,reviewOnly:true,originals:[],items:[],players:[],sources:{},rejected:{mirror:0,invalid:0,repeat:0,unresolved:0,copyOrAuthor:0}}
 }
 
-export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={}){
+export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null){
   if(!games.length||games.some(g=>g.event!==state.week)) throw Error('Unexpected fixtures')
   const rows=(await load(liveUrl(state.week))).elements
   const elements=historicalElements(games,boot.elements)
@@ -129,7 +132,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       return squad.some(p=>p.playerId===hit)?hit:undefined
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
-    work.push({id:game.id,start,match,tags:[home+away,tags[home],tags[away],names[home],names[away]].filter(Boolean)})
+    work.push({id:game.id,start,match,tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   // Delete provisional rows outside the actual window or corrected appearance list.
   state.originals=state.originals.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
@@ -143,6 +146,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     stat.selected=true
     const threads=new Set()
     const shared=new Map()
+    stat.matchWindows=0
     stat.extraPages=0
     stat.threads=0
     const fetchPage=async url=>{
@@ -192,6 +196,15 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
           accept(older)
           stat.extraPages++
         }
+        // Busy club tags can bury match reactions by the time the round ends.
+        // Sample the first three hours again only when the first page misses them.
+        const boundary=w.start+3*3600000
+        if(tag!==w.tags[0]&&end>boundary&&data.length===40&&
+           data.some(p=>Date.parse(p.created_at)>=boundary)&&!data.some(p=>Date.parse(p.created_at)>=w.start&&Date.parse(p.created_at)<boundary)){
+          const early=await fetchPage(url.replace(/max_id=\d+$/, 'max_id='+(BigInt(boundary)<<16n)))
+          accept(early.filter(p=>Date.parse(p.created_at)<boundary))
+          stat.matchWindows++
+        }
         if(threads.has(w.id)) continue
         const parent=data.find(p=>{
           const row=decode(platform,p)
@@ -211,6 +224,18 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
         stat.error=/^HTTP \d{3}$/.test(err.message)?err.message:'unavailable'
         if(/^HTTP (401|403|429)$/.test(stat.error)||stat.failed>=3) break source
       }
+    }
+  }
+  if(modelDir){
+    const {localModel,reviewPost}=await import('./football-ml/match-review.mjs')
+    const infer=await localModel(modelDir)
+    state.model={processed:0,agreement:0}
+    for(const item of state.items){
+      const text=transient.get(item)
+      if(!text) continue
+      Object.assign(item,await reviewPost(text,item.language,infer))
+      state.model.processed++
+      if(item.reason==='agreement') state.model.agreement++
     }
   }
   state.checked=now
