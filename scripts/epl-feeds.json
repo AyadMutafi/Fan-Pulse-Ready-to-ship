@@ -1,0 +1,96 @@
+{
+  "ARS": [
+    "at://did:plc:tjrczgbda3estmbansluhwut/app.bsky.feed.generator/aaaayuhnvjcq6"
+  ],
+  "AVL": [
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/aston-villa",
+    "at://did:plc:ihpifht3y5jms26je362wzdb/app.bsky.feed.generator/aaadbbvxskuny"
+  ],
+  "BOU": [
+    "at://did:plc:nzfs547oe7waouwag3do2yp3/app.bsky.feed.generator/aaampbgapztvi",
+    "at://did:plc:6kwbeqb55lnvcllch5okuoof/app.bsky.feed.generator/aaacnpctgelfo",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-bou"
+  ],
+  "BRE": [
+    "at://did:plc:hiir25vfvvwa6dmti5mu2gah/app.bsky.feed.generator/eng-bford",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-bre",
+    "at://did:plc:m6zxekenyutiixu33mpuf2dx/app.bsky.feed.generator/aaaff4zloow3i"
+  ],
+  "BHA": [
+    "at://did:plc:7yuttauisowvzdoqcgzkh4zf/app.bsky.feed.generator/bhafc-seagulls",
+    "at://did:plc:x3zlliox7tmql2qhvqidbpeb/app.bsky.feed.generator/Bhafctag"
+  ],
+  "CHE": [
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-che",
+    "at://did:plc:y5uzvwcbc6uiimjv5qw57xf7/app.bsky.feed.generator/aaaifr7lfbkdm",
+    "at://did:plc:hiir25vfvvwa6dmti5mu2gah/app.bsky.feed.generator/eng-chelsea"
+  ],
+  "COV": [
+    "at://did:plc:4cklwplmdpasqwlbfgl3dx4v/app.bsky.feed.generator/pusb",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-cov",
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/coventry-city"
+  ],
+  "CRY": [
+    "at://did:plc:d4simi4lvgce4veezfsclopx/app.bsky.feed.generator/aaakydwyhshps",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-cry",
+    "at://did:plc:b5ilwjoueah6x6wibqce2ioq/app.bsky.feed.generator/aaaddidsrutn4"
+  ],
+  "EVE": [
+    "at://did:plc:2kohafvdfwf3vbdclkd4yrue/app.bsky.feed.generator/aaap2q6oyh732",
+    "at://did:plc:w5tw7dae6gz5tqxzydew2c7v/app.bsky.feed.generator/EvertonFeed",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-eve",
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/everton"
+  ],
+  "FUL": [
+    "at://did:plc:iob6rz7vosldwlocc5mslu5y/app.bsky.feed.generator/aaadyjptaazas",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-ful",
+    "at://did:plc:itcu6c723udi5h6ff5cunv2f/app.bsky.feed.generator/fulham-fc"
+  ],
+  "HUL": [
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/hull-fc",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-hul"
+  ],
+  "IPS": [
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-ips",
+    "at://did:plc:hwjwzy566vkyu4n37cdgd7q2/app.bsky.feed.generator/aaahitxmkgzvi",
+    "at://did:plc:hiir25vfvvwa6dmti5mu2gah/app.bsky.feed.generator/eng-ipswich",
+    "at://did:plc:5qidl42rtir24s3xieube5n2/app.bsky.feed.generator/aaalmussnnv2a"
+  ],
+  "LEE": [
+    "at://did:plc:lpsus7ebdkafcm6yczilpux4/app.bsky.feed.generator/aaaheugemjkvq",
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/leeds-united",
+    "at://did:plc:xdkghab4ulcsejfvhuoxnkuj/app.bsky.feed.generator/aaackqeqdxwhu",
+    "at://did:plc:lszlqhqskqch4noehvm5gl76/app.bsky.feed.generator/aaabhsgoyzzgo"
+  ],
+  "LIV": [
+    "at://did:plc:aev5mvvrvhbmidjamh6k2iqt/app.bsky.feed.generator/aaaa42i5oj3km",
+    "at://did:plc:zwcvyuffllm3vhufaeq7evv6/app.bsky.feed.generator/aaadomk2hws54"
+  ],
+  "MCI": [
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-mnc",
+    "at://did:plc:elxj274yhjtqsddztocv255c/app.bsky.feed.generator/aaafn4fcikpjk"
+  ],
+  "MUN": [
+    "at://did:plc:ihmoqjuym57vuojvbuyhzt57/app.bsky.feed.generator/aaaoexgjvsbce",
+    "at://did:plc:mv3yfkxgybukqyi6wvf4lfl5/app.bsky.feed.generator/aaaemae5gedre"
+  ],
+  "NEW": [
+    "at://did:plc:arkncdmvi4aqptn5foitrhyc/app.bsky.feed.generator/aaacy3s5rlksc",
+    "at://did:plc:wkvetg42byb5pfur742lx2wa/app.bsky.feed.generator/aaaesra6enngy"
+  ],
+  "NFO": [
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-nfo",
+    "at://did:plc:hqurlof3dgfdsfka4n54hui6/app.bsky.feed.generator/nffc-feed"
+  ],
+  "TOT": [
+    "at://did:plc:s2fujexu2t63a55mluw3ui54/app.bsky.feed.generator/aaamda4cdiqrs",
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/tottenham-vs-brighton",
+    "at://did:plc:lyrmsmhhg7vzz4ghj44y5xzq/app.bsky.feed.generator/d0060c3a3cba"
+  ],
+  "SUN": [
+    "at://did:plc:dnne5gbk6yjt4ej7as4x3ikl/app.bsky.feed.generator/sunderland",
+    "at://did:plc:aeix5u7myob5u3yzlpxggxnu/app.bsky.feed.generator/epl-sun",
+    "at://did:plc:hiir25vfvvwa6dmti5mu2gah/app.bsky.feed.generator/eng-sland",
+    "at://did:plc:sijhdp2ucqvhovcghls2a45z/app.bsky.feed.generator/aaaetosv44g2g"
+  ]
+}
