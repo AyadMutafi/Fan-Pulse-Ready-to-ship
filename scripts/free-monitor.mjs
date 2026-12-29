@@ -1,0 +1,129 @@
+// Run on an existing private computer with Node 24. Never upload this directory.
+import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, realpathSync, unlinkSync} from 'node:fs'
+import {join, resolve, sep} from 'node:path'
+import {homedir} from 'node:os'
+import {setTimeout as pause} from 'node:timers/promises'
+import {calendar,cycle,coverage,empty} from './free-round.mjs'
+import {day} from '../src/lib/day-one.ts'
+import {publishedFanWeeks} from '../src/lib/published-fan-weeks.ts'
+import recovered from '../src/lib/recovered-weeks.json' with {type:'json'}
+
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const stamp=t=>t?new Date(t).toISOString().slice(0,16).replace('T',' '):'—'
+const table=(titles,rows)=>'<div><table><thead><tr>'+titles.map(t=>'<th>'+esc(t)+'</th>').join('')+
+  '</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const count=(xs,f)=>xs.filter(f).length
+const unique=xs=>new Set(xs).size
+
+export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
+  const editions=[...recovered.map(r=>r.edition),...publishedFanWeeks]
+  const archive=Array.from({length:16},(_,i)=>{
+    const players=editions.filter(e=>e.matchweek===i+1).flatMap(e=>e.players)
+    const urls=players.flatMap(p=>p.posts.map(x=>x.url))
+    return [i+1,unique(urls.filter(u=>u.includes('reddit.com/'))),unique(urls.filter(u=>u.includes('x.com/'))),
+      unique(players.map(p=>p.playerId)),urls.length]
+  })
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>FanPulse · Collection health</title><style>
+  body{font:15px system-ui;background:#101317;color:#edf5f4;margin:4% auto;max-width:1060px;padding:16px}
+  div{overflow:auto;border-radius:12px;margin-bottom:18px}table{border-collapse:collapse;width:100%;background:#1c2227}
+  td,th{padding:10px;text-align:left;white-space:nowrap;border-bottom:1px solid #333b40}h2,th{color:#58e6b7}
+  p{line-height:1.6}strong{color:#ffbd73}</style>
+  <h1>FanPulse · Collection health</h1>
+  <p>Private review · UTC ${stamp(now)} · Paid API calls by this worker this month: 0 by design. External account charges are unmonitored.</p>
+  ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
+  <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
+  ${table(['MW','Reddit','X','Players','Mentions'],archive)}
+  <h2>Discovery only</h2><p>No ranking credit. One sampled page per hashtag. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
+  ${table(['MW','Sample','Links','Players','Clubs','Local agreement','X leads'],states.map(s=>{
+    const c=coverage(s)
+    return [s.week,s.checked?'Live scan':'Archive replay',c.links,c.mentioned,c.clubs,count(s.items,x=>x.suggestion!=='review'),c.originals]
+  }))}
+  <p>X leads are linked originals before checking player relevance. Local agreement is a review suggestion only. No source text or author identifiers appear in the aggregate report.</p>
+  ${states.map(s=>{
+    const c=coverage(s)
+    const langs=[...new Set(s.items.map(x=>x.language))]
+    return `<h2>${s.season} · MW${s.week}</h2>
+    <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
+    ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
+    ${table(['Source','Links','Latest reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
+      [key,count(s.items,x=>x.platform===key),v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+    ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
+    ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
+    ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Model suggestion','Link'],s.items.map(x=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,x.url]))}</details>`}
+    <details><summary>Players by club and fixture</summary>${table(['Club','Player','Fixture','Mentions','Sample'],s.players.slice().sort((a,b)=>a.club.localeCompare(b.club)).map(p=>{
+      const n=count(s.items,x=>x.player===p.id&&x.fixture===p.fixture)
+      return [p.club,p.name,p.fixture,n,n===0?'uncovered':n<30?'early':'30+']
+    }))}</details>`
+  }).join('')}`
+}
+
+export function weeksDue(fixtures,now){
+  return [...new Set(fixtures.filter(g=>g.started&&Number.isInteger(g.event)&&g.event>0&&g.event<=38&&
+    Date.parse(g.kickoff_time)<=now&&now-Date.parse(g.kickoff_time)<3*day).map(g=>g.event))]
+}
+
+const json=file=>JSON.parse(readFileSync(file,'utf8'))
+function save(path,body){
+  writeFileSync(path+'.tmp',body,{mode:0o600})
+  renameSync(path+'.tmp',path)
+}
+
+export async function monitor(dir,platforms,week,offline=false){
+  mkdirSync(dir,{recursive:true,mode:0o700})
+  const root=realpathSync(new URL('../',import.meta.url))
+  if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
+  const errors=[]
+  const now=Date.now()
+  if(!offline) try{
+    const {boot,fixtures,season}=await calendar()
+    const extra=existsSync(join(dir,'aliases.json'))?json(join(dir,'aliases.json')):{}
+    for(const w of week?[week]:weeksDue(fixtures,now)){
+      try{
+        const file=join(dir,season+'-'+w+'.json')
+        const state=existsSync(file)?json(file):empty(season,w)
+        if(state.season!==season||state.week!==w) throw Error('Wrong checkpoint')
+        if(!week&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
+           !state.pending.length&&platforms.length&&platforms.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
+        const games=fixtures.filter(g=>g.event===w)
+        await cycle(boot,games,state,platforms,undefined,now,extra)
+        save(file,JSON.stringify(state))
+        console.log(JSON.stringify(coverage(state)))
+        if(state.pending.length||platforms.some(k=>state.sources[k].failed)||
+          (games.every(g=>g.finished)&&!state.timing)) errors.push('Partial coverage MW'+w)
+      }catch{errors.push('Scan failed MW'+w+' · previous checkpoint retained')}
+    }
+  }catch{errors.push('Calendar or local configuration unavailable')}
+  const states=[]
+  for(const name of readdirSync(dir).filter(n=>/^\d{4}-\d{1,2}\.json$/.test(n))){
+    const path=join(dir,name)
+    const state=json(path)
+    if(state.reviewOnly!==true||name!==state.season+'-'+state.week+'.json'||!Array.isArray(state.items)) continue
+    if(now-state.checked>14*day){unlinkSync(path);continue}
+    states.push(state)
+  }
+  states.sort((a,b)=>b.checked-a.checked)
+  if(process.env.FP_DISCOVERY_CACHE){
+    const {replay}=await import('./free-replay.mjs')
+    states.push(...replay(process.env.FP_DISCOVERY_CACHE).filter(row=>!states.some(s=>s.week===row.week&&s.season===row.season)))
+  }
+  save(join(dir,'index.html'),dashboard(states,errors,now))
+  save(join(dir,'summary.html'),dashboard(states,errors,now,true))
+  for(const error of errors) console.error(error)
+  return errors.length===0
+}
+
+if(import.meta.main){
+  const args=process.argv.slice(2)
+  const platforms=['Mastodon','Bluesky'].filter(k=>args.includes('--'+k.toLowerCase()))
+  const watch=args.includes('--watch')
+  const week=args.find(s=>/^\d+$/.test(s))
+  if(week&&(+week<1||+week>38||watch)) throw Error('Use 1–38 for one-off scans only')
+  const dir=resolve(process.env.FP_PRIVATE_DIR||join(homedir(),'.fanpulse-review'))
+  do{
+    const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'))
+    if(!watch) process.exitCode=ok?0:1
+    else await pause(15*60000)
+  }while(watch)
+}
