@@ -35,20 +35,20 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
-  <h2>Discovery only</h2><p>No ranking credit. One sampled page per hashtag. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
-  ${table(['MW','Sample','Links','Players','Clubs','Local agreement','X leads'],states.map(s=>{
+  <h2>Discovery only</h2><p>No ranking credit. Up to two Mastodon pages per hashtag and one public thread per fixture. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
+  ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
     return [s.week,s.checked?'Live scan':'Archive replay',c.links,c.mentioned,c.clubs,count(s.items,x=>x.suggestion!=='review'),c.originals]
   }))}
-  <p>X leads are linked originals before checking player relevance. Local agreement is a review suggestion only. No source text or author identifiers appear in the aggregate report.</p>
+  <p>X leads are linked originals before checking player relevance. Local suggestions require review. No source text or author identifiers appear in the aggregate report.</p>
   ${states.map(s=>{
     const c=coverage(s)
     const langs=[...new Set(s.items.map(x=>x.language))]
     return `<h2>${s.season} · MW${s.week}</h2>
     <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
-    ${table(['Source','Links','Latest reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
-      [key,count(s.items,x=>x.platform===key),v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+    ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
+      [key,count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
     ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
     ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Model suggestion','Link'],s.items.map(x=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,x.url]))}</details>`}
