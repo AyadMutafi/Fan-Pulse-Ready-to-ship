@@ -50,9 +50,9 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
-      [key,count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':key==='ClubFeeds'?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
-    <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. Forum language does not establish comment language.</p>
+    <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
@@ -81,7 +81,7 @@ export async function monitor(dir,platforms,week,offline=false){
   const root=realpathSync(new URL('../',import.meta.url))
   if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
   const errors=[]
-  const required=platforms.flatMap(k=>k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB']:k==='Forums'?['LePhoceen','ForosACB']:[k])
+  const required=platforms.flatMap(k=>k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB','ClubFeeds','ArabicTags','MilanWorld']:k==='Clubs'?['ClubFeeds','ArabicTags','MilanWorld']:k==='Forums'?['LePhoceen','ForosACB']:[k])
   const now=Date.now()
   if(!offline) try{
     const {boot,fixtures,season}=await calendar()
@@ -128,6 +128,7 @@ if(import.meta.main){
   const args=process.argv.slice(2)
   const platforms=['Mastodon','Bluesky'].filter(k=>args.includes('--'+k.toLowerCase()))
   if(args.includes('--communities')||platforms.includes('Mastodon'))platforms.push('Communities')
+  else if(args.includes('--clubs'))platforms.push('Clubs')
   else if(args.includes('--forums'))platforms.push('Forums')
   const watch=args.includes('--watch')
   const week=args.find(s=>/^\d+$/.test(s))
