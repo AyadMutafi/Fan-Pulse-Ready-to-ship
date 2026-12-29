@@ -15,10 +15,11 @@ export function discussionPool(decode,end){
       if(!row||row.time<w.start||row.time>=end)continue
       const fixture=tag.test(row.text.normalize('NFKC'))
       if(shared&&!fixture)continue
+      if(/\b(?:nba|basketball|san antonio|per 100 possessions)\b/i.test(row.text))continue
       matches.push(p)
       if(!/^\d{1,24}$/.test(p.id)||!(p.replies_count>0)||p.in_reply_to_id)continue
       const tokens=new Set(row.text.toLowerCase().match(/[a-z0-9]+/g)??[])
-      const club=w.clubTags.some(t=>t.length>=5&&tokens.has(t))
+      const club=w.clubTags.some(t=>t.length>=5&&t!=='spurs'&&tokens.has(t))
       const football=['fedifc','mastodonfc','premierleague','epl'].some(t=>tokens.has(t))
       if(!fixture&&!w.match(row.text)&&!club&&!football)continue
       const score=Math.log1p(Number(p.replies_count))+Math.log1p(Number(p.account.followers_count)||0)/3
@@ -44,6 +45,7 @@ export function discussionPool(decode,end){
       if(reply.in_reply_to_id!==parent.p.id||reply.account?.acct===parent.p.account.acct)continue
       const r=decode('Mastodon',reply)
       if(!r||!(r.time>=parent.row.time&&r.time<end)||seen.has(r.url))continue
+      if(!/[\p{L}\p{N}]/u.test(r.text.replace(/[@#]\s*[\p{L}\p{N}_.-]+/gu,'')))continue
       seen.add(r.url)
       const lang=String(r.language).split('-')[0].toLowerCase()
       stats.byLanguage[languages.includes(lang)?lang:'other']++
