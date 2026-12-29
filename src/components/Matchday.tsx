@@ -1,5 +1,6 @@
 'use client'
 
+import { GlobalPlayerPulse } from './GlobalPlayerPulse'
 import { QuickPoll } from './QuickPoll'
 import { Trending } from './FanExtras'
 import { useEffect, Fragment, useRef, useState } from 'react'
@@ -616,8 +617,10 @@ export default function Matchday() {
               {selected.data?.awaiting && <ArchiveSources history={selected.data.history} />}
             </>
           ) : <SeasonRanks data={selected.data} />}
+          <a href="#global-pulse" className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl bg-emerald-700/10 px-3 text-sm font-bold text-emerald-800 dark:text-emerald-300">Build your global Top 5 <Trophy size={17} aria-hidden /></a>
         </aside>
       </div>
+      <GlobalPlayerPulse pulse={latest.data?.pulse} loading={latest.isPending} failed={latest.isError} retry={() => void latest.refetch()} />
       <FansVsPerformance />
       <Results />
       <MatchdaySponsor slot="standings" />
