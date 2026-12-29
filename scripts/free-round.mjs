@@ -1,3 +1,4 @@
+import {communities} from './community-scan.mjs'
 import {discussionPool,leagueTags} from './supporter-threads.mjs'
 // Review-only, uncredentialed reads. No client, DB or publication dependency.
 import {dictionary, normalize} from './player-coverage.mjs'
@@ -51,6 +52,11 @@ export async function timing(games,teams,readJSON,now){
 }
 
 export function decode(platform,p){
+  if(platform==='Lemmy'||platform==='ForumSCP'){
+    const pattern=platform==='Lemmy'?/^https:\/\/lemmy\.world\/comment\/\d+$/:/^https:\/\/www\.forumscp\.com\/t\/83262\/\d+$/
+    if(pattern.test(p?.url)&&typeof p.text==='string'&&p.author)return p
+    return
+  }
   if(platform==='Mastodon'){
     if(p?.visibility!=='public'||p.reblog||p.edited_at||p.sensitive||p.account?.bot||
       !p.account?.acct||typeof p.content!=='string'||!/^https:\/\/[a-z0-9.-]+\/(?:@[\w.-]+\/\d+|users\/[\w.-]+\/statuses\/\d+)$/i.test(p.url)) return
@@ -133,7 +139,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       return squad.some(p=>p.playerId===hit)?hit:undefined
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
-    work.push({id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
+    work.push({codes:[home,away],names:[names[home],names[away]],id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
       clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   // Delete provisional rows outside the actual window or corrected appearance list.
@@ -142,6 +148,14 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     &&state.players.some(p=>p.fixture===x.fixture&&p.id===x.player))
   for(const stat of Object.values(state.sources)) stat.selected=false
   for(const platform of platforms){
+    if(platform==='Communities'){
+      const result=await communities(work,end,async url=>{
+        if(load===read)await pause(650)
+        return load(url)
+      },now,(w,key,row)=>ingest(state,w.id,key,[row],w.match,w.start,end))
+      Object.assign(state.sources,result)
+      continue
+    }
     if(!['Bluesky','Mastodon'].includes(platform)) throw Error('Unknown source')
     const stat=state.sources[platform]??={lastSuccess:null}
     Object.assign(stat,{ok:0,failed:0,error:null,received:0})
