@@ -51,7 +51,8 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
       [key,count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
-    ${discussion?`<p>Latest scan · ${discussion.replies} distinct public replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
+    ${table(['Community','Matched comments','After FT','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
+    ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
     ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
@@ -79,6 +80,7 @@ export async function monitor(dir,platforms,week,offline=false){
   const root=realpathSync(new URL('../',import.meta.url))
   if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
   const errors=[]
+  const required=platforms.flatMap(k=>k==='Communities'?['Lemmy','ForumSCP']:[k])
   const now=Date.now()
   if(!offline) try{
     const {boot,fixtures,season}=await calendar()
@@ -90,14 +92,14 @@ export async function monitor(dir,platforms,week,offline=false){
         const state=existsSync(file)?json(file):empty(season,w)
         if(state.season!==season||state.week!==w) throw Error('Wrong checkpoint')
         if(!week&&state.discussionVersion===1&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
-           !state.pending.length&&platforms.length&&platforms.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
+           !state.pending.length&&platforms.length&&required.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
         const games=fixtures.filter(g=>g.event===w)
         await cycle(boot,games,state,platforms,undefined,now,extra,modelDir)
         state.expanded=true
         state.discussionVersion=1
         save(file,JSON.stringify(state))
         console.log(JSON.stringify(coverage(state)))
-        if(state.pending.length||platforms.some(k=>state.sources[k].failed)||
+        if(state.pending.length||required.some(k=>!state.sources[k]?.ok||state.sources[k].failed)||
           (games.every(g=>g.finished)&&!state.timing)) errors.push('Partial coverage MW'+w)
       }catch{errors.push('Scan failed MW'+w+' · previous checkpoint retained')}
     }
@@ -124,6 +126,7 @@ export async function monitor(dir,platforms,week,offline=false){
 if(import.meta.main){
   const args=process.argv.slice(2)
   const platforms=['Mastodon','Bluesky'].filter(k=>args.includes('--'+k.toLowerCase()))
+  if(args.includes('--communities')||platforms.includes('Mastodon'))platforms.push('Communities')
   const watch=args.includes('--watch')
   const week=args.find(s=>/^\d+$/.test(s))
   if(week&&(+week<1||+week>38||watch)) throw Error('Use 1–38 for one-off scans only')
