@@ -39,7 +39,15 @@ test('bounded older pages and direct replies still need explicit names, public a
   }
   const s=await cycle(boot,[game],empty(2026,1),['Mastodon'],load,Date.parse(time)+120000)
   assert.equal(s.sources.Mastodon.threads,1)
-  assert.equal(s.sources.Mastodon.extraPages,5)
+  assert.equal(s.sources.Mastodon.extraPages,8)
   assert.deepEqual(s.items.map(x=>x.url.split('/').pop()).sort(),['40','41','42','43'])
   assert.equal(s.reviewOnly,true)
+})
+
+import {reviewPost} from '../scripts/football-ml/match-review.mjs'
+test('local model needs a matching cue and cannot assign sentiment from a bare name',async()=>{
+  const infer=async()=>[{label:'positive',score:.91},{label:'neutral',score:.06},{label:'negative',score:.03}]
+  assert.equal((await reviewPost('Delighted to see him back','en',infer)).suggestion,'positive')
+  for(const t of ['Saka','Saka awful','Saka brilliant?','Saka not brilliant','Saka amazing https://example.org'])
+    assert.equal((await reviewPost(t,'en',infer)).suggestion,'review')
 })

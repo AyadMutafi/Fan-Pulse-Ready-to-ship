@@ -51,7 +51,7 @@ test('source outage is distinct from zero, local runs never query commercial ser
   assert.deepEqual([...new Set(calls)],['fantasy.premierleague.com','public.api.bsky.app','mastodon.social'])
   assert.equal(s.sources.Bluesky.error,'HTTP 403')
   assert.equal(s.sources.Bluesky.failed,1)
-  assert.equal(s.sources.Mastodon.ok,7)
+  assert.equal(s.sources.Mastodon.ok,10)
   assert.equal(coverage(s).links,1)
   assert.equal(s.timing,null)
   assert.equal(s.reviewOnly,true)
