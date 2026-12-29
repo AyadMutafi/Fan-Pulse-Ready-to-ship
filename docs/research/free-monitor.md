@@ -47,3 +47,11 @@ From the updated checkout with Node 24, run these once in PowerShell. The model 
     node scripts/football-ml/weights.mjs "$HOME/.fanpulse-review/model"
 
 Keep the default profile's fanpulse-free no-agent job. The monitor detects the model directory automatically. Rename the model directory out of the way to revert to rules. Incomplete or corrupt weights cause a failed scan. The application never imports the private queue. Model agreement is an internal review suggestion only. Check target means that a confident overall reaction lacks a compatible player cue. Revisit links before attributing any opinion. No raw text is saved by the monitor. Extra supporter tags and early samples on busy feeds increase the number of public reads. Historical rounds outside the 72-hour scan window need an explicit week argument.
+
+## Supporter reply discovery after #76
+
+The scheduled Mastodon scan now samples 17 shared football tags alongside club tags. It ranks public discussion starters by reply volume and follower count within each fixture and reads up to three public threads per fixture. The ranking is relative to the sample. It does not establish account identity or fan status. The collector uses the same fixed host, honours source failures and does not fetch linked X posts.
+
+The dashboard counts distinct public direct replies from other accounts in the latest scan after filtering for public visibility, edits, sensitivity, bots and the time window. Post-match counts require the verified fixture finish and the exclusive weekly Day+1 deadline. Language comes from source metadata. Missing languages remain visible at zero. Reply totals can overlap other leads. The private player queue still requires an explicit name in the reply and applies author and duplicate caps. Only counts survive for replies without a player. All discovery is review only.
+
+For the MW17 replay, the original 46 candidates remained 46. Of 15 direct replies in 17 threads, 8 were after full time. All 15 were tagged English. No production rating changes. Automated checks simulate all eight language codes separately from the live counts.
