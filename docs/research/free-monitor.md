@@ -19,11 +19,11 @@ Run `node --test tests/{free-monitor,history-discovery,history-replay,fan-langua
 
 ## Hermes on Windows, script-only
 
-Run commands in the same environment as Hermes. Native Windows uses PowerShell and Python 3.10+ via python. WSL users should run inside their Linux distribution with python3. Use a trusted checkout, Node 24+ and Git. No npm install, paid models, API keys or Render service are required. This separate worker never edits the production app. No scheduling occurs just by merging the PR.
+Use the terminal and profile that own the collection job. Native Windows PowerShell needs Git and Node 24 or newer. Hermes supplies its own Python for scheduled scripts. No separate Python installation, npm install or model key is required. Keep a dedicated checkout in place.
 
-1. Check `hermes cron create --help` for both `--no-agent` and `--script`. Stop if either is missing. A normal prompt job could cost tokens. Check `node -v`, `python --version` and `git --version`.
-2. From a fresh checkout on the reviewed revision run `python scripts/hermes-fanpulse.py --install`. This copies the launcher and writes absolute Node and checkout paths under the current Hermes scripts directory. Keep the checkout in place. Inspect conflicting files instead of overwriting them. Use a dedicated checkout so unrelated changes are never automatically executed.
-3. Using the path printed by the installer, run `python "$HOME/.hermes/scripts/fanpulse.py" --offline` then `python "$HOME/.hermes/scripts/fanpulse.py" --once`. The example assumes the default Hermes home. A live scan may take several minutes. Check ~/.fanpulse-review/health.json for finished and exitCode 0. Check summary.html for actual source status and coverage. A successful idle poll can have no matches. Keep index.html and JSON private.
+1. Run `node -v` and check `hermes cron create --help` for `--no-agent` and `--script`.
+2. In the repository root run `node scripts/install-hermes.mjs`. Confirm the printed scripts directory belongs to the intended Hermes profile. The installer records absolute paths and stops on conflicting files.
+3. Optionally run `node scripts/free-monitor.mjs --mastodon` once for an immediate scan. Wait for it to finish before scheduling. Open `$HOME/.fanpulse-review/summary.html` for coverage. Only the scheduled launcher writes health.json. Keep the private directory outside the repository.
 4. Run `hermes gateway status`. If the gateway is absent run `hermes gateway install`, then `hermes gateway start` if stopped. Native Windows registers a logon task. WSL needs its own running gateway and Linux environment.
 5. Check `hermes cron list` for duplicates, then run once:
 
