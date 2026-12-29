@@ -51,7 +51,7 @@ test('source outage is distinct from zero, local runs never query commercial ser
   assert.deepEqual([...new Set(calls)],['fantasy.premierleague.com','public.api.bsky.app','mastodon.social'])
   assert.equal(s.sources.Bluesky.error,'HTTP 403')
   assert.equal(s.sources.Bluesky.failed,1)
-  assert.equal(s.sources.Mastodon.ok,10)
+  assert.equal(s.sources.Mastodon.ok,25)
   assert.equal(coverage(s).links,1)
   assert.equal(s.timing,null)
   assert.equal(s.reviewOnly,true)
@@ -84,4 +84,24 @@ test('aggregate dashboard strips all comment links and hashes',async()=>{
   assert.ok(dashboard([s]).includes(post.url))
   const summary=dashboard([s],[],start+1,true)
   assert.ok(!summary.includes(post.url)&&!summary.includes(s.items[0].hash))
+})
+
+import {discussionPool,languages} from '../scripts/supporter-threads.mjs'
+test('rank discussion starters, count multilingual replies once and respect precise boundaries',()=>{
+  const pool=discussionPool(decode,start+100)
+  const w={id:1,start,finish:start+10,tags:['ARSCHE'],clubTags:[],match:()=>null}
+  const parents=[1,2,3,4].map(i=>({...post,id:String(i),content:'<p>#ARSCHE</p>',
+    replies_count:i,account:{acct:'op',followers_count:i*100}}))
+  pool.observe(w,parents,true)
+  assert.deepEqual(pool.select().map(x=>x.p.id),['4','3','2'])
+  const replies=languages.map((language,i)=>({...post,language,url:post.url+i,
+    in_reply_to_id:'4',created_at:new Date(start+9+i).toISOString()}))
+  const parent=pool.select()[0]
+  const thread={descendants:[...replies,...replies,
+    {...post,in_reply_to_id:'4',created_at:new Date(start+100).toISOString()},
+    {...post,in_reply_to_id:'4',account:{acct:'op'}},{...post,in_reply_to_id:'1'}]}
+  assert.equal(pool.accept(parent,thread).length,8)
+  assert.equal(pool.stats.postMatch,7)
+  assert.equal(pool.accept(parent,thread).length,0)
+  for(const lang of languages)assert.equal(pool.stats.byLanguage[lang],1)
 })

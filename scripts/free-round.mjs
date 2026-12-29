@@ -1,3 +1,4 @@
+import {discussionPool,leagueTags} from './supporter-threads.mjs'
 // Review-only, uncredentialed reads. No client, DB or publication dependency.
 import {dictionary, normalize} from './player-coverage.mjs'
 import {historicalElements, lineup, matcher, leads} from './history-discovery.mjs'
@@ -132,7 +133,8 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       return squad.some(p=>p.playerId===hit)?hit:undefined
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
-    work.push({id:game.id,start,match,tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
+    work.push({id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
+      clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   // Delete provisional rows outside the actual window or corrected appearance list.
   state.originals=state.originals.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
@@ -144,7 +146,8 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     const stat=state.sources[platform]??={lastSuccess:null}
     Object.assign(stat,{ok:0,failed:0,error:null,received:0})
     stat.selected=true
-    const threads=new Set()
+    const pool=discussionPool(decode,end)
+    let stopped=false
     const shared=new Map()
     stat.matchWindows=0
     stat.extraPages=0
@@ -153,7 +156,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       if(load===read) await pause(600)
       return load(url)
     }
-    source: for(const w of work) for(const tag of [...w.tags,'FediFC','PremierLeague']){
+    source: for(const w of work) for(const tag of [...w.tags,...(platform==='Mastodon'?leagueTags:['FediFC','PremierLeague'])]){
       const url=platform==='Mastodon'
         ?'https://mastodon.social/api/v1/timelines/tag/'+encodeURIComponent(tag)+'?limit=40&max_id='+(BigInt(end)<<16n)
         :'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?'+new URLSearchParams({
@@ -161,6 +164,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       try{
         const accept=posts=>{
           if(!Array.isArray(posts)) throw Error('Bad response')
+          pool.observe(w,posts)
           ingest(state,w.id,platform,posts,w.match,w.start,end)
           stat.received+=posts.length
           stat.ok++
@@ -168,7 +172,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
         }
         // League-wide tags are fetched once. Require the actual fixture hashtag
         // before applying player matching so overlapping games stay separate.
-        if(tag==='FediFC'||tag==='PremierLeague'){
+        if(leagueTags.includes(tag)){
           const key=platform==='Mastodon'?tag:url
           if(!shared.has(key)){
             const result=await fetchPage(url)
@@ -180,7 +184,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
             stat.lastSuccess=now
           }
           const fixtureTag=new RegExp('#\\s*'+w.tags[0]+'(?![a-z0-9_])','i')
-          const specific=shared.get(key).filter(p=>fixtureTag.test(decode(platform,p)?.text.normalize('NFKC')??''))
+          const specific=platform==='Mastodon'?pool.observe(w,shared.get(key),true):shared.get(key).filter(p=>fixtureTag.test(decode(platform,p)?.text.normalize('NFKC')??''))
           ingest(state,w.id,platform,specific,w.match,w.start,end)
           continue
         }
@@ -205,26 +209,32 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
           accept(early.filter(p=>Date.parse(p.created_at)<boundary))
           stat.matchWindows++
         }
-        if(threads.has(w.id)) continue
-        const parent=data.find(p=>{
-          const row=decode(platform,p)
-          return row&&row.time>=w.start&&row.time<end&&/^\d{1,24}$/.test(p.id)&&
-            p.replies_count>0&&w.match(row.text)
-        })
-        if(parent){
-          threads.add(w.id)
-          const thread=await fetchPage('https://mastodon.social/api/v1/statuses/'+parent.id+'/context')
-          // Replies must mention a player themselves. No inherited sentiment.
-          accept(thread.descendants.filter(p=>p.in_reply_to_id===parent.id&&
-            Date.parse(p.created_at)>=Date.parse(parent.created_at)).slice(0,40))
-          stat.threads++
-        }
       }catch(err){
         stat.failed++
         stat.error=/^HTTP \d{3}$/.test(err.message)?err.message:'unavailable'
-        if(/^HTTP (401|403|429)$/.test(stat.error)||stat.failed>=3) break source
+        if(/^HTTP (401|403|429)$/.test(stat.error)||stat.failed>=3) {stopped=true;break source}
       }
     }
+    if(platform==='Mastodon'&&!stopped){
+      const selected=pool.select()
+      for(const parent of selected){
+        try{
+          const thread=await fetchPage('https://mastodon.social/api/v1/statuses/'+parent.p.id+'/context')
+          const replies=pool.accept(parent,thread)
+          const {w}=parent
+          ingest(state,w.id,platform,replies,w.match,w.start,end)
+          stat.ok++
+          stat.received+=replies.length
+          stat.lastSuccess=now
+        }catch(err){
+          stat.failed++
+          stat.error=/^HTTP \d{3}$/.test(err.message)?err.message:'unavailable'
+          if(/^HTTP (401|403|429)$/.test(stat.error)||stat.failed>=3)break
+        }
+      }
+      stat.threads=pool.stats.threads
+      stat.discussion=pool.stats
+    }else delete stat.discussion
   }
   if(modelDir){
     const {localModel,reviewPost}=await import('./football-ml/match-review.mjs')
