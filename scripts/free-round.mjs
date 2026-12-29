@@ -1,0 +1,178 @@
+// Review-only, uncredentialed reads. No client, DB or publication dependency.
+import {dictionary, normalize} from './player-coverage.mjs'
+import {historicalElements, lineup, matcher, leads} from './history-discovery.mjs'
+import {whistle} from './recover-history.mjs'
+import {liveUrl} from '../src/lib/round-feeds.ts'
+import {day, deadline} from '../src/lib/day-one.ts'
+import {classify} from './local-sentiment.mjs'
+import {predict} from './football-model.mjs'
+import {createHash} from 'node:crypto'
+import {setTimeout as pause} from 'node:timers/promises'
+
+const fpl='https://fantasy.premierleague.com/api/'
+const espn='https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/'
+const tags={ARS:'COYG',AVL:'UTV',BOU:'AFCB',BRE:'BrentfordFC',BHA:'BHAFC',CHE:'CFC',
+ COV:'PUSB',CRY:'CPFC',EVE:'EFC',FUL:'FFC',HUL:'HCAFC',IPS:'ITFC',LEE:'LUFC',LIV:'YNWA',
+ MCI:'MCFC',MUN:'GGMU',NEW:'NUFC',NFO:'NFFC',TOT:'COYS',SUN:'SAFC'}
+const names={ARS:'Arsenal',AVL:'AstonVilla',BOU:'Bournemouth',BRE:'Brentford',BHA:'Brighton',
+  CHE:'Chelsea',COV:'CoventryCity',CRY:'CrystalPalace',EVE:'Everton',FUL:'Fulham',HUL:'HullCity',
+  IPS:'IpswichTown',LEE:'LeedsUnited',LIV:'Liverpool',MCI:'ManCity',MUN:'ManUtd',NEW:'NewcastleUnited',
+  NFO:'NottinghamForest',TOT:'Spurs',SUN:'Sunderland'}
+const digest=s=>createHash('sha256').update(s).digest('hex')
+const distinct=xs=>new Set(xs).size
+
+export async function read(url){
+  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
+  if(!r.ok) throw Error('HTTP '+r.status)
+  return r.json()
+}
+
+export async function timing(games,teams,readJSON,now){
+  const finishes={}
+  if(!games.length || games.some(g=>!g.finished||!g.kickoff_time)) return null
+  const docs=new Map()
+  for(const date of new Set(games.map(g=>g.kickoff_time.slice(0,10).replaceAll('-','')))){
+    const board=await readJSON(espn+'scoreboard?dates='+date)
+    for(const {id} of board.events){
+      if(!/^\d+$/.test(id)||docs.has(id)) continue
+      const doc=await readJSON(espn+'summary?event='+id)
+      if(doc?.header?.id===id) docs.set(id,doc)
+    }
+  }
+  const used=new Set()
+  for(const game of games){
+    const candidates=[...docs].filter(([,doc])=>whistle(game,teams,doc,now))
+    if(candidates.length!==1||used.has(candidates[0][0])) return null
+    used.add(candidates[0][0])
+    finishes[game.id]=whistle(game,teams,candidates[0][1],now)
+  }
+  const cutoff=deadline({week:games[0].event,finishes},games)
+  return cutoff ? {cutoff,finishes} : null
+}
+
+export function decode(platform,p){
+  if(platform==='Mastodon'){
+    if(p?.visibility!=='public'||p.reblog||p.edited_at||p.sensitive||p.account?.bot||
+      !p.account?.acct||typeof p.content!=='string'||!/^https:\/\/[a-z0-9.-]+\/(?:@[\w.-]+\/\d+|users\/[\w.-]+\/statuses\/\d+)$/i.test(p.url)) return
+    return {url:p.url,author:p.account.acct,time:Date.parse(p.created_at),language:p.language,
+      text:p.content.replace(/<[^>]*>/g,' ').replace(/&\w+;/g,' ').replace(/\s+/g,' ').trim()}
+  }
+  if(platform!=='Bluesky') return
+  const m=/^at:\/\/(did:plc:[a-z2-7]{24})\/app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p?.uri)
+  if(!m||m[1]!==p.author?.did||p.labels?.length||typeof p.record?.text!=='string') return
+  return {url:'https://bsky.app/profile/'+m[1]+'/post/'+m[2],author:m[1],
+    time:Date.parse(p.record.createdAt),text:p.record.text,language:p.record.langs?.[0]}
+}
+
+export function ingest(state,fixture,platform,posts,match,start,end){
+  for(const p of posts){
+    // Linked originals are lookup leads, not additional Mastodon reactions.
+    if(platform==='Mastodon'&&p?.content){
+      const mirrors=leads([p],start,end).flatMap(row=>row.links)
+      if(mirrors.length){
+        for(const url of mirrors) if(!state.originals.some(o=>o.url===url))
+          state.originals.push({url,fixture,observed:Date.parse(p.created_at)})
+        state.rejected.mirror++
+        continue
+      }
+    }
+    const post=decode(platform,p)
+    if(!post||!(post.time>=start&&post.time<end)) {state.rejected.invalid++; continue}
+    const {url,text,time}=post
+    if(state.items.some(x=>x.url===url)){state.rejected.repeat++; continue}
+    const player=match(text)
+    if(!player){state.rejected.unresolved++;continue}
+    const hash=digest(normalize(text)),author=digest([state.season,state.week,platform,post.author].join('/'))
+    if(state.items.some(x=>x.hash===hash||x.player===player&&x.author===author)){
+      state.rejected.copyOrAuthor++;continue
+    }
+    const lang=String(post.language??'').toLowerCase().split('-')[0]
+    const language=/^(en|ar|fr|es|pt|ca|it|ro)$/.test(lang)?lang:'unknown'
+    const label=classify(text,[language])
+    const suggestion=label!=='review'&&predict(text,language)===label?label:'review'
+    state.items.push({fixture,platform,url,time,player,language,hash,author,suggestion})
+  }
+}
+
+export function empty(season,week){
+  return {season,week,reviewOnly:true,originals:[],items:[],players:[],sources:{},rejected:{mirror:0,invalid:0,repeat:0,unresolved:0,copyOrAuthor:0}}
+}
+
+export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={}){
+  if(!games.length||games.some(g=>g.event!==state.week)) throw Error('Unexpected fixtures')
+  const rows=(await load(liveUrl(state.week))).elements
+  const elements=historicalElements(games,boot.elements)
+  const aliases=dictionary(elements,extra)
+  state.registered=elements.length
+  const signature=digest(JSON.stringify(games.map(g=>[g.id,g.finished,g.team_h,g.team_a,g.team_h_score,g.team_a_score,g.kickoff_time])))
+  if(!state.timing||state.signature!==signature) state.timing=await timing(games,boot.teams,load,now).catch(()=>null)
+  state.signature=signature
+  const end=Math.min(now,state.timing?.cutoff??now)
+  state.players=[]
+  state.pending=[]
+  const work=[]
+  for(const game of games){
+    const start=Date.parse(game.kickoff_time)
+    if(!game.started||!(start<end)) continue
+    let squad
+    try {squad=lineup(game,elements,boot.teams,rows)} catch {state.pending.push(game.id); continue}
+    const [home,away]=[game.team_h,game.team_a].map(id=>boot.teams.find(t=>t.id===id).short_name)
+    // Include both benches in ambiguity checks, but only credit appearances.
+    const both=elements.filter(e=>[game.team_h,game.team_a].includes(e.team)).map(e=>({playerId:'fpl-'+e.id}))
+    const identify=matcher(both,aliases)
+    const match=text=>{
+      const hit=identify(text)
+      return squad.some(p=>p.playerId===hit)?hit:undefined
+    }
+    for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
+    work.push({id:game.id,start,match,tags:[home+away,tags[home],tags[away],names[home],names[away]].filter(Boolean)})
+  }
+  // Delete provisional rows outside the actual window or corrected appearance list.
+  state.originals=state.originals.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
+  state.items=state.items.filter(x=>x.time<end&&work.some(w=>w.id===x.fixture&&w.start<=x.time)
+    &&state.players.some(p=>p.fixture===x.fixture&&p.id===x.player))
+  for(const stat of Object.values(state.sources)) stat.selected=false
+  for(const platform of platforms){
+    if(!['Bluesky','Mastodon'].includes(platform)) throw Error('Unknown source')
+    const stat=state.sources[platform]??={lastSuccess:null}
+    Object.assign(stat,{ok:0,failed:0,error:null,received:0})
+    stat.selected=true
+    source: for(const w of work) for(const tag of w.tags){
+      const url=platform==='Mastodon'
+        ?'https://mastodon.social/api/v1/timelines/tag/'+encodeURIComponent(tag)+'?limit=40&max_id='+(BigInt(end)<<16n)
+        :'https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts?'+new URLSearchParams({
+          q:'#'+tag,sort:'latest',limit:'100',since:new Date(w.start).toISOString(),until:new Date(end).toISOString()})
+      try{
+        if(load===read) await pause(500)
+        const data=await load(url)
+        const posts=platform==='Mastodon'?data:data.posts
+        if(!Array.isArray(posts)) throw Error('Bad response')
+        ingest(state,w.id,platform,posts,w.match,w.start,end)
+        stat.received+=posts.length
+        stat.ok++
+        stat.lastSuccess=now
+      }catch(err){
+        stat.failed++
+        stat.error=/^HTTP \d{3}$/.test(err.message)?err.message:'unavailable'
+        if(/^HTTP (401|403|429)$/.test(stat.error)||stat.failed>=3) break source
+      }
+    }
+  }
+  state.checked=now
+  return state
+}
+
+export async function calendar(load=read){
+  const [boot,fixtures]=await Promise.all([load(fpl+'bootstrap-static/'),load(fpl+'fixtures/')])
+  const season=Number(boot.events.find(e=>e.id===1)?.deadline_time?.slice(0,4))
+  if(!Number.isInteger(season)||season<2020||!fixtures.length) throw Error('Missing calendar')
+  return {boot,fixtures,season}
+}
+
+export function coverage(state){
+  return {week:state.week,registered:state.registered,played:distinct(state.players.map(p=>p.id)),
+    mentioned:distinct(state.items.map(x=>x.player)),links:distinct(state.items.map(x=>x.url)),
+    clubs:distinct(state.players.filter(p=>state.items.some(x=>x.player===p.id)).map(p=>p.club)),
+    originals:state.originals.length,pending:state.pending,cutoff:state.timing?.cutoff??null,sources:state.sources}
+}
+export const clubTag=code=>tags[code]
