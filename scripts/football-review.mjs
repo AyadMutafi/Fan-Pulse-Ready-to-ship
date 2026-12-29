@@ -25,7 +25,7 @@ const patterns=Object.fromEntries(Object.entries(phrases).map(([lang,p])=>[lang,
 // Conflicting expressions and common negation idioms override isolated adjectives.
 const contrast=words("loin d etre|loin de|reproche|sauf|sauf que|malgre|pourtant|quand meme|ridicule|pena|merda|patetic|ghinion|neputinta|din pacate|purtroppo|peccato|infelizmente|apesar|sin embargo|aunque|despite|except|unfortunately|even though|يا ليت|رغم")
 const unsafe=words("not|never|hardly|isnt|wasnt|dont|didnt|cant|without|yeah right|as if|non|no|pas|jamais|sans|ne|ni|nunca|não|nem|mai|nu|nici|fara|لا|ليس|مش|مو|لم|غير|ما|but|mais|pero|però|mas|ma|dar|لكن|would|could|should|if|wish|hope|hopefully|si|se|daca|لو")
-export function suggest(text,language){
+export function suggest(text,language,corroborated=false){
   if(!Object.hasOwn(patterns,language)||typeof text!=='string'||text.length>320||
      /[?¿؟]|https?:|\/s\b|🙄|🤡|😂|🤣|😏|🙃|\bsarcasm\b|n['’]t\b|\bn['’]/iu.test(text)) return 'review'
   const clean=fold(text.replace(/#\s+[\p{L}\p{N}_]+/gu,' ').replace(/[’'‘]/g," ").replace(/[@#][\p{L}\p{N}_]+/gu,' ').replace(/\s+/g,' '))
@@ -37,8 +37,16 @@ export function suggest(text,language){
   const signals=new Set([a,b].filter(s=>s!=='review'))
   if(positive||/👏|🤩|🔥|🐐/u.test(text)) signals.add('positive')
   if(negative||/👎|🤢|😡/u.test(text)) signals.add('negative')
+  // Explicit supporter appreciation, including relief at a player's return.
+  // Only count these weaker cues with independent model support.
+  const appreciation={en:'(?:happy|glad|delighted|thrilled)(?: i am)? to (?:have|see|watch)|love watching',
+    fr:'heureux de revoir|quel plaisir de voir',es:'me encanta ver|feliz de ver',
+    pt:'feliz por ver|adoro ver',it:'felice di vedere|che piacere vedere',
+    ca:'content de veure|quina alegria veure',ro:'ma bucur sa|imi place sa',
+    ar:'سعيد بعودة|احب مشاهدة'}
+  if(corroborated&&words(appreciation[language]).test(clean)) signals.add('positive')
   if(signals.size!==1) return 'review'
   // Specific phrases can stand alone. Emoji alone cannot label a post.
-  if(positive||negative||a===b&&a!=='review') return [...signals][0]
+  if(corroborated||positive||negative||a===b&&a!=='review') return [...signals][0]
   return 'review'
 }
