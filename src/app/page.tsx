@@ -436,12 +436,12 @@ function subscribeToTab(update: () => void) {
   const change = () => {
     update()
     const hash = window.location.hash
-    if (hash === '#club-vote' || hash === '#rate-results') {
+    if (hash === '#global-pulse' || hash === '#club-vote' || hash === '#rate-results') {
       // Wait for Home to mount when following an anchor from another tab.
       requestAnimationFrame(() => {
         if (window.location.hash !== hash) return
         document.getElementById(hash.slice(1))?.scrollIntoView({
-          block: hash === '#rate-results' ? 'start' : 'center',
+          block: hash === '#club-vote' ? 'center' : 'start',
         })
       })
     } else window.scrollTo(0, 0)

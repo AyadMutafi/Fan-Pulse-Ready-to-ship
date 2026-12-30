@@ -16,6 +16,7 @@ export function homeBoards(pool: readonly PoolRow[]) {
   }
 }
 export type HomeBoards = ReturnType<typeof homeBoards> & {
+  pulse?: import("./global-pulse").GlobalPulse
   history?: import("./board-history").BoardHistory
   season?: ReturnType<typeof import("./season-ranking").seasonRanking>
   matchweek: number

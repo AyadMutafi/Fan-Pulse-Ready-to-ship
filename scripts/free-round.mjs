@@ -1,3 +1,5 @@
+import {scanThreads,forumReply} from './epl-threads.mjs'
+import {scanFeeds,sampleCoverage,multiMatcher,eventUpdate,localSuggestion} from './epl-feeds.mjs'
 import {clubReplies} from './club-replies.mjs'
 import {scanForums,isForumRow} from './supporter-forums.mjs'
 import {communities} from './community-scan.mjs'
@@ -27,7 +29,7 @@ const distinct=xs=>new Set(xs).size
 export async function read(url){
   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
   if(!r.ok) throw Error('HTTP '+r.status)
-  if(['www.milanworld.net','forum.lephoceen.fr','foros.acb.com'].includes(new URL(url).hostname))return r.text()
+  if(['www.forestforum.co.uk','glory-glory.co.uk','www.milanworld.net','forum.lephoceen.fr','foros.acb.com'].includes(new URL(url).hostname))return r.text()
   return r.json()
 }
 
@@ -55,6 +57,7 @@ export async function timing(games,teams,readJSON,now){
 }
 
 export function decode(platform,p){
+  if(platform==='Forest'||platform==='Glory')return forumReply(platform,p)
   if(platform==='MilanWorld'){
     if(/^https:\/\/www\.milanworld\.net\/posts\/\d+\/$/.test(p?.url)&&p.author&&typeof p.text==='string')return p
     return
@@ -94,6 +97,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const post=decode(platform,p)
     if(!post||!(post.time>=start&&post.time<end)) {state.rejected.invalid++; continue}
     const {url,text,time}=post
+    if(eventUpdate(text)){state.rejected.event=(state.rejected.event??0)+1;continue}
     const previous=state.items.find(x=>x.url===url)
     if(previous){
       if(previous.fixture===fixture&&previous.player===match(text)&&previous.hash===digest(normalize(text)))
@@ -120,7 +124,7 @@ export function empty(season,week){
   return {season,week,reviewOnly:true,originals:[],items:[],players:[],sources:{},rejected:{mirror:0,invalid:0,repeat:0,unresolved:0,copyOrAuthor:0}}
 }
 
-export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null){
+export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null,deep=false){
   if(!games.length||games.some(g=>g.event!==state.week)) throw Error('Unexpected fixtures')
   const rows=(await load(liveUrl(state.week))).elements
   const elements=historicalElements(games,boot.elements)
@@ -142,12 +146,13 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     // Include both benches in ambiguity checks, but only credit appearances.
     const both=elements.filter(e=>[game.team_h,game.team_a].includes(e.team)).map(e=>({playerId:'fpl-'+e.id}))
     const identify=matcher(both,aliases)
+    const multi=multiMatcher(both,aliases,normalize)
     const match=text=>{
-      const hit=identify(text)
+      const hit=identify(text.replace(/https?:\/\/\S+|@[\p{L}\p{N}._-]+/gu,' '))
       return squad.some(p=>p.playerId===hit)?hit:undefined
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
-    work.push({codes:[home,away],names:[names[home],names[away]],id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
+    work.push({multi,codes:[home,away],names:[names[home],names[away]],id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
       clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   // Delete provisional rows outside the actual window or corrected appearance list.
@@ -155,7 +160,46 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
   state.items=state.items.filter(x=>x.time<end&&work.some(w=>w.id===x.fixture&&w.start<=x.time)
     &&state.players.some(p=>p.fixture===x.fixture&&p.id===x.player))
   for(const stat of Object.values(state.sources)) stat.selected=false
+  const retained=d=>d.time<end&&work.some(w=>w.id===d.fixture&&w.start<=d.time)
+    &&d.ids.every(id=>state.players.some(p=>p.id===id&&p.fixture===d.fixture))
+  state.discussions=(state.discussions??[]).filter(retained)
+  state.events=(state.events??[]).filter(retained)
+  const used=new Set([...state.discussions,...state.events,...state.items].map(r=>r.url))
+  function collect(w,key,posts){
+    for(const p of posts){
+      const row=decode(key,p)
+      if(!row||!(row.time>=w.start&&row.time<end))continue
+      const single=w.match(row.text)
+      if(used.has(row.url)&&!state.items.some(x=>x.url===row.url))continue
+      const event=eventUpdate(row.text)
+      if(single&&!event){
+        ingest(state,w.id,key,[p],w.match,w.start,end)
+        used.add(row.url)
+        continue
+      }
+      if(used.has(row.url))continue
+      const ids=single?[single]:w.multi(row.text)
+      if(!ids.length||!ids.every(id=>state.players.some(p=>p.fixture===w.id&&p.id===id)))continue
+      used.add(row.url)
+      const bucket=event?state.events:state.discussions
+      bucket.push({ids,url:row.url,time:row.time,fixture:w.id})
+    }
+  }
   for(const platform of platforms){
+    if(platform==='EPLThreads'){
+      Object.assign(state.sources,await scanThreads(work,end,async url=>{
+        if(load===read)await pause(1500)
+        return load(url)
+      },now,(w,key,post)=>collect(w,key,[post]),deep))
+      continue
+    }
+    if(platform==='EPLFeeds'){
+      state.sources.EPLFeeds=await scanFeeds(work,end,async url=>{
+        if(load===read)await pause(800)
+        return load(url)
+      },now,decode,(w,posts)=>collect(w,'Bluesky',posts),deep)
+      continue
+    }
     if(platform==='Communities'||platform==='Clubs'){
       Object.assign(state.sources,await clubReplies(work,end,async url=>{
         if(load===read)await pause(1000)
@@ -277,9 +321,9 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     for(const item of state.items){
       const text=transient.get(item)
       if(!text) continue
-      Object.assign(item,await reviewPost(text,item.language,infer))
+      Object.assign(item,await localSuggestion(text,item.language,infer,reviewPost))
       state.model.processed++
-      if(item.reason==='agreement') state.model.agreement++
+      if(item.reason?.startsWith('agreement')) state.model.agreement++
     }
   }
   state.checked=now
@@ -294,7 +338,7 @@ export async function calendar(load=read){
 }
 
 export function coverage(state){
-  return {week:state.week,registered:state.registered,played:distinct(state.players.map(p=>p.id)),
+  return {discovery:sampleCoverage(state),week:state.week,registered:state.registered,played:distinct(state.players.map(p=>p.id)),
     mentioned:distinct(state.items.map(x=>x.player)),links:distinct(state.items.map(x=>x.url)),
     clubs:distinct(state.players.filter(p=>state.items.some(x=>x.player===p.id)).map(p=>p.club)),
     originals:state.originals.length,pending:state.pending,cutoff:state.timing?.cutoff??null,sources:state.sources}

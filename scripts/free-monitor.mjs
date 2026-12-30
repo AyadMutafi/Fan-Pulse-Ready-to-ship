@@ -35,7 +35,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
-  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
+  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language counts use source metadata. Untagged posts require a unique language cue and model agreement for local suggestions. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
     return [s.week,s.checked?'Live scan':'Archive replay',c.links,c.mentioned,c.clubs,count(s.items,x=>x.suggestion!=='review'),c.originals]
@@ -43,20 +43,25 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   <p>X leads are linked originals before checking player relevance. Local suggestions require review. No source text or author identifiers appear in the aggregate report.</p>
   ${states.map(s=>{
     const c=coverage(s)
+    const d=c.discovery
     const discussion=s.sources.Mastodon?.discussion
     const langs=[...new Set(s.items.map(x=>x.language))]
     return `<h2>${s.season} · MW${s.week}</h2>
     <p>${s.model?'Local model · '+s.model.processed+' processed · '+s.model.agreement+' agreed':'Rules only'}</p>
+    <p>Raw name matches (including event notices): ${d.all}/${d.participants}. After event filtering: ${d.matched} · ${d.single} with individual links · ${d.suggested} with local sentiment suggestions.
+    ${d.completeRoster?'80% requires '+d.target+' players · '+d.shortfall+' short on filtered mentions · '+(Math.max(0,d.target-d.suggested))+' short on local suggestions':'Waiting for a complete roster'}. Multi-player discussions never generate sentiment. No ranking credit.</p>
+    <p>Verified coverage must be checked in the published pool. No counts on this discovery panel qualify for scoring.</p>
     <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
-      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':key==='ClubFeeds'?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
     ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
+    ${aggregate?'':`<details><summary>Multiple players · no individual sentiment</summary>${table(['Players','UTC','Link'],(s.discussions??[]).map(r=>[r.ids.map(id=>s.players.find(p=>p.id===id)?.name).join(', '),stamp(r.time),r.url]))}</details>`}
     ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Model suggestion','Reason','Link'],s.items.map(x=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,x.reason??'rules',x.url]))}</details>`}
     <details><summary>Players by club and fixture</summary>${table(['Club','Player','Fixture','Mentions','Sample'],s.players.slice().sort((a,b)=>a.club.localeCompare(b.club)).map(p=>{
       const n=count(s.items,x=>x.player===p.id&&x.fixture===p.fixture)
@@ -81,7 +86,7 @@ export async function monitor(dir,platforms,week,offline=false){
   const root=realpathSync(new URL('../',import.meta.url))
   if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
   const errors=[]
-  const required=platforms.flatMap(k=>k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB','ClubFeeds','ArabicTags','MilanWorld']:k==='Clubs'?['ClubFeeds','ArabicTags','MilanWorld']:k==='Forums'?['LePhoceen','ForosACB']:[k])
+  const required=platforms.flatMap(k=>k==='EPLThreads'?['Glory','Forest']:k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB','ClubFeeds','ArabicTags','MilanWorld']:k==='Clubs'?['ClubFeeds','ArabicTags','MilanWorld']:k==='Forums'?['LePhoceen','ForosACB']:[k])
   const now=Date.now()
   if(!offline) try{
     const {boot,fixtures,season}=await calendar()
@@ -92,15 +97,15 @@ export async function monitor(dir,platforms,week,offline=false){
         const file=join(dir,season+'-'+w+'.json')
         const state=existsSync(file)?json(file):empty(season,w)
         if(state.season!==season||state.week!==w) throw Error('Wrong checkpoint')
-        if(!week&&state.discussionVersion===1&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
+        if(!week&&state.discussionVersion===2&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
            !state.pending.length&&platforms.length&&required.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
         const games=fixtures.filter(g=>g.event===w)
-        await cycle(boot,games,state,platforms,undefined,now,extra,modelDir)
+        await cycle(boot,games,state,platforms,undefined,now,extra,modelDir,!!week)
         state.expanded=true
-        state.discussionVersion=1
+        state.discussionVersion=2
         save(file,JSON.stringify(state))
         console.log(JSON.stringify(coverage(state)))
-        if(state.pending.length||required.some(k=>!state.sources[k]?.ok||state.sources[k].failed)||
+        if(state.pending.length||required.some(k=>state.sources[k]?.selected!==false&&(!state.sources[k]?.ok||state.sources[k].failed))||
           (games.every(g=>g.finished)&&!state.timing)) errors.push('Partial coverage MW'+w)
       }catch{errors.push('Scan failed MW'+w+' · previous checkpoint retained')}
     }
@@ -130,6 +135,7 @@ if(import.meta.main){
   if(args.includes('--communities')||platforms.includes('Mastodon'))platforms.push('Communities')
   else if(args.includes('--clubs'))platforms.push('Clubs')
   else if(args.includes('--forums'))platforms.push('Forums')
+  if(args.includes('--epl-feeds')||platforms.includes('Communities'))platforms.push('EPLFeeds','EPLThreads')
   const watch=args.includes('--watch')
   const week=args.find(s=>/^\d+$/.test(s))
   if(week&&(+week<1||+week>38||watch)) throw Error('Use 1–38 for one-off scans only')

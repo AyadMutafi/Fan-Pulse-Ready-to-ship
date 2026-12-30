@@ -9,6 +9,7 @@ import { getLatestMatchweek } from './totw-generator'
 import { getDb } from './db'
 import { voteDb } from './vote-store'
 import { completeFanXI } from './totw-view'
+import { globalPulse } from './global-pulse'
 import { seasonRanking } from './season-ranking'
 import archive from './epl-match-ratings-mw15.json'
 
@@ -55,9 +56,11 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
       .map(m => ({name:player.name, club:player.club, opponent:m.opponent, url:m.url})))
   const sources = result && 'sources' in result ? result.sources : []
   const history = { lastWeek, available, matches, coverage, sources }
-  const season = type === 'top' ? seasonRanking(rounds.map(r => ({
+  const pools = rounds.map(r => ({
     matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
-  })), matchweek) : undefined
-  return { lock, live, history, season, matchweek }
+  }))
+  const season = type === 'top' ? seasonRanking(pools, matchweek) : undefined
+  const pulse = type === 'top' && !requested ? globalPulse(pools,lastWeek) : undefined
+  return { lock, live, history, season, pulse, matchweek }
 }
 export type BoardHistory = Awaited<ReturnType<typeof boardHistory>>['history']

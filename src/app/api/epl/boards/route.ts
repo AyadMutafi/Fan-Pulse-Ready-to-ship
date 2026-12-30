@@ -14,13 +14,13 @@ export async function GET(request: NextRequest) {
   if (!Number.isInteger(requested) || requested < 0 || requested > 38)
     return NextResponse.json({ error: 'Invalid matchweek' }, { status: 400 })
   try {
-    const { lock, live, history, season, matchweek } = await boardHistory(
+    const { lock, live, history, season, pulse, matchweek } = await boardHistory(
       params.get('latest') === '1' ? 0 : requested, 'top')
     const pool = lock?.pool ?? live?.pool ?? []
     const boards = homeBoards(pool)
     return NextResponse.json(
       {
-        matchweek, history, season,
+        matchweek, history, season, pulse,
         provisional: !lock && !!live,
         publishedAt: lock?.lockedAt ?? null,
         awaiting: pool.length === 0,
