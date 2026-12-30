@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { verdicts } from '@/lib/participation'
 
 export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: string | number }) {
@@ -7,8 +7,19 @@ export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: 
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const report = kind === 'report'
+  const key = report ? 'fp:report:2026-27:' + target : null
+  useEffect(() => {
+    if (!key) return
+    try {
+      const receipt = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (receipt && verdicts.includes(receipt.vote) && Number.isSafeInteger(receipt.total) &&
+          receipt.total > 0 && Date.now() - receipt.time < 21 * 86400000) {
+        setSaved({vote:receipt.vote, total:receipt.total, counts:null})
+      }
+    } catch { /* Voting works without device storage. */ }
+  }, [key])
   async function send(vote: string) {
-    if (pending) return
+    if (pending || saved?.vote === vote) return
     setPending(true)
     setError('')
     try {
@@ -29,8 +40,12 @@ export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: 
         return
       }
       const data = await res.json()
-      if (data.vote !== vote || !data.total) throw Error()
+      if (data.vote !== vote || !Number.isSafeInteger(data.total) || data.total < 1) throw Error()
       setSaved(data)
+      if (key) {
+        try { localStorage.setItem(key, JSON.stringify({vote, total:data.total, time:Date.now()})) }
+        catch { /* The server has already confirmed the vote. */ }
+      }
     } catch {
       setError('Could not confirm your vote. Try again.')
     } finally {
@@ -48,7 +63,7 @@ export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: 
             onClick={() => send(v)}
             className="min-h-11 rounded-lg border font-semibold aria-pressed:bg-emerald-700 aria-pressed:text-white hover:border-emerald-500"
           >
-            {(report ? ['Back it', 'Unsure', 'Pass'] : ['Yes', 'Unsure', 'No'])[i]}
+            {(report ? ['Good', 'Mixed', 'Bad'] : ['Yes', 'Unsure', 'No'])[i]}
             {saved?.counts && ' · ' + saved.counts[i]}
           </button>
         ))}
@@ -57,7 +72,8 @@ export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: 
         {pending
           ? 'Saving…'
           : error ||
-            (saved ? 'Saved · ' + saved.total + ' votes' + (saved.counts ? '' : ' · Split at 20 votes') : '')}
+            (saved ? 'Saved · ' + saved.total + (saved.total === 1 ? ' vote' : ' votes') +
+              (report ? ' at last vote' : saved.counts ? '' : ' · Split at 20 votes') : '')}
       </p>
     </fieldset>
   )

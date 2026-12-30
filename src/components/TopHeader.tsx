@@ -12,8 +12,8 @@ export default function TopHeader({ children }: { children: React.ReactNode }) {
           <span className="bg-emerald-700 dark:bg-emerald-400 text-white dark:text-emerald-950 rounded-xl size-8 grid place-items-center">
             <Zap className="size-5 fill-current" aria-hidden />
           </span>
-          <span className="text-xl font-black tracking-tight">
-            Fan<span className="text-emerald-700 dark:text-emerald-400">Pulse</span>
+          <span className="select-text text-xl font-black tracking-tight text-emerald-700 dark:text-emerald-400">
+            FANPULSE
           </span>
         </a>
         {children}

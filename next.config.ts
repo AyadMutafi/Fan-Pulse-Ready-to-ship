@@ -59,6 +59,10 @@ const securityHeaders = [
   // here would block cross-origin embedding (the Z.ai preview panel is a
   // different origin) and re-introduce the "refused to connect" error.
   {
+    key: 'Cross-Origin-Opener-Policy',
+    value: 'same-origin',
+  },
+  {
     key: 'X-Content-Type-Options',
     value: 'nosniff', // Prevents MIME-type sniffing
   },
