@@ -1,5 +1,5 @@
 import {scanThreads,forumReply} from './epl-threads.mjs'
-import {scanFeeds,sampleCoverage,multiMatcher,eventUpdate} from './epl-feeds.mjs'
+import {scanFeeds,sampleCoverage,multiMatcher,eventUpdate,localSuggestion} from './epl-feeds.mjs'
 import {clubReplies} from './club-replies.mjs'
 import {scanForums,isForumRow} from './supporter-forums.mjs'
 import {communities} from './community-scan.mjs'
@@ -97,6 +97,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const post=decode(platform,p)
     if(!post||!(post.time>=start&&post.time<end)) {state.rejected.invalid++; continue}
     const {url,text,time}=post
+    if(eventUpdate(text)){state.rejected.event=(state.rejected.event??0)+1;continue}
     const previous=state.items.find(x=>x.url===url)
     if(previous){
       if(previous.fixture===fixture&&previous.player===match(text)&&previous.hash===digest(normalize(text)))
@@ -147,7 +148,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     const identify=matcher(both,aliases)
     const multi=multiMatcher(both,aliases,normalize)
     const match=text=>{
-      const hit=identify(text)
+      const hit=identify(text.replace(/https?:\/\/\S+|@[\p{L}\p{N}._-]+/gu,' '))
       return squad.some(p=>p.playerId===hit)?hit:undefined
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
@@ -169,6 +170,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       const row=decode(key,p)
       if(!row||!(row.time>=w.start&&row.time<end))continue
       const single=w.match(row.text)
+      if(used.has(row.url)&&!state.items.some(x=>x.url===row.url))continue
       const event=eventUpdate(row.text)
       if(single&&!event){
         ingest(state,w.id,key,[p],w.match,w.start,end)
@@ -319,9 +321,9 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     for(const item of state.items){
       const text=transient.get(item)
       if(!text) continue
-      Object.assign(item,await reviewPost(text,item.language,infer))
+      Object.assign(item,await localSuggestion(text,item.language,infer,reviewPost))
       state.model.processed++
-      if(item.reason==='agreement') state.model.agreement++
+      if(item.reason?.startsWith('agreement')) state.model.agreement++
     }
   }
   state.checked=now
