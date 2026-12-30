@@ -68,7 +68,7 @@ export function sampleCoverage(state){
   const all=distinct([...mentions,...(state.events??[]).flatMap(d=>d.ids.map(player=>({player})))])
   const target=Math.ceil(ids.size*0.8)
   return {participants:ids.size,single,all,matched,target,shortfall:Math.max(0,target-matched),
-    suggested:distinct(state.items.filter(r=>['positive','negative','neutral'].includes(r.suggestion))),
+    suggested:distinct(state.items.filter(r=>['positive','negative','neutral','mixed'].includes(r.suggestion))),
     completeRoster:!!ids.size&&!!state.timing?.cutoff&&state.pending?.length===0}
 }
 
@@ -92,4 +92,30 @@ export function multiMatcher(squad,aliases,normalize) {
     }
     return ids.size>=2&&ids.size<=4?[...ids]:[]
   }
+}
+
+// A language hint can route untagged comments through local review. A forum's
+// country never supplies a label. Keep the source language 'unknown' and require
+// both a unique cue language and independent positive/negative model agreement.
+export function reviewLanguage(text){
+  const hints={
+    en:'was|were|has been|he is|what a|that was|this is|played|his|today|tonight|for us',
+    fr:'était|a été|quel|quelle|avec|son match|ce soir|aujourd’hui',
+    es:'jugó|ha sido|estuvo|esta noche|qué|hoy|jugador',
+    pt:'jogou|estava|hoje|foi|jogador|que defesa',
+    it:'giocato|oggi|partita|giocatore|stasera|è stato',
+    ca:'avui|partit|jugadoràs|ha jugat|quina',
+    ro:'astăzi|azi|meci|a fost|jucător|jucat',
+    ar:'كان|اليوم|مباراة|لعب|لاعب|هدف|تصدي|تمريرة'
+  }
+  const body=text.normalize('NFC').toLowerCase().replace(/https?:\/\/\S+|[@#][\p{L}\p{N}_]+/gu,' ')
+  const matches=Object.entries(hints).filter(([,s])=>new RegExp('(?:^|[^\\p{L}])(?:'+s+')(?![\\p{L}])','u').test(body))
+  return matches.length===1?matches[0][0]:'unknown'
+}
+export async function localSuggestion(text,language,infer,reviewPost){
+  if(language!=='unknown')return reviewPost(text,language,infer)
+  const hint=reviewLanguage(text)
+  if(hint==='unknown')return {suggestion:'review',reason:'missing language'}
+  const result=await reviewPost(text,hint,infer)
+  return result.reason==='agreement'?{...result,reason:'agreement · inferred '+hint}:{suggestion:'review',reason:'unconfirmed language'}
 }
