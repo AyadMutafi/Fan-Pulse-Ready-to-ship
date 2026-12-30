@@ -22,6 +22,7 @@ export interface BoardsResponse {
   hyped: BoardEntry[]
   trusted: BoardEntry[]
   policy: BoardsPolicy
+  history?: import("./board-history").BoardHistory
   awaiting?: boolean
   error?: string
 }

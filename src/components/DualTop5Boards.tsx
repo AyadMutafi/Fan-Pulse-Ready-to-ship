@@ -1,5 +1,6 @@
 'use client'
 
+import { explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ExternalLink, MessageSquare, ShieldCheck, TrendingUp } from 'lucide-react'
@@ -178,9 +179,9 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
       ) : rows.length === 0 ? (
         <div className="mt-3 rounded-3xl border bg-amber-500/5 px-5 py-8 text-center">
           <MessageSquare className="mx-auto mb-3 size-8 text-amber-500" aria-hidden />
-          <h3 className="text-base font-bold">Awaiting fan reactions</h3>
+          <h3 className="text-base font-bold">No published Top 5</h3>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            Boards open once evidence-gated reactions arrive for matchweek {data?.matchweek ?? matchweek}.
+            {explanations[weekState(data?.history, data?.matchweek ?? matchweek)]}
           </p>
         </div>
       ) : (

@@ -1,0 +1,76 @@
+{
+  "season": "2026-27",
+  "weeks": {
+    "1": {
+      "finishedAt": "2026-08-24T20:53:50.000Z",
+      "archived": true
+    },
+    "2": {
+      "finishedAt": "2026-08-31T20:57:39.000Z",
+      "archived": true
+    },
+    "3": {
+      "finishedAt": "2026-09-06T17:27:10.000Z",
+      "archived": true
+    },
+    "4": {
+      "finishedAt": "2026-09-14T20:52:41.000Z",
+      "archived": true
+    },
+    "5": {
+      "finishedAt": "2026-09-20T17:19:44.000Z",
+      "archived": true
+    },
+    "6": {
+      "finishedAt": "2026-10-12T20:52:01.000Z",
+      "archived": true
+    },
+    "7": {
+      "finishedAt": "2026-10-19T20:57:49.000Z",
+      "archived": true
+    },
+    "8": {
+      "finishedAt": "2026-10-25T18:23:39.000Z",
+      "archived": true
+    },
+    "9": {
+      "finishedAt": "2026-11-02T21:57:16.000Z",
+      "archived": true
+    },
+    "10": {
+      "finishedAt": "2026-11-08T18:30:04.000Z",
+      "archived": true
+    },
+    "11": {
+      "finishedAt": "2026-11-23T22:02:16.000Z",
+      "archived": true
+    },
+    "12": {
+      "finishedAt": "2026-11-29T18:27:26.000Z",
+      "archived": true
+    },
+    "13": {
+      "finishedAt": "2026-12-03T21:53:15.000Z",
+      "archived": true
+    },
+    "14": {
+      "finishedAt": "2026-12-06T18:21:07.000Z",
+      "archived": true
+    },
+    "15": {
+      "finishedAt": "2026-12-14T21:57:08.000Z",
+      "archived": true
+    },
+    "17": {
+      "finishedAt": "2026-12-27T20:52:38.000Z",
+      "lastAttempt": "2026-12-30T18:27:00.579Z",
+      "lastSuccessfulScan": "2026-12-29T10:22:00.000Z",
+      "candidates": 1366
+    },
+    "18": {
+      "lastAttempt": "2026-12-30T07:36:41.986Z",
+      "lastSuccessfulScan": "2026-12-30T07:36:41.986Z",
+      "candidates": 479
+    }
+  }
+}

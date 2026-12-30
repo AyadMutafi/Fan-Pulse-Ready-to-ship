@@ -543,6 +543,7 @@ export default function Matchday() {
   const seasonReady = !!selected.data?.season
   const isProvisionalWeek = selected.data?.provisional
   const history = selected.data?.history ?? latest.data?.history
+  const votingWeek = history?.weeks?.find(w => w.week === history.lastWeek && w.active)?.week
 
   return (
     <>
@@ -564,7 +565,7 @@ export default function Matchday() {
             )}
             {activeBoard === 'season' && selectedWeek && (
               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-                Through MW {selectedWeek}
+                Through MW {selected.data?.season?.through ?? selectedWeek}
               </span>
             )}
           </div>
@@ -589,6 +590,11 @@ export default function Matchday() {
                 Season
               </button>
             </div>
+          {votingWeek && (
+            <a className="mt-3 block rounded-xl bg-emerald-700 px-3 py-3 text-center text-sm font-bold text-white" href="#rate-results">
+              Vote now — MW{votingWeek} rankings drop after full time
+            </a>
+          )}
           <BoardWeeks history={history} week={selectedWeek ?? 0} choose={setPickedWeek} />
           {activeBoard === 'week' || !seasonReady || !selected.data || selected.isError ? (
             <>
