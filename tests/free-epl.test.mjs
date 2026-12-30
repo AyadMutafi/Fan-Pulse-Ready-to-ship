@@ -46,3 +46,15 @@ test('fixed match forum URLs, no borrowed quotes, no edits',()=>{
   assert.equal(postIdentity(p.url),undefined)
   assert.deepEqual(replies('Glory',html+'message-lastEdit'),[])
 })
+
+import {reviewLanguage,localSuggestion} from '../scripts/epl-feeds.mjs'
+import {reviewPost} from '../scripts/football-ml/match-review.mjs'
+test('missing language requires independent agreement and one unambiguous language cue',async()=>{
+  const yes=async()=>[{label:'positive',score:0.95},{label:'neutral',score:0.04},{label:'negative',score:0.01}]
+  for(const [text,hint] of [['What a save','en'],['Quelle passe','fr'],['jugó hoy','es'],['Jogou hoje','pt'],['giocato oggi','it'],['quin partit','ca'],['a fost','ro'],['لعب اليوم','ar']])
+    assert.equal(reviewLanguage(text),hint)
+  const check=t=>localSuggestion(t,'unknown',yes,reviewPost)
+  assert.equal((await check('Alice was brilliant')).suggestion,'positive')
+  for(const text of ['Alice brilliant','Alice was terrible','Alice was excellent hoy','Alice was not brilliant','@today Alice outstanding'])
+    assert.equal((await check(text)).suggestion,'review')
+})
