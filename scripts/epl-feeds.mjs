@@ -40,7 +40,7 @@ export async function scanFeeds(work,end,load,now,decode,accept,deep=false) {
       stat.received+=rows.length
       accept(w,rows)
       const next=data.cursor
-      if(deep&&page<11&&recent&&typeof next==='string'&&next.length&&next.length<=2048&&!prior.has(next)){
+      if(deep&&page<23&&recent&&typeof next==='string'&&next.length&&next.length<=2048&&!prior.has(next)){
         prior.add(next)
         jobs.push({w,club,uri,prior,page:page+1,cursor:next})
       }
@@ -118,4 +118,52 @@ export async function localSuggestion(text,language,infer,reviewPost){
   if(hint==='unknown')return {suggestion:'review',reason:'missing language'}
   const result=await reviewPost(text,hint,infer)
   return result.reason==='agreement'?{...result,reason:'agreement · inferred '+hint}:{suggestion:'review',reason:'unconfirmed language'}
+}
+
+// On an explicit backfill, look for other in-window replies in the same club
+// conversations. A profile is never presumed to be a supporter or an authority.
+export async function supporterReplies(work,state,end,load,decode,accept){
+  const stats={selected:true,ok:0,failed:0,received:0}
+  const used=new Set()
+  const players=new Map(state.players.map(p=>[p.id,p]))
+  const jobs=[]
+  for(const w of work)for(const club of w.codes){
+    const counts=new Map()
+    for(const i of state.items){
+      if(i.fixture!==w.id||i.platform!=='Bluesky'||players.get(i.player)?.club!==club)continue
+      const id=/^https:\/\/bsky\.app\/profile\/(did:plc:[a-z2-7]{24})\/post\/[a-z0-9]+$/.exec(i.url)?.[1]
+      if(!id||used.has(id))continue
+      counts.set(id,(counts.get(id)??0)+1)
+    }
+    for(const [id] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,4)){
+      used.add(id)
+      jobs.push({id,w})
+    }
+  }
+  const known=new Set(state.items.map(x=>x.url))
+  for(const {id,w} of jobs.slice(0,80)){
+    try{
+      const data=await load('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor='+encodeURIComponent(id)+'&limit=100&filter=posts_with_replies')
+      if(!Array.isArray(data?.feed))throw Error('Unexpected response')
+      stats.ok++
+      for(const {post,reason} of data.feed){
+        if(reason||post?.author?.did!==id||post.author.labels?.length)continue
+        const row=decode('Bluesky',post)
+        if(!row||known.has(row.url)||!(row.time>=w.start&&row.time<end)||eventUpdate(row.text))continue
+        const player=w.match(row.text)
+        if(!player||work.some(g=>g!==w&&g.match(row.text)))continue
+        const normalized=row.text.toLowerCase().replace(/[\s.-]/g,'')
+        const context=w.clubTags.some(tag=>normalized.includes(tag))||/\b(goal|assist|save|tackle|match|penalty|defend|midfield|keeper|football|cross|shot|ball|finish|motm)\b/iu.test(row.text)
+        if(!context&&!(row.time<=w.start+3*3600000&&post.record.reply))continue
+        known.add(row.url)
+        stats.received++
+        accept(w,[post])
+      }
+    }catch(e){
+      stats.failed++
+      stats.error=/^HTTP \d{3}$/.test(e.message)?e.message:'unavailable'
+      if(/^HTTP (401|403|429)$/.test(stats.error)||stats.failed>=3)break
+    }
+  }
+  return stats
 }
