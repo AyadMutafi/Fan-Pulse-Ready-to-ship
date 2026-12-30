@@ -1,3 +1,4 @@
+import {accountReport} from './account-watch.mjs'
 // Run on an existing private computer with Node 24. Never upload this directory.
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, realpathSync, unlinkSync} from 'node:fs'
 import {join, resolve, sep} from 'node:path'
@@ -35,6 +36,17 @@ function auditPanel(a){
     <p>Players with a source on the publication allowlist: ${a.allowlistedPlayers}. These checks grant no ranking credit.
     ${a.model?'Local model and rules':'Rules only'} · ${a.replayFailures+a.failures} source read errors.</p>
     ${table(['Source','Candidates','Matches','Suggestions'],Object.entries(a.sources).map(([k,v])=>[k,v.candidates,v.matched,v.suggested]))}`
+}
+
+function watchPanel(state,aggregate){
+  const {rows,matched,suggestions}=accountReport(state)
+  const x=count(rows,a=>a.platform==='X')
+  return `<details><summary>Discussion sources · ${matched} linked posts · ${x} X and ${rows.length-x} Facebook profiles on watch</summary>
+    <p>References in free feeds only. Direct timelines and replies are not monitored. No ranking credit. Facebook dates are observation times.</p>
+    ${aggregate?'':table(['Account','Platform','Focus','Linked posts','Profile'],rows.map(a=>[a.name,a.platform,a.focus,a.count,
+      (a.platform==='X'?'https://x.com/':'https://www.facebook.com/')+a.handle]))}
+    ${!aggregate&&suggestions.length?'<h3>Repeated sources to review</h3>'+table(['Platform','Account','Distinct links'],suggestions):''}
+    </details>`
 }
 
 export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
@@ -81,6 +93,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
       [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
+    ${watchPanel(s,aggregate)}
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}

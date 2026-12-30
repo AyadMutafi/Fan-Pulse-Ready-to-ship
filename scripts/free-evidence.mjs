@@ -1,3 +1,4 @@
+import {watchedX} from './account-watch.mjs'
 // Aggregate-only audit. No author identifiers, comment text, DB writes or metered X endpoints.
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -48,7 +49,7 @@ export async function auditRound(state,boot,games,rows,window,env={},load=read,n
     for(const row of state.originals.filter(x=>x.fixture===g.id)){
       const m=/^https:\/\/x\.com\/(\w{1,15})\/status\/(\d{15,20})$/.exec(row.url)
       if(!m||!hasEvidence(row.url)){result.invalid++;continue}
-      if(isAnchor(row.url)){result.anchors++;continue}
+      if(isAnchor(row.url)||watchedX(m[1])){result.anchors++;continue}
       const time=decodeSnowflakeDate(m[2])?.getTime()
       if(!(time>=start&&time<end)||originals.has(m[2])){result.invalid++;continue}
       originals.add(m[2])
