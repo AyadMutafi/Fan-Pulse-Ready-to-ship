@@ -51,7 +51,21 @@ export function participants(
   }))
 }
 
-// Narrow English statements only. Never infer a stance from the match result.
+// Fully anchored opinions only for the additional language patterns. A mixed
+// sentence, scoreline or unrelated adjective must not inherit the player's name.
+function explicitOpinion(text:string, aliases:string[]){
+  const clause=text.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/gu,'')
+    .normalize('NFC').toLowerCase().trim().replace(/[!.。！]+$/u,'').replace(/\s+/gu,' ')
+  const praise=/^(?:was |is |est |etait |a ete |fue |estuvo |es |foi |e |e stato |a fost |este |كان )?(?:unreal|outstanding|unplayable|phenomenal|world class|a wall|the difference|saved us|ran the show|a masterclass|magnifique|enorme|exceptionnel|imperial|incroyable|excelente|espectacular|un crack|increible|incrivel|brilhante|um craque|bravissimo|straordinario|il migliore|fantastic|el millor|magnific|genial|cel mai bun|رائع|ممتاز|نجم المباراة)$/u
+  const criticism=/^(?:was |is |est |etait |a ete |fue |estuvo |es |foi |e |e stato |a fost |este |كان )?(?:a liability|a disaster|a passenger|a disgrace|wasteful|missed a sitter|made a howler|cost us the game|nul|catastrophique|decevant|pesimo|un desastre|malisimo|pessimo|fraco|decepcionante|un disastro|deludente|dolent|decebedor|dezastruos|slab|سيء|سيئ|كارثي|مخيب)$/u
+  for(const alias of aliases){
+    if(!alias||!clause.startsWith(alias+' '))continue
+    const opinion=clause.slice(alias.length+1)
+    if(praise.test(opinion))return 1
+    if(criticism.test(opinion))return -1
+  }
+}
+
 export function attribute(post: Reaction, players: Player[], start: number, end: number) {
   const link = postIdentity(post.url)
   if (
@@ -64,16 +78,18 @@ export function attribute(post: Reaction, players: Player[], start: number, end:
   )
     return
   if (
-    /https?:|\?|\b(not|never|wasn't|isn't|hardly|sarcasm|betting|odds|transfer|signing)\b|\/s\b/i.test(
+    /[🙄🤡😂🤣😏🙃¿؟]|https?:|\?|\b(not|never|wasn't|isn't|hardly|sarcasm|betting|odds|transfer|signing)\b|\/s\b/iu.test(
       post.text,
     )
   )
     return
+  if (/\b(?:no|non|pas|jamais|mais|pero|sin|mas|nao|nu|never|but|except|hardly)\b/.test(norm(post.text)) || /(?:^|\s)(?:لا|ليس|لم|ما|لكن|غير)(?:\s|$)/u.test(post.text)) return
   const text = ' ' + norm(post.text) + ' '
   if (/\b(if|would|could|should|sarcastic|wasnt|isnt|never|nothing)\b/.test(text)) return
   const hits = players.filter((p) => p.aliases.some((a) => text.includes(' ' + a + ' ')))
   if (hits.length !== 1) return
   const player = hits[0]
+  const explicit=explicitOpinion(post.text,player.aliases)
   const good =
     /\b(brilliant|excellent|amazing|fantastic|superb|great|outstanding|class|motm|incredible|immense|good)\b/
   const bad = /\b(terrible|awful|dreadful|poor|horrible|woeful|useless|shocking|bad|atrocious)\b/
@@ -86,8 +102,8 @@ export function attribute(post: Reaction, players: Player[], start: number, end:
         .split(' ')[0] ?? ''
     return [good, bad, mixed].some((r) => r.test(after))
   })
-  if (!direct) return
-  const stance = good.test(text) === bad.test(text) ? 0 : good.test(text) ? 1 : -1
+  if (!direct && explicit===undefined) return
+  const stance = explicit ?? (good.test(text) === bad.test(text) ? 0 : good.test(text) ? 1 : -1)
   return {
     player,
     id: link.id,
@@ -141,7 +157,7 @@ export async function redditSession(env: Env) {
   if (!result.access_token) throw Error('Reddit authentication failed')
   return { 'User-Agent': agent, Authorization: 'Bearer ' + result.access_token }
 }
-export async function reddit(headers: Record<string, string>, clubs: string[], start: number, end: number) {
+export async function reddit(headers: Record<string, string>, clubs: string[], start: number, end: number, threadIds:string[] = []) {
   const searchNames = clubs.map(
     (c) =>
       (
@@ -150,7 +166,7 @@ export async function reddit(headers: Record<string, string>, clubs: string[], s
           'Man City': 'Manchester City',
           Spurs: 'Tottenham',
           Wolves: 'Wolverhampton',
-          'Nottm Forest': 'Nottingham Forest',
+          "Nott'm Forest": 'Nottingham Forest',
         }) as Record<string, string>
       )[c] ?? c,
   )
@@ -161,20 +177,35 @@ export async function reddit(headers: Record<string, string>, clubs: string[], s
     limit: '25',
     raw_json: '1',
   })
-  const listing = await api('https://oauth.reddit.com/r/soccer/search?' + q, headers)
+  // Keep the same verified source and match-title rules. Include the two
+  // supporter communities so a missing r/soccer thread doesn't lose a fixture.
+  const fans:Record<string,string>={
+    Arsenal:'Gunners', 'Aston Villa':'avfc', Bournemouth:'AFCBournemouth',
+    Brentford:'Brentford', Brighton:'BrightonHoveAlbion', Chelsea:'chelseafc',
+    'Coventry City':'ccfc', 'Crystal Palace':'crystalpalace', Everton:'Everton',
+    Fulham:'fulhamfc', 'Hull City':'HullCity', 'Ipswich Town':'IpswichTownFC', Leeds:'LeedsUnited',
+    Liverpool:'LiverpoolFC', 'Man City':'MCFC', 'Man Utd':'reddevils',
+    Newcastle:'NUFC',"Nott'm Forest":'nffc', Spurs:'coys', Sunderland:'safc',
+  }
+  const subs=['soccer',...clubs.map(c=>fans[c]).filter(Boolean)]
+  if(threadIds.length>10||threadIds.some(id=>!/^[a-z0-9]+$/.test(id)))throw Error('Invalid thread ID')
+  const listing = threadIds.length
+    ? await api('https://oauth.reddit.com/api/info?raw_json=1&id='+threadIds.map(id=>'t3_'+id).join(','),headers)
+    : await api('https://oauth.reddit.com/r/'+subs.join('+')+'/search?' + q, headers)
   const posts: Reaction[] = []
   for (const { data: t } of listing.data.children) {
     if (
+      (threadIds.length && !threadIds.includes(t.id)) ||
       typeof t.id !== 'string' ||
       !/^[a-z0-9]+$/.test(t.id) ||
-      t.subreddit !== 'soccer' ||
+      !subs.some(s=>s.toLowerCase()===t.subreddit?.toLowerCase()) ||
       !/(?:post[- ]?)?match thread/i.test(t.title) ||
-      !clubs.every((c, i) => [c, searchNames[i]].some((n) => norm(t.title).includes(norm(n)))) ||
+      !clubs.every((c, i) => [c, searchNames[i],...(c==='Coventry City'?['Coventry']:[])].some((n) => norm(t.title).includes(norm(n)))) ||
       !(t.created_utc * 1000 >= start - 7200000 && t.created_utc * 1000 < end)
     )
       continue
     const thread = await api(
-      'https://oauth.reddit.com/r/soccer/comments/' + t.id + '?limit=500&sort=top&raw_json=1',
+      'https://oauth.reddit.com/r/'+t.subreddit+'/comments/' + t.id + '?limit=500&sort=top&raw_json=1',
       headers,
     )
     const queue = [...thread[1].data.children]
@@ -185,6 +216,9 @@ export async function reddit(headers: Record<string, string>, clubs: string[], s
       if (
         typeof c.author !== 'string' ||
         typeof c.id !== 'string' ||
+        (threadIds.length && (!c.subreddit || c.edited!==false || !Number.isSafeInteger(c.created_utc))) ||
+        (c.subreddit && c.subreddit.toLowerCase()!==t.subreddit.toLowerCase()) ||
+        !(c.created_utc*1000>=start && c.created_utc*1000<end) ||
         c.link_id !== 't3_' + t.id ||
         !/^[a-z0-9]+$/.test(c.id) ||
         !c.author ||
@@ -195,7 +229,7 @@ export async function reddit(headers: Record<string, string>, clubs: string[], s
       )
         continue
       posts.push({
-        url: 'https://www.reddit.com/r/soccer/comments/' + t.id + '/comment/' + c.id + '/',
+        url: 'https://www.reddit.com/r/'+t.subreddit+'/comments/' + t.id + '/comment/' + c.id + '/',
         author: c.author,
         text: c.body,
         time: c.created_utc * 1000,

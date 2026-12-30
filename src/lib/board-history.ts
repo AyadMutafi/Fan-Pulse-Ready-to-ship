@@ -10,6 +10,8 @@ import { getDb } from './db'
 import { voteDb } from './vote-store'
 import { completeFanXI } from './totw-view'
 import { globalPulse } from './global-pulse'
+import shortlist from './competition-leaders.json'
+import reviewed from './global-reviewed.json'
 import { seasonRanking } from './season-ranking'
 import archive from './epl-match-ratings-mw15.json'
 
@@ -60,7 +62,7 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
   }))
   const season = type === 'top' ? seasonRanking(pools, matchweek) : undefined
-  const pulse = type === 'top' && !requested ? globalPulse(pools,lastWeek) : undefined
+  const pulse = type === 'top' && !requested ? globalPulse(shortlist,reviewed) : undefined
   return { lock, live, history, season, pulse, matchweek }
 }
 export type BoardHistory = Awaited<ReturnType<typeof boardHistory>>['history']

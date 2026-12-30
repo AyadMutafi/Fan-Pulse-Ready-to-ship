@@ -120,3 +120,16 @@ test('provider metadata, duplicates, author cap and URL gate survive the snapsho
   assert.ok(boardMood(locked.pool[0]))
   assert.equal(boardMood({ ...locked.pool[0], evidenceUrl: '' }), undefined)
 })
+
+test('direct football opinions across eight languages require one eligible target and valid evidence',()=>{
+  for(const phrase of ['ran the show','a été magnifique','fue un crack','foi brilhante','è stato bravissimo','el millor','a fost genial','كان رائع']){
+    assert.equal(attribute({...post,text:'Alpha '+phrase},roster,start,due)?.post.stance,1,phrase)
+  }
+  for(const phrase of ['made a howler','était nul','fue pésimo','foi fraco','è stato deludente','dolent','a fost slab','كان سيء']){
+    assert.equal(attribute({...post,text:'Alpha '+phrase},roster,start,due)?.post.stance,-1,phrase)
+  }
+  for(const text of ['Alpha was brilliant 🙄','Alpha was good but the ref was awful','Alpha no fue un crack','Alpha لم يكن رائع','Alpha a été magnifique ?','Alpha was a liability in the fantasy market']){
+    assert.equal(attribute({...post,text},roster,start,due),undefined,text)
+  }
+  assert.equal(attribute({...post,url:'',text:'Alpha ran the show'},roster,start,due),undefined)
+})
