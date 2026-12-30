@@ -1,3 +1,5 @@
+import { fixtureSchedule } from './epl-fixtures'
+import { startedWeek, boardCalendar } from './board-calendar'
 import recovered from './recovered-weeks.json'
 import { replayHistory } from './history-replay'
 import type { FanEdition } from './fan-xi'
@@ -21,7 +23,7 @@ type Live = NonNullable<Awaited<ReturnType<typeof buildProvisional>>>
 // One season read instead of a request per matchweek from each browser.
 // readLock also initializes the season table on a new installation.
 export async function boardHistory(requested: number, type: 'top' | 'totw' | 'flops') {
-  const [latest, completed] = await Promise.all([readLock(0), getLatestMatchweek(getDb())])
+  const [latest, completed, schedule] = await Promise.all([readLock(0), getLatestMatchweek(getDb()), fixtureSchedule()])
   const results = new Map<number, Locked | Live | NonNullable<ReturnType<typeof replayHistory>>>()
   if (latest) {
     results.set(latest.matchweek, latest)
@@ -48,8 +50,8 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
   const rounds = [...results.values()].sort((a,b) => b.matchweek-a.matchweek)
   const available = rounds.filter(r => type === 'top' ? r.pool?.length : completeFanXI(r[type] ?? []))
     .map(r => r.matchweek)
-  const lastWeek = Math.max(completed, latest?.matchweek ?? 0, ...rounds.map(r=>r.matchweek))
-  const matchweek = requested || available[0] || lastWeek
+  const { lastWeek, matchweek } = boardCalendar(requested, completed,
+    startedWeek(schedule, ballotSeason, Date.now()), rounds.map(r=>r.matchweek))
   const result = results.get(matchweek)
   const lock = result && 'lockedAt' in result ? result : null
   const live = result && 'computedAt' in result ? result : null

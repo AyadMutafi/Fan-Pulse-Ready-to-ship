@@ -2,6 +2,7 @@
 
 import { GlobalPlayerPulse } from './GlobalPlayerPulse'
 import { QuickPoll } from './QuickPoll'
+import { BoardWeeks } from './BoardWeeks'
 import { Trending } from './FanExtras'
 import { useEffect, Fragment, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -539,11 +540,9 @@ export default function Matchday() {
   const selectedWeek = pickedWeek ?? latestWeek
   const selected = useWeekRanks(pickedWeek)
   const activeBoard = board
-  const seasonReady = (selected.data?.season?.counted.length ?? 0) >= 2
+  const seasonReady = !!selected.data?.season
   const isProvisionalWeek = selected.data?.provisional
   const history = selected.data?.history ?? latest.data?.history
-  const lastWeek = history?.lastWeek || latestWeek || 0
-  const availableWeeks = Array.from({length:lastWeek}, (_,i) => lastWeek-i)
 
   return (
     <>
@@ -553,7 +552,7 @@ export default function Matchday() {
           <Fixtures />
           <ClubBallot />
           <a href="#rate-results" className="block rounded-xl bg-emerald-700 p-3 text-center font-bold text-white">Rate players from recent matches ↓</a>
-          {latest.data && <Trending data={latest.data}/>}
+          {selected.data && <Trending data={selected.data}/>}
         </div>
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
@@ -583,36 +582,16 @@ export default function Matchday() {
                   : 'Current week'}
               </button>
               <button
-                disabled={!seasonReady} aria-pressed={seasonReady && activeBoard === 'season'}
+                aria-pressed={activeBoard === 'season'}
                 onClick={() => setBoard('season')}
                 className="min-h-11 rounded-lg aria-pressed:bg-emerald-700 aria-pressed:text-white"
               >
-                {seasonReady ? "Season" : "Season · needs 2 weeks"}
+                Season
               </button>
             </div>
-          {availableWeeks.length > 0 && (
-            <div className="relative mt-2.5 flex items-center gap-2">
-              <label htmlFor="top5-matchweek" className="sr-only">
-                Select matchweek
-              </label>
-              <select
-                id="top5-matchweek"
-                value={selectedWeek ?? latestWeek ?? ''}
-                onChange={(e) => setPickedWeek(Number(e.target.value))}
-                className="h-11 w-full appearance-none rounded-lg border bg-background pl-3 pr-9 py-0 text-sm font-semibold leading-normal hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                {availableWeeks.map((mw) => (
-                  <option key={mw} value={mw}>
-                    Matchweek {mw}{history && !history.available.includes(mw) ? (history.coverage?.[mw] ? ' · Partial' : ' · Awaiting evidence') : mw === latestWeek ? ' · Latest ranked' : ''}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden className="pointer-events-none absolute right-3 size-4" />
-            </div>
-          )}
+          <BoardWeeks history={history} week={selectedWeek ?? 0} choose={setPickedWeek} />
           {activeBoard === 'week' || !seasonReady || !selected.data || selected.isError ? (
             <>
-              {selectedWeek && lastWeek>selectedWeek && <p className="my-2 text-xs text-muted-foreground">Showing MW {selectedWeek}. Results through MW {lastWeek}. Only verified reactions qualify.</p>}
               <WeeklyRanks query={selected} />
               {selected.data?.awaiting && <ArchiveSources history={selected.data.history} />}
             </>

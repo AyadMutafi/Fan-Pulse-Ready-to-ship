@@ -103,15 +103,8 @@ export async function fetchTOTW(
     if (payload.error) throw new Error(payload.error)
     return payload
   }
-  let payload = await read(week === null ? 'latest=1' : `matchweek=${week}`)
-  // Compatibility with an initial response whose latest completed week is empty.
-  // History navigation and toggling never trigger this fallback.
-  if (week === null) {
-    for (let mw = payload.matchweek - 1; !payload.hasMatchData && mw >= 1; mw--) {
-      payload = await read(`matchweek=${mw}`)
-    }
-  }
-  return payload
+  // An empty current week is a valid result. Older boards require explicit selection.
+  return read(week === null ? 'latest=1' : `matchweek=${week}`)
 }
 
 export const TOTW_AWAITING_REACTIONS = 'Matchweek lineup · No player ratings'
