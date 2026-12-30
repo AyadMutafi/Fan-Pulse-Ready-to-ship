@@ -16,7 +16,7 @@
  *
  * ALL match scores are VERIFIED against real web sources (Wikipedia, ESPN,
  * FIFA.com, BBC Sport, NYT Athletic, Olympics.com, Reuters, Aljazeera).
- * See the research report in worklog.md (Task ID: wc-results-research).
+ * See the research report in artefacts/legacy/worklog.md (Task ID: wc-results-research).
  *
  * ANTI-HALLUCINATION: every score below is a real, verified result.
  * ─────────────────────────────────────────────────────────────────────────────
