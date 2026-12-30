@@ -35,7 +35,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
-  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language comes from source metadata. Below 30 mentions is an early sample.</p>
+  <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language counts use source metadata. Untagged posts require a unique language cue and model agreement for local suggestions. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
     return [s.week,s.checked?'Live scan':'Archive replay',c.links,c.mentioned,c.clubs,count(s.items,x=>x.suggestion!=='review'),c.originals]
