@@ -3,8 +3,9 @@
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, ChevronLeft, ChevronRight, MessagesSquare, Share2, Shield, Zap } from 'lucide-react'
+import { ArrowUpRight, MessagesSquare, Share2, Shield, Zap } from 'lucide-react'
 import { boardMood, completeFanXI, fetchTOTW, FORMATION_ROWS, type TOTWPlayerData } from '@/lib/totw-view'
+import { BoardWeeks } from './BoardWeeks'
 import { ArchiveSources } from './RankingHistory'
 import DualTop5Boards from './DualTop5Boards'
 import { TOTWPulseDialog } from './TOTWPulseDialog'
@@ -26,7 +27,6 @@ export default function TeamOfTheWeekTab() {
     retry: false,
   })
   const mw = week ?? data?.matchweek ?? 0
-  const lastWeek = Math.max(mw, data?.history?.lastWeek ?? 0)
   const crisis = type === 'flops'
   const team = data?.totw
   const provisional = team?.provisional === true
@@ -75,37 +75,12 @@ export default function TeamOfTheWeekTab() {
         )}
         {ready && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            MW {mw} · {provisional ? 'Latest available reactions' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
+            MW {mw} · {provisional ? 'Provisional reactions' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
             {Math.min(...samples)}–{Math.max(...samples)} reactions per player
           </p>
         )}
       </div>
-      {mw > 0 && (
-        <nav aria-label="Matchweek" className="my-3 flex items-center justify-between text-sm font-semibold">
-          <button
-            aria-label="Previous week"
-            className="grid size-11 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
-            disabled={mw <= 1}
-            onClick={() => setWeek(mw - 1)}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <select aria-label="Select matchweek" className="h-11 min-w-0 max-w-[68%] rounded-lg border bg-background px-2"
-            value={mw} onChange={e => setWeek(Number(e.target.value))}>
-            {Array.from({length:lastWeek}, (_,i) => lastWeek-i).map(w => (
-              <option key={w} value={w}>Matchweek {w}{data?.history && !data.history.available.includes(w) ? (data.history.coverage?.[w] ? ' · Partial' : ' · No XI') : ''}</option>
-            ))}
-          </select>
-          <button
-            aria-label="Next week"
-            className="grid size-11 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
-            disabled={mw >= lastWeek}
-            onClick={() => setWeek(mw + 1)}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </nav>
-      )}
+      <BoardWeeks xi history={data?.history} week={mw} choose={setWeek} />
       {isPending ? (
         <p role="status" className="py-16 text-center text-sm">
           Checking fan posts…
@@ -161,16 +136,11 @@ export default function TeamOfTheWeekTab() {
           className={`rounded-3xl border px-5 py-8 text-center ${crisis ? 'bg-rose-500/5' : 'bg-emerald-500/5'}`}
         >
           <MessagesSquare className={`mx-auto mb-4 size-8 ${crisis ? 'text-rose-500' : 'text-emerald-500'}`} />
-          <h2 className="text-lg font-bold">Waiting for fan reactions</h2>
+          <h2 className="text-lg font-bold">MW {mw} · Waiting for a full XI</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             The lineup opens when every position has a player backed by verified fan posts.
           </p>
           <ArchiveSources history={data?.history} />
-          {!!data?.latestFanWeek && mw !== data.latestFanWeek && (
-            <button className="min-h-11 text-sm font-semibold underline" onClick={() => setWeek(null)}>
-              View latest verified XI · MW {data.latestFanWeek}
-            </button>
-          )}
           {data?.discussions?.slice(0, 3).map((d) => (
             <a
               key={d.url}

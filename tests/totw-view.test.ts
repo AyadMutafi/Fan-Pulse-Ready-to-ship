@@ -11,21 +11,21 @@ function respond(payloads: unknown[]) {
   }) as typeof fetch
   return urls
 }
-test('initial discovery skips empty weeks, then stops at data', async () => {
+test('initial discovery stays on the active week even when an older lineup exists', async () => {
   const urls = respond([{ matchweek: 8, hasMatchData: false }, { matchweek: 7, hasMatchData: false }, { matchweek: 6, hasMatchData: true }])
   const result = await fetchTOTW(null, 'totw', new AbortController().signal)
-  expect(result.matchweek).toBe(6)
-  expect(urls).toEqual(['/api/epl/totw?latest=1&type=totw', '/api/epl/totw?matchweek=7&type=totw', '/api/epl/totw?matchweek=6&type=totw'])
+  expect(result.matchweek).toBe(8)
+  expect(urls).toEqual(['/api/epl/totw?latest=1&type=totw'])
 })
 test('manual empty week stays selected, including Flops', async () => {
   const urls = respond([{ matchweek: 8, hasMatchData: false }])
   expect((await fetchTOTW(8, 'flops', new AbortController().signal)).matchweek).toBe(8)
   expect(urls).toHaveLength(1)
 })
-test('initial discovery stops at week 1 or an empty database', async () => {
+test('initial discovery never walks backwards through empty weeks', async () => {
   const urls = respond([{ matchweek: 2, hasMatchData: false }, { matchweek: 1, hasMatchData: false }])
   await fetchTOTW(null, 'totw', new AbortController().signal)
-  expect(urls).toHaveLength(2)
+  expect(urls).toHaveLength(1)
   const empty = respond([{ matchweek: 0, hasMatchData: false }])
   await fetchTOTW(null, 'totw', new AbortController().signal)
   expect(empty).toHaveLength(1)

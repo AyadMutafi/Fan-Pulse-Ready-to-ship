@@ -273,15 +273,31 @@ async function resolveTeams(): Promise<Map<number, { code: string; name: string 
  * Returns fixtures sorted by kickoff time ascending. The caller may slice
  * the result to the desired limit (default 8).
  */
+let schedule: { data: FPLFixture[]; expires: number } | undefined
+let reading: Promise<FPLFixture[]> | undefined
+
+// Share the same calendar across fixture and board requests, including concurrent cold starts.
+export async function fixtureSchedule(): Promise<FPLFixture[]> {
+  if (schedule && Date.now() < schedule.expires) return schedule.data
+  if (!reading) reading = (async () => {
+    try {
+      const res = await fetchWithTimeout(FPL_FIXTURES_URL)
+      if (!res.ok) throw Error('Unavailable schedule')
+      const data: FPLFixture[] = await res.json()
+      if (!Array.isArray(data) || !data.length) throw Error('Empty schedule')
+      schedule = { data, expires: Date.now() + 120000 }
+      return data
+    } catch {
+      // Previously started fixtures remain safe during a temporary outage.
+      return schedule?.data ?? []
+    }
+  })().finally(() => { reading = undefined })
+  return reading
+}
+
 async function fetchFromFPL(): Promise<EPLFixture[]> {
-  const teams = await resolveTeams()
-  if (teams.size === 0) return []
-
-  const res = await fetchWithTimeout(FPL_FIXTURES_URL)
-  if (!res.ok) return []
-
-  const data = (await res.json()) as FPLFixture[]
-  if (!Array.isArray(data)) return []
+  const [teams, data] = await Promise.all([resolveTeams(), fixtureSchedule()])
+  if (!teams.size) return []
 
   const now = new Date()
   const mapped: EPLFixture[] = []
@@ -343,4 +359,5 @@ export async function fetchUpcomingEPLFixtures(limit = 8): Promise<EPLFixture[]>
  */
 export function clearFixturesCache(): void {
   fixturesCache = null
+  schedule = undefined
 }
