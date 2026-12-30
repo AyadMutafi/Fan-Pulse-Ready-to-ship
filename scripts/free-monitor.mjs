@@ -39,13 +39,13 @@ function auditPanel(a){
     ${table(['Source','Candidates','Matches','Suggestions'],Object.entries(a.sources).map(([k,v])=>[k,v.candidates,v.matched,v.suggested]))}`
 }
 
-function watchPanel(state,aggregate,now){
-  const {rows,matched,suggestions}=accountReport(state,now)
+function watchPanel(state,aggregate,now,previous){
+  const {rows,matched,suggestions}=accountReport(state,now,previous)
   const live=liveItems(state,now)
   const mentions=(state.creatorMentions??[]).filter(r=>now>=r.time&&now-r.time<900000&&state.currentGames?.some(g=>g.id===r.fixture&&g.active))
   const recent=rows.filter(a=>a.recent)
-  const sources=rows=>table(['Source','Focus','Match stream UTC','References','Channels'],rows.map(a=>[
-    a.name,a.focus,a.watchalong?.start.slice(0,16)??'—',a.count,
+  const sources=rows=>table(['Source','Priority','Fixtures','Player mentions','Mirror replies','Focus','Match stream UTC','References','Channels'],rows.map(a=>[
+    a.name,a.priority,a.activity,a.mentions,a.replies,a.focus,a.watchalong?.start.slice(0,16)??'—',a.count,
     Object.entries(a.profiles).map(([p,r])=>p+' @'+r.handle).join(' · ')
   ]))
   return `<h3>Latest tagged player mentions · ${live.length}</h3>
@@ -54,8 +54,8 @@ function watchPanel(state,aggregate,now){
     <p>Fresh X commentary naming a player · ${mentions.length} · context only</p>
     ${aggregate||!mentions.length?'':table(['UTC','Creator','Player','Original'],mentions.map(m=>[stamp(m.time),m.name,state.players.find(r=>r.id===m.player)?.name,m.url]))}
     <details><summary>${recent.length} recent YouTube watchalongs · ${rows.length} distinct sources · ${matched} linked posts this round</summary>
-    <p>Seven-day watchalong window. A stream does not confirm a tweet or a fan reaction. No direct timeline access or ranking credit.</p>
-    ${aggregate?'':sources(recent)+'<details><summary>Other sources · no recent stream confirmed</summary>'+sources(rows.filter(a=>!a.recent))+'</details>'}
+    <p>Seven days of activity. Priority counts distinct fixtures, player-fixture pairs and qualifying replies to public Mastodon mirrors. Zero means no qualifying observations here. No direct timeline access or ranking credit.</p>
+    ${aggregate?'':sources(rows.filter(a=>a.priority))+'<details><summary>Other sources · no recent activity observed</summary>'+sources(rows.filter(a=>!a.priority))+'</details>'}
     ${!aggregate&&suggestions.length?'<h3>Repeated sources to review</h3>'+table(['Platform','Account','Distinct links'],suggestions):''}
     </details>`
 }
@@ -104,7 +104,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
       [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
-    ${watchPanel(s,aggregate,now)}
+    ${watchPanel(s,aggregate,now,states.find(p=>p.season===s.season&&p.week===s.week-1))}
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
@@ -155,7 +155,10 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
            !state.pending.length&&platforms.length&&required.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
         const games=fixtures.filter(g=>g.event===w)
         scanned=true
-        await cycle(boot,games,state,platforms,undefined,now,extra,modelDir,!!week)
+        const priorFile=join(dir,season+'-'+(w-1)+'.json')
+        let previous
+        try{if(existsSync(priorFile))previous=json(priorFile)}catch{errors.push('Prior activity unavailable MW'+(w-1))}
+        await cycle(boot,games,state,platforms,undefined,now,extra,modelDir,!!week,null,previous)
         if(!currentAudit(state))delete state.audit
         state.expanded=true
         state.discussionVersion=2

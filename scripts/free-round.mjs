@@ -1,5 +1,5 @@
 import {creatorMentions,fixtureTag,officialTags,tagsIn} from './live-discussions.mjs'
-import {observeLinks} from './account-watch.mjs'
+import {observeLinks,linkReplies,threadPriority} from './account-watch.mjs'
 import {scanThreads,forumReply} from './epl-threads.mjs'
 import {scanFeeds,supporterReplies,sampleCoverage,multiMatcher,eventUpdate,localSuggestion} from './epl-feeds.mjs'
 import {clubReplies} from './club-replies.mjs'
@@ -127,7 +127,7 @@ export function empty(season,week){
   return {season,week,reviewOnly:true,originals:[],items:[],players:[],sources:{},rejected:{mirror:0,invalid:0,repeat:0,unresolved:0,copyOrAuthor:0}}
 }
 
-export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null,deep=false,onReplay=null){
+export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null,deep=false,onReplay=null,previous=null){
   if(!games.length||games.some(g=>g.event!==state.week)) throw Error('Unexpected fixtures')
   const rows=(await load(liveUrl(state.week))).elements
   const elements=historicalElements(games,boot.elements)
@@ -159,7 +159,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[fixtureTag(home,away),tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   state.currentGames=work.map(w=>({
-    id:w.id,start:w.start,active:games.some(g=>g.id===w.id&&g.started&&!g.finished&&!g.finished_provisional),
+    id:w.id,start:w.start,finish:w.finish||null,active:games.some(g=>g.id===w.id&&g.started&&!g.finished&&!g.finished_provisional),
     tags:[w.tags[0],...officialTags.filter(t=>!t.club||w.codes.includes(t.club)).map(t=>t.tag)].map(t=>t.toLowerCase())
   }))
   // Delete provisional rows outside the actual window or corrected appearance list.
@@ -303,13 +303,14 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       }
     }
     if(platform==='Mastodon'&&!stopped){
-      const selected=pool.select()
+      const selected=pool.select(threadPriority(state,now,previous))
       for(const parent of selected){
         try{
           const thread=await fetchPage('https://mastodon.social/api/v1/statuses/'+parent.p.id+'/context')
           const replies=pool.accept(parent,thread)
           const {w}=parent
           ingest(state,w.id,platform,replies,w.match,w.start,end)
+          linkReplies(state,parent,replies)
           stat.ok++
           stat.received+=replies.length
           stat.lastSuccess=now
@@ -341,8 +342,8 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       if(item.reason?.startsWith('agreement')) state.model.agreement++
     }
   }
-  if(platforms.includes('Mastodon')&&load===read)
-    state.creatorMentions=await creatorMentions(state,work,now,load)
+  if(platforms.includes('Mastodon')||platforms.includes('Bluesky'))
+    state.creatorMentions=await creatorMentions(state,work,now,load,undefined,previous)
   if(onReplay)await onReplay({work,textOf:item=>transient.get(item)})
   state.checked=now
   return state

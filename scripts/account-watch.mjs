@@ -44,7 +44,8 @@ export function observeLinks(state,fixture,post,start,end){
   }
 }
 
-export function accountReport(state,now=Date.now()){
+export function accountReport(state,now=Date.now(),previous){
+  const scores=priorities(state,now,previous)
   const seen=new Set(), found=new Map(), counts=new Map()
   for(const o of [...state.originals??[],...state.accountRefs??[]]){
     const r=reference(o.url)
@@ -58,10 +59,93 @@ export function accountReport(state,now=Date.now()){
     const end=Date.parse(a.watchalong?.end)
     const recent=end<=now&&now-end<7*86400000
     const count=Object.entries(a.profiles).reduce((n,[p,r])=>n+(counts.get(key(p,r.handle))??0),0)
-    return {...a,count,recent}
-  }).sort((a,b)=>Number(b.recent)-Number(a.recent)||b.count-a.count||a.name.localeCompare(b.name,'en'))
+    return {...a,count,recent,priority:0,activity:0,mentions:0,replies:0,last:0,...scores.get(a.name)}
+  }).sort((a,b)=>b.priority-a.priority||b.last-a.last||a.name.localeCompare(b.name,'en'))
   // Suggest repeated, distinct public references only. Never auto-trust an account.
   const suggestions=[...found].filter(([k])=>counts.get(k)>=2)
     .map(([k,r])=>[r.platform,r.handle,counts.get(k)]).sort((a,b)=>b[2]-a[2]).slice(0,20)
   return {rows,suggestions,matched:rows.reduce((n,a)=>n+a.count,0)}
+}
+
+// Discovery ordering only. Keep only IDs of items already admitted to the private
+// checkpoint. A reply is to the public mirror, never assumed to be a native X reply.
+function mirror(parent){
+  const urls=[parent.p.card?.url,...(parent.p.content.match(/https:\/\/[^\s<>"']+/gi)??[])]
+  const refs=urls.map(reference).filter(Boolean)
+  if(new Set(refs.map(r=>r.id)).size!==1||!refs[0]?.account||refs[0].platform!=='X')return
+  const root=refs[0]
+  if(decodeSnowflakeDate(root.id.slice(2)).getTime()>parent.row.time)return
+  return root
+}
+
+export function threadPriority(state,now,previous){
+  const scores=priorities(state,now,previous)
+  return parent=>{
+    const root=mirror(parent)
+    if(!root||decodeSnowflakeDate(root.id.slice(2)).getTime()<parent.w.start)return 0
+    return scores.get(root.account.name)?.priority??0
+  }
+}
+
+export function linkReplies(state,parent,replies){
+  const root=mirror(parent)
+  if(!root)return
+  for(const p of replies){
+    if(p.in_reply_to_id!==parent.p.id||p.account?.acct===parent.p.account.acct||
+      p.account?.bot||p.visibility!=='public'||p.edited_at||p.sensitive||p.reblog)continue
+    const item=state.items.find(i=>i.platform==='Mastodon'&&i.fixture===parent.w.id&&
+      i.url===p.url&&i.time>=parent.row.time&&i.time===Date.parse(p.created_at))
+    if(item&&!item.creatorRoot)item.creatorRoot=root.id
+  }
+}
+
+const week=7*86400000
+export function priorities(state,now,previous){
+  const scores=new Map(),seen=new Set(),authors=new Set()
+  const get=a=>{
+    if(!scores.has(a.name))scores.set(a.name,{games:new Set(),players:new Set(),replies:0,last:0})
+    return scores.get(a.name)
+  }
+  for(const a of inventory){
+    const end=Date.parse(a.watchalong?.end)
+    if(end<=now&&now-end<week){
+      const row=get(a)
+      row.games.add(a.watchalong.fixture)
+      row.last=end
+    }
+  }
+  for(const s of [state,previous]){
+    if(!s||s.reviewOnly!==true||s.season!==state.season||
+      (s!==state&&s.week!==state.week-1))continue
+    const roots=new Map()
+    for(const post of s.creatorHistory??[]){
+      const r=reference(post.url),g=s.currentGames?.find(g=>g.id===post.fixture)
+      if(!r?.account||r.platform!=='X'||!g||seen.has(r.id))continue
+      const time=decodeSnowflakeDate(r.id.slice(2)).getTime()
+      if(!(time>=g.start&&time<=post.checked&&post.checked-time<900000&&post.checked<=now&&now-time<week)||
+        g.finish&&time>g.finish)continue
+      if(post.player&&!s.players.some(p=>p.fixture===g.id&&p.id===post.player))continue
+      seen.add(r.id)
+      const row=get(r.account)
+      row.games.add(g.id)
+      row.last=Math.max(row.last,time)
+      if(post.player){
+        row.players.add(g.id+'/'+post.player)
+        roots.set(r.id,{post,row,time})
+      }
+    }
+    for(const i of s.items??[]){
+      const root=roots.get(i.creatorRoot)
+      if(!root||i.platform!=='Mastodon'||i.fixture!==root.post.fixture||i.player!==root.post.player||
+        !(i.time>=root.time&&i.time<=now&&i.time-root.time<=86400000)||
+        !['positive','negative'].includes(i.suggestion)||!i.author||authors.has(i.author))continue
+      authors.add(i.author)
+      root.row.replies++
+      root.row.last=Math.max(root.row.last,i.time)
+    }
+  }
+  return new Map([...scores].map(([name,r])=>[name,{
+    activity:r.games.size,mentions:r.players.size,replies:r.replies,last:r.last,
+    priority:Math.min(3,r.games.size)+2*Math.min(5,r.players.size)+3*Math.min(5,r.replies)
+  }]))
 }

@@ -27,9 +27,17 @@ export function discussionPool(decode,end){
     }
     return matches
   }
-  function select(){
+  function select(priority=()=>0){
     const result=[],perGame=new Map()
-    for(const parent of [...parents.values()].sort((a,b)=>b.score-a.score)){
+    // Reserve at most one of the three slots per fixture for priority creators.
+    const ranked=[...parents.values()].sort((a,b)=>b.score-a.score)
+    const first=new Map()
+    for(const parent of ranked){
+      const score=priority(parent)
+      if(score>(first.get(parent.w.id)?.score??0))first.set(parent.w.id,{score,parent})
+    }
+    const preferred=new Set([...first.values()].map(x=>x.parent))
+    for(const parent of [...preferred,...ranked.filter(p=>!preferred.has(p))]){
       const n=perGame.get(parent.w.id)||0
       if(n>=3)continue
       perGame.set(parent.w.id,n+1)
