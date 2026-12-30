@@ -96,3 +96,76 @@ test('X commentary requires a fresh matching original and named participant, nev
   assert.deepEqual(await run({}),[])
   assert.equal(reads,4)
 })
+
+import {linkReplies,priorities} from '../scripts/account-watch.mjs'
+function active(){
+  return {...empty(2026,18),currentGames:[{id:180,start,active:true,tags:['totbha']}],
+    players:[{fixture:180,id:'p'}],originals:[{fixture:180,url:status}]}
+}
+test('creator history survives polls, ages out and never changes player evidence',async()=>{
+  const s=active(),now=start+60000,before=fingerprint(s)
+  const run=html=>creatorMentions(s,[{id:180,match:t=>t.includes('Alpha')?'p':null}],now,
+    async()=>({provider_name:'X',url:status,author_url:'https://x.com/GNev2',html}),async()=>{})
+  await run('<p>unrelated</p>')
+  assert.equal(s.creatorHistory.length,0)
+  await run('<p>Alpha</p>')
+  await run('<p>Alpha</p>')
+  assert.equal(s.creatorHistory.length,1)
+  const name=reference(status).account.name
+  const next=empty(2026,19)
+  assert.equal(priorities(next,now,s).get(name).priority,3)
+  assert.equal(priorities(next,now+7*86400000,s).has(name),false)
+  assert.equal(priorities(s,start).has(name),false)
+  s.players=[]
+  assert.equal(priorities(s,now).has(name),false)
+  assert.equal(fingerprint(s),before)
+})
+test('only distinct direct opinions about the same player on a single linked mirror count',()=>{
+  const s=active(),now=start+60000
+  s.creatorHistory=[{url:status,fixture:180,player:'p',checked:now}]
+  const parent={p:{...post,id:'123',content:status},w:{id:180},row:{time:start+2000}}
+  const reply={...post,account:{acct:'other'},in_reply_to_id:'123',created_at:new Date(start+3000).toISOString(),url:'https://mastodon.social/@other/456'}
+  const item={url:reply.url,time:start+3000,author:'distinct',fixture:180,platform:'Mastodon',suggestion:'positive',player:'p'}
+  s.items=[item]
+  const before=fingerprint(s)
+  for(const patch of [{account:post.account},{visibility:'private'},{in_reply_to_id:'789'},{account:{bot:true}}])
+    linkReplies(s,parent,[{...reply,...patch}])
+  linkReplies(s,{...parent,p:{...parent.p,card:{url:fb}}},[reply])
+  assert.equal(item.creatorRoot,undefined)
+  linkReplies(s,parent,[reply])
+  assert.equal(fingerprint(s),before)
+  s.items.push({...item}, {...item,author:'b',player:'other'}, {...item,author:'c',suggestion:'review'})
+  const row=accountReport(s,now).rows[0]
+  assert.equal(row.replies,1)
+  assert.equal(row.priority,6)
+  assert.equal(row.name,reference(status).account.name)
+  s.creatorHistory=[]
+  assert.ok(accountReport(s,now).rows.every(r=>!r.replies))
+})
+test('bounded embed reads favor productive accounts with one exploration slot',async()=>{
+  const s=active(),now=start+60000
+  s.creatorHistory=[{url:status,fixture:180,player:'p',checked:now-1000}]
+  s.originals=Array.from({length:7},(_,i)=>({fixture:180,url:status.replace(String(id),String(id+BigInt(i+1)))}))
+  s.originals.push({fixture:180,url:status.replace('GNev2','AFTVMedia').replace(String(id),String(id+10n))})
+  const reads=[]
+  await creatorMentions(s,[],now,async u=>{reads.push(new URL(u).searchParams.get('url'))},async()=>{})
+  assert.equal(reads.length,6)
+  assert.ok(reads.slice(0,5).every(u=>u.includes('GNev2')))
+  assert.match(reads[5],/AFTVMedia/)
+})
+
+import {threadPriority} from '../scripts/account-watch.mjs'
+import {discussionPool} from '../scripts/supporter-threads.mjs'
+import {decode} from '../scripts/free-round.mjs'
+test('one priority mirror can enter the existing three-thread budget per fixture',()=>{
+  const s=active(),now=start+60000
+  const pool=discussionPool(decode,now)
+  const w={id:180,start,tags:['TOTBHA'],clubTags:[]}
+  const posts=[1,2,3,4,5].map(i=>({...post,id:String(i),replies_count:i,
+    content:'#TOTBHA '+(i<=2?status:''),url:'https://mastodon.social/@test/'+i}))
+  pool.observe(w,posts,true)
+  const order=()=>pool.select(threadPriority(s,now)).map(r=>r.p.id)
+  assert.deepEqual(order(),['5','4','3'])
+  s.creatorHistory=[{url:status,fixture:180,player:'p',checked:now}]
+  assert.deepEqual(order(),['2','5','4'])
+})
