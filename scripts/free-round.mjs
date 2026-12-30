@@ -1,3 +1,4 @@
+import {observeLinks} from './account-watch.mjs'
 import {scanThreads,forumReply} from './epl-threads.mjs'
 import {scanFeeds,supporterReplies,sampleCoverage,multiMatcher,eventUpdate,localSuggestion} from './epl-feeds.mjs'
 import {clubReplies} from './club-replies.mjs'
@@ -84,6 +85,7 @@ export function decode(platform,p){
 const transient=new WeakMap()
 export function ingest(state,fixture,platform,posts,match,start,end){
   for(const p of posts){
+    if(platform==='Mastodon'||platform==='Bluesky')observeLinks(state,fixture,p,start,end)
     // Linked originals are lookup leads, not additional Mastodon reactions.
     if(platform==='Mastodon'&&p?.content){
       const mirrors=leads([p],start,end).flatMap(row=>row.links)
@@ -156,6 +158,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
   // Delete provisional rows outside the actual window or corrected appearance list.
+  if(state.accountRefs)state.accountRefs=state.accountRefs.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
   state.originals=state.originals.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
   state.items=state.items.filter(x=>x.time<end&&work.some(w=>w.id===x.fixture&&w.start<=x.time)
     &&state.players.some(p=>p.fixture===x.fixture&&p.id===x.player))
@@ -169,6 +172,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     for(const p of posts){
       const row=decode(key,p)
       if(!row||!(row.time>=w.start&&row.time<end))continue
+      if(key==='Bluesky'||key==='Mastodon')observeLinks(state,w.id,p,w.start,end)
       const single=w.match(row.text)
       if(used.has(row.url)&&!state.items.some(x=>x.url===row.url))continue
       const event=eventUpdate(row.text)
