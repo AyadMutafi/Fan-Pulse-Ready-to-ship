@@ -4,6 +4,7 @@ import {join, resolve, sep} from 'node:path'
 import {homedir} from 'node:os'
 import {setTimeout as pause} from 'node:timers/promises'
 import {calendar,cycle,coverage,empty} from './free-round.mjs'
+import {verifyCheckpoint,fingerprint} from './candidate-audit.mjs'
 import {day} from '../src/lib/day-one.ts'
 import {publishedFanWeeks} from '../src/lib/published-fan-weeks.ts'
 import recovered from '../src/lib/recovered-weeks.json' with {type:'json'}
@@ -14,6 +15,27 @@ const table=(titles,rows)=>'<div><table><thead><tr>'+titles.map(t=>'<th>'+esc(t)
   '</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 const count=(xs,f)=>xs.filter(f).length
 const unique=xs=>new Set(xs).size
+
+export function currentAudit(state){
+  const a=state.audit
+  if(a?.version===1&&a.reviewOnly===true&&a.rows?.length===state.items.length&&a.fingerprint===fingerprint(state))return a
+}
+export function due(state,now,model){
+  if(state.reviewOnly!==true||!state.items?.length||!state.timing?.cutoff||state.pending?.length||
+    !(state.checked>=state.timing.cutoff&&state.checked<=now)||now-state.checked>14*day)return false
+  const a=currentAudit(state)
+  return !a||!!model&&!a.model||((a.failures||a.replayFailures)&&a.attempts<3&&now-a.checked>=3600000)
+}
+function auditPanel(a){
+  if(!a)return '<p>Awaiting a closed round and a second source read.</p>'
+  return `<h3>Independent source checks · ${stamp(a.checked)} UTC</h3>
+    <p>${a.matched}/${a.links} matched · ${a.normalizedOnly} with normalized text only · ${a.links-a.matched} unconfirmed, including ${a.excludedAccounts} links excluded for account labels.
+    Matched players: ${a.matchedPlayers}/${a.participants}. Private sentiment suggestions: ${a.suggestedPlayers}/${a.participants}.
+    80% needs ${a.target} players · ${Math.max(0,a.target-a.suggestedPlayers)} short on private sentiment.</p>
+    <p>Players with a source on the publication allowlist: ${a.allowlistedPlayers}. These checks grant no ranking credit.
+    ${a.model?'Local model and rules':'Rules only'} · ${a.replayFailures+a.failures} source read errors.</p>
+    ${table(['Source','Candidates','Matches','Suggestions'],Object.entries(a.sources).map(([k,v])=>[k,v.candidates,v.matched,v.suggested]))}`
+}
 
 export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   const editions=[...recovered.map(r=>r.edition),...publishedFanWeeks]
@@ -43,6 +65,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   <p>X leads are linked originals before checking player relevance. Local suggestions require review. No source text or author identifiers appear in the aggregate report.</p>
   ${states.map(s=>{
     const c=coverage(s)
+    const audit=currentAudit(s)
     const d=c.discovery
     const discussion=s.sources.Mastodon?.discussion
     const langs=[...new Set(s.items.map(x=>x.language))]
@@ -50,11 +73,12 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     <p>${s.model?'Local model · '+s.model.processed+' processed · '+s.model.agreement+' agreed':'Rules only'}</p>
     <p>Raw name matches (including event notices): ${d.all}/${d.participants}. After event filtering: ${d.matched} · ${d.single} with individual links · ${d.suggested} with local sentiment suggestions.
     ${d.completeRoster?'80% requires '+d.target+' players · '+d.shortfall+' short on filtered mentions · '+(Math.max(0,d.target-d.suggested))+' short on local suggestions':'Waiting for a complete roster'}. Multi-player discussions never generate sentiment. No ranking credit.</p>
+    ${auditPanel(audit)}
     <p>Verified coverage must be checked in the published pool. No counts on this discovery panel qualify for scoring.</p>
     <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
-      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
@@ -62,7 +86,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
     ${table(['Language','Links','Needs review / abstained'],langs.map(l=>[l,count(s.items,x=>x.language===l),count(s.items,x=>x.language===l&&x.suggestion==='review')]))}
     ${aggregate?'':`<details><summary>Multiple players · no individual sentiment</summary>${table(['Players','UTC','Link'],(s.discussions??[]).map(r=>[r.ids.map(id=>s.players.find(p=>p.id===id)?.name).join(', '),stamp(r.time),r.url]))}</details>`}
-    ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Model suggestion','Reason','Link'],s.items.map(x=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,x.reason??'rules',x.url]))}</details>`}
+    ${aggregate?'':`<details><summary>Review queue · unverified links</summary>${table(['Player','Source','UTC','Initial suggestion','Source check','Checked suggestion','Reason','Link'],s.items.map((x,i)=>[s.players.find(p=>p.id===x.player)?.name,x.platform,stamp(x.time),x.suggestion,audit?.rows[i]?.status??'pending',audit?.rows[i]?.suggestion??'—',audit?.rows[i]?.reason??x.reason??'—',x.url]))}</details>`}
     <details><summary>Players by club and fixture</summary>${table(['Club','Player','Fixture','Mentions','Sample'],s.players.slice().sort((a,b)=>a.club.localeCompare(b.club)).map(p=>{
       const n=count(s.items,x=>x.player===p.id&&x.fixture===p.fixture)
       return [p.club,p.name,p.fixture,n,n===0?'uncovered':n<30?'early':'30+']
@@ -81,7 +105,7 @@ function save(path,body){
   renameSync(path+'.tmp',path)
 }
 
-export async function monitor(dir,platforms,week,offline=false){
+export async function monitor(dir,platforms,week,offline=false,verifyOnly=false){
   mkdirSync(dir,{recursive:true,mode:0o700})
   const root=realpathSync(new URL('../',import.meta.url))
   if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
@@ -92,7 +116,13 @@ export async function monitor(dir,platforms,week,offline=false){
     const {boot,fixtures,season}=await calendar()
     const modelDir=existsSync(join(dir,'model'))?join(dir,'model'):null
     const extra=existsSync(join(dir,'aliases.json'))?json(join(dir,'aliases.json')):{}
-    for(const w of week?[week]:weeksDue(fixtures,now)){
+    // One verification pass on a separate tick, within the existing no-agent job.
+    // A pending live scan takes priority. Explicit verification never overwrites
+    // the candidate set or triggers an implicit discovery scan.
+    const scheduled=!week&&platforms.includes('Mastodon')
+    const rounds=week?[week]:weeksDue(fixtures,now)
+    let scanned=false
+    for(const w of verifyOnly?[]:rounds){
       try{
         const file=join(dir,season+'-'+w+'.json')
         const state=existsSync(file)?json(file):empty(season,w)
@@ -100,14 +130,41 @@ export async function monitor(dir,platforms,week,offline=false){
         if(!week&&state.discussionVersion===2&&state.expanded&&(!modelDir||state.model)&&state.timing&&state.timing.cutoff<=now&&state.checked>=state.timing.cutoff&&
            !state.pending.length&&platforms.length&&required.every(k=>state.sources[k]?.ok&&!state.sources[k].failed)) continue
         const games=fixtures.filter(g=>g.event===w)
+        scanned=true
         await cycle(boot,games,state,platforms,undefined,now,extra,modelDir,!!week)
+        if(!currentAudit(state))delete state.audit
         state.expanded=true
         state.discussionVersion=2
         save(file,JSON.stringify(state))
         console.log(JSON.stringify(coverage(state)))
-        if(state.pending.length||required.some(k=>state.sources[k]?.selected!==false&&(!state.sources[k]?.ok||state.sources[k].failed))||
+        if(state.sources.SupporterReplies?.selected&&state.sources.SupporterReplies.failed||state.pending.length||required.some(k=>state.sources[k]?.selected!==false&&(!state.sources[k]?.ok||state.sources[k].failed))||
           (games.every(g=>g.finished)&&!state.timing)) errors.push('Partial coverage MW'+w)
       }catch{errors.push('Scan failed MW'+w+' · previous checkpoint retained')}
+    }
+    if(verifyOnly||scheduled&&!scanned){
+      const weeks=verifyOnly?[week]:Array.from({length:38},(_,i)=>38-i)
+      for(const w of weeks){
+        const file=join(dir,season+'-'+w+'.json')
+        if(!existsSync(file)){
+          if(verifyOnly)errors.push('No private checkpoint for MW'+w)
+          continue
+        }
+        try{
+          const state=json(file)
+          if(state.season!==season||state.week!==w||state.reviewOnly!==true)throw Error('Wrong checkpoint')
+          if(!verifyOnly&&!due(state,now,modelDir))continue
+          const prior=currentAudit(state)
+          const audit=await verifyCheckpoint(state,boot,fixtures.filter(g=>g.event===w),{now,modelDir,extra})
+          const current=json(file)
+          if(fingerprint(current)!==audit.fingerprint)throw Error('Concurrent scan')
+          current.audit={...audit,attempts:(prior?.attempts??0)+1}
+          save(file,JSON.stringify(current))
+          const {rows,fingerprint:privateKey,...summary}=audit
+          console.log(JSON.stringify(summary))
+          if(audit.failures||audit.replayFailures)errors.push('Partial source checks MW'+w)
+        }catch{errors.push('Verification failed MW'+w+' · previous checkpoint retained')}
+        break
+      }
     }
   }catch{errors.push('Calendar or local configuration unavailable')}
   const states=[]
@@ -115,7 +172,7 @@ export async function monitor(dir,platforms,week,offline=false){
     const path=join(dir,name)
     const state=json(path)
     if(state.reviewOnly!==true||name!==state.season+'-'+state.week+'.json'||!Array.isArray(state.items)) continue
-    if(now-state.checked>14*day){unlinkSync(path);continue}
+    if(now-state.checked>14*day&&!verifyOnly){unlinkSync(path);continue}
     states.push(state)
   }
   states.sort((a,b)=>b.checked-a.checked)
@@ -140,8 +197,10 @@ if(import.meta.main){
   const week=args.find(s=>/^\d+$/.test(s))
   if(week&&(+week<1||+week>38||watch)) throw Error('Use 1–38 for one-off scans only')
   const dir=resolve(process.env.FP_PRIVATE_DIR||join(homedir(),'.fanpulse-review'))
+  const verifyOnly=args.includes('--verify')
+  if(verifyOnly&&(!week||watch||platforms.length||args.includes('--offline')))throw Error('Use --verify WEEK alone')
   do{
-    const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'))
+    const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'),verifyOnly)
     if(!watch) process.exitCode=ok?0:1
     else await pause(15*60000)
   }while(watch)
