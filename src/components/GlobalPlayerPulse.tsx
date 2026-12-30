@@ -3,65 +3,56 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Globe2, Plus, Share2, Trophy, X } from 'lucide-react'
 import type { GlobalPulse } from '@/lib/global-pulse'
-import { awards, cleanPicks, playerKey, readPicks, type Picks } from '@/lib/award-picks'
-import { VERIFIED_BALLON_DOR_CONTENDERS } from '@/lib/ballon-dor'
+import { cleanPicks, playerKey, readPicks, type Picks } from '@/lib/award-picks'
 import ClubLogo from './common/ClubLogo'
 
 const storageKey = 'fanpulse:personal-awards:2026-27:v1'
 const action = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl hover:bg-muted disabled:opacity-30'
 const green = 'bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300'
 
-function Race({ pulse }: { pulse: GlobalPulse }) {
-  const [open,setOpen] = useState('')
-  const last=pulse.counted.at(-1)
-  if(!last||pulse.leaders.length<5)return <p className="p-5 text-sm">The race opens when five players have verified fan reactions in one round. You can still build your own five.</p>
-  return <>
-    <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs font-bold">
-      <span>{pulse.scope} pilot · MW {last}</span>
-      <span className="rounded-full bg-muted px-2.5 py-1">{pulse.provisional.length?'Provisional':'Published'} · {pulse.counted.length} {pulse.counted.length===1?'round':'rounds'}</span>
+function Worldwide({ pulse }: { pulse: GlobalPulse }) {
+  const [selected,setSelected]=useState(0)
+  const league=pulse.competitions[selected]??pulse.competitions[0]
+  return <div className="py-5">
+    <div className="flex items-center justify-between gap-3 text-xs font-bold">
+      <span>Global Top 5</span>
+      <span className="text-muted-foreground">7 days before {pulse.asOf} UTC</span>
     </div>
-    <p className="pb-2 text-xs text-muted-foreground">Only EPL results count so far. Tap a player for weekly sources.</p>
-    <ol className="divide-y">
-      {pulse.leaders.map(p=>{
-        const expanded=open===p.id
-        const mood=p.mood
-        return <li key={p.id}>
-          <button type="button" aria-expanded={expanded} onClick={()=>setOpen(expanded?'':p.id)}
-            className="flex w-full items-center gap-2 rounded-lg py-3 text-left hover:bg-muted/60 sm:gap-3">
-            <span className="w-5 text-center text-lg font-black italic tabular-nums text-emerald-700 dark:text-emerald-300">{p.rank}</span>
-            <ClubLogo code={p.club} size={28}/>
-            <span className="min-w-0 flex-1">
-              <span className="block break-words text-sm font-extrabold">{p.name}</span>
-              <span className="block text-xs text-muted-foreground">{p.club} · {p.reactions} {p.reactions===1?'reaction':'reactions'}</span>
-            </span>
-            {p.movement!==null&&<span className="text-xs font-bold" aria-label={`Change in rank: ${p.movement}`}>{p.movement>0?'↑ '+p.movement:p.movement<0?'↓ '+Math.abs(p.movement):'–'}</span>}
-            {mood&&p.finishes[0]?.url&&<span role="img" aria-label={mood.label} className="text-3xl">{mood.emoji}</span>}
-            <ChevronDown size={16} aria-hidden className={expanded?'rotate-180':''}/>
-          </button>
-          {expanded&&<div className="mb-2 rounded-xl bg-muted/60 px-3 py-2 text-xs">
-            <p className="font-semibold">{p.name} · {mood?.label}</p>
-            {p.finishes.map(f=><a key={f.week} className="flex min-h-11 items-center justify-between gap-1 font-semibold underline" href={f.url} rel="noopener noreferrer" target="_blank">
-              MW {f.week} · #{f.rank} <span>Fan source <ArrowUpRight className="inline" size={14} aria-hidden/></span>
-            </a>)}
-          </div>}
-        </li>
-      })}
-    </ol>
-    <details className="border-t text-xs text-muted-foreground">
-      <summary className="cursor-pointer py-4 font-bold">How the race works</summary>
-      <p className="pb-3 leading-relaxed">Weekly Top 5 finishes add up across MW {pulse.counted.join(', ')}. Fan sentiment carries 50%, match rating 30% and evidence 20%. Missing ratings redistribute their weight. Emoji show average fan mood. Arrows compare the previous published round.</p>
+    {pulse.leaders.length?<ol className="divide-y">{pulse.leaders.map((p,i)=>
+      <li key={p.id}><details>
+        <summary className="flex cursor-pointer items-center gap-3 py-3">
+          <b className="text-lg text-emerald-700 dark:text-emerald-300">{i+1}</b>
+          <span className="flex-1 text-sm font-bold">{p.name}<small className="block font-normal">{p.club} · {p.reactions} reactions</small></span>
+          {p.mood&&p.urls[0]&&<span role="img" aria-label={p.mood.label} className="text-3xl">{p.mood.emoji}</span>}
+          <ChevronDown size={16}/>
+        </summary>
+        {p.urls.map((url,j)=><a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 px-2 text-xs underline">Fan source {j+1}<ArrowUpRight size={14}/></a>)}
+      </details></li>)}</ol>:
+      <p className="my-3 rounded-xl bg-muted p-3 text-sm">Waiting for verified fan reactions. {pulse.covered} of {pulse.candidates.length} players have evidence. The ranking opens at five.</p>}
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+      <label htmlFor="competition" className="text-sm font-bold">Rating shortlist</label>
+      <select className="min-h-11 rounded-xl border bg-background px-2 text-sm" id="competition" value={selected} onChange={e=>setSelected(Number(e.target.value))}>
+        {pulse.competitions.map((c,i)=><option key={c.name} value={i}>{c.name}</option>)}
+      </select>
+    </div>
+    <p className="my-2 text-xs text-muted-foreground">Five by season rating, shown alphabetically. Only fan reactions decide the global order.</p>
+    <ul className="divide-y">{[...league.players].sort((a,b)=>a.name.localeCompare(b.name,'en')).map(p=>
+      <li key={p.id} className="flex justify-between gap-3 py-2 text-sm"><b>{p.name}</b><span className="text-muted-foreground">{p.club}</span></li>)}</ul>
+    <a href={league.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs underline">StatMuse · {pulse.asOf}<ArrowUpRight size={14}/></a>
+    <details className="text-xs text-muted-foreground">
+      <summary className="cursor-pointer py-3 font-bold">How fans decide</summary>
+      From {pulse.from} through the last complete UTC day before {pulse.asOf}, we count one reviewed reaction per author per player. Small samples move toward neutral. Ties favour more reactions. Players in two competitions count once.
     </details>
-  </>
+  </div>
 }
 
 function MyFive({ candidates }: {candidates:string[]}) {
   const [lists,setLists]=useState<Picks>([[],[]])
-  const [award,choose]=useState<0|1>(0)
   const [name,setName]=useState('')
   const [notice,setNotice]=useState('')
   const [local,setLocal]=useState(true)
   const [ready,setReady]=useState(false)
-  const list=lists[award]
+  const list=lists[0]
   useEffect(()=>{
     try{setLists(readPicks(localStorage.getItem(storageKey)))}catch{setLocal(false)}
     setReady(true)
@@ -70,7 +61,7 @@ function MyFive({ candidates }: {candidates:string[]}) {
     const clean=cleanPicks(value)
     if(clean.length!==value.length){setNotice('Choose a different player or check the spelling.');return}
     const next:Picks=[lists[0],lists[1]]
-    next[award]=clean
+    next[0]=clean
     setLists(next)
     setName('')
     setNotice('')
@@ -81,21 +72,16 @@ function MyFive({ candidates }: {candidates:string[]}) {
     next.splice(index+step,0,...next.splice(index,1))
     update(next)
   }
-  // Archive supplies names only. Neither historic scores nor user selections enter the race.
-  const options=[...new Set([...candidates,...VERIFIED_BALLON_DOR_CONTENDERS.map(c=>c.name)])]
+  const options=[...candidates]
     .sort().filter(s=>playerKey(s).includes(playerKey(name))&&!list.some(n=>playerKey(n)===playerKey(s))).slice(0,6)
   const share=async()=>{
-    const text=[`My ${awards[award]} Top 5 · FanPulse`,...list.map((s,i)=>`${i+1}. ${s}`),location.origin+'/#global-pulse'].join('\n')
+    const text=[`My global Top 5 · FanPulse`,...list.map((s,i)=>`${i+1}. ${s}`),location.origin+'/#global-pulse'].join('\n')
     try{
       if(navigator.share)await navigator.share({text})
       else{await navigator.clipboard.writeText(text);setNotice('Copied your five.')}
     }catch(e){if((e as Error).name!=='AbortError')setNotice('Sharing unavailable. Select and copy your list instead.')}
   }
   return <div className="py-4">
-    <div role="group" aria-label="Choose award" className="flex gap-2">
-      {awards.map((label,i)=><button key={label} className="min-h-11 flex-1 rounded-xl border text-sm font-bold aria-pressed:border-emerald-600 aria-pressed:bg-emerald-600/10" aria-pressed={award===i}
-        onClick={()=>{choose(i===0?0:1);setNotice('');setName('')}}>{label}</button>)}
-    </div>
     <p className="my-3 text-xs text-muted-foreground">{local?'Saved on this device.':'Storage unavailable. Keep this tab open.'} Your picks don’t affect public rankings.</p>
     <ol className="divide-y">{list.map((s,i)=><li key={s} className="flex items-center gap-1 text-sm">
       <b className="w-5 text-emerald-700 dark:text-emerald-300">{i+1}</b>
@@ -125,21 +111,21 @@ export function GlobalPlayerPulse({pulse,loading,failed,retry}:{
       <div className="pointer-events-none absolute -right-16 -top-16 -z-10 rotate-12 text-emerald-300/20 md:top-8">
         <Globe2 size={278} strokeWidth={0.45}/>
       </div>
-      <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[.17em] text-emerald-200"><Trophy size={15}/>Awards watch · 2026/27</div>
+      <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[.17em] text-emerald-200"><Trophy size={15}/>Six competitions · 2026/27</div>
       <h2 id="pulse-title" className="my-4 max-w-64 text-3xl font-black leading-[.98] tracking-tight sm:text-4xl">Global Player <span className="text-emerald-300">Pulse</span></h2>
       <div>
-        <p className="max-w-72 text-sm leading-snug text-emerald-50">Who deserves the Ballon d’Or or The Best FIFA award? Pick five players from anywhere in the world.</p>
+        <p className="max-w-72 text-sm leading-snug text-emerald-50">Who are fans backing right now? Explore the shortlist or build your own five.</p>
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-black/30 p-1 text-sm font-bold" role="group" aria-label="Global Player Pulse view">
-          {['Fan race','My Top 5'].map((label,i)=><button key={label} onClick={()=>setMine(i===1)} aria-pressed={mine===(i===1)} className="flex min-h-11 items-center justify-center gap-1 rounded-xl aria-pressed:bg-emerald-300 aria-pressed:text-emerald-950">
+          {['Fan Top 5','My Top 5'].map((label,i)=><button key={label} onClick={()=>setMine(i===1)} aria-pressed={mine===(i===1)} className="flex min-h-11 items-center justify-center gap-1 rounded-xl aria-pressed:bg-emerald-300 aria-pressed:text-emerald-950">
             {mine===(i===1)&&<Check size={15} aria-hidden/>}{label}</button>)}
         </div>
-        <p className="mt-3 text-xs text-emerald-100">Independent fan race · No official votes</p>
+        <p className="mt-3 text-xs text-emerald-100">Five major European leagues + Champions League</p>
       </div>
     </div>
     <div className="min-w-0 px-4 sm:px-6" hidden={mine}>
-      {loading?<p role="status" className="py-6">Loading the fan race…</p>:failed||!pulse?
-        <div className="py-6 text-sm">Fan race unavailable. <button className="min-h-11 underline" onClick={retry}>Try again</button></div>:
-        <Race pulse={pulse}/>}
+      {loading?<p role="status" className="py-6">Loading fan reactions…</p>:failed||!pulse?
+        <div className="py-6 text-sm">Fan Top 5 unavailable. <button className="min-h-11 underline" onClick={retry}>Try again</button></div>:
+        <Worldwide pulse={pulse}/>}
     </div>
     <div className="min-w-0 px-4 sm:px-6" hidden={!mine}><MyFive candidates={pulse?.candidates??[]}/></div>
   </section>

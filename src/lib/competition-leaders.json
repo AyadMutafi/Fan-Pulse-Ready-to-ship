@@ -1,0 +1,191 @@
+{
+  "asOf": "2026-12-30",
+  "competitions": [
+    {
+      "name": "Premier League",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=pl",
+      "players": [
+        {
+          "id": "795",
+          "name": "Bruno Fernandes",
+          "club": "Man United"
+        },
+        {
+          "id": "2947",
+          "name": "João Pedro",
+          "club": "Chelsea"
+        },
+        {
+          "id": "816",
+          "name": "Bukayo Saka",
+          "club": "Arsenal"
+        },
+        {
+          "id": "6965",
+          "name": "Erling Haaland",
+          "club": "Man City"
+        },
+        {
+          "id": "4916",
+          "name": "Pascal Groß",
+          "club": "Brighton"
+        }
+      ]
+    },
+    {
+      "name": "La Liga",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=laliga",
+      "players": [
+        {
+          "id": "8041",
+          "name": "Lamine Yamal",
+          "club": "Barcelona"
+        },
+        {
+          "id": "5234",
+          "name": "Raphinha",
+          "club": "Barcelona"
+        },
+        {
+          "id": "7761",
+          "name": "Arda Güler",
+          "club": "Real Madrid"
+        },
+        {
+          "id": "23439",
+          "name": "Kylian Mbappé",
+          "club": "Real Madrid"
+        },
+        {
+          "id": "7669",
+          "name": "Jude Bellingham",
+          "club": "Real Madrid"
+        }
+      ]
+    },
+    {
+      "name": "Serie A",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=seriea",
+      "players": [
+        {
+          "id": "40043",
+          "name": "Mattia Zaccagni",
+          "club": "Lazio"
+        },
+        {
+          "id": "7724",
+          "name": "Nico Paz",
+          "club": "Como"
+        },
+        {
+          "id": "40424",
+          "name": "Giacomo Calò",
+          "club": "Frosinone"
+        },
+        {
+          "id": "40858",
+          "name": "Lautaro Martínez",
+          "club": "Inter"
+        },
+        {
+          "id": "41002",
+          "name": "Adrien Rabiot",
+          "club": "Milan"
+        }
+      ]
+    },
+    {
+      "name": "Bundesliga",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=bundesliga",
+      "players": [
+        {
+          "id": "4415",
+          "name": "Michael Olise",
+          "club": "Bayern"
+        },
+        {
+          "id": "30265",
+          "name": "Maximilian Mittelstädt",
+          "club": "Stuttgart"
+        },
+        {
+          "id": "28430",
+          "name": "Joshua Kimmich",
+          "club": "Bayern"
+        },
+        {
+          "id": "30560",
+          "name": "Patrik Schick",
+          "club": "Leverkusen"
+        },
+        {
+          "id": "28994",
+          "name": "Antonio Nusa",
+          "club": "Leipzig"
+        }
+      ]
+    },
+    {
+      "name": "Ligue 1",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=ligue1",
+      "players": [
+        {
+          "id": "46823",
+          "name": "Cristian Cásseres Jr.",
+          "club": "Toulouse"
+        },
+        {
+          "id": "1983",
+          "name": "Florian Thauvin",
+          "club": "Lens"
+        },
+        {
+          "id": "41783",
+          "name": "Souleymane Touré",
+          "club": "Lorient"
+        },
+        {
+          "id": "47185",
+          "name": "Esteban Lepaul",
+          "club": "Rennes"
+        },
+        {
+          "id": "46267",
+          "name": "Jonathan Clauss",
+          "club": "Nice"
+        }
+      ]
+    },
+    {
+      "name": "Champions League",
+      "url": "https://www.statmuse.com/fc/ask/best-average-rated-players?l=ucl",
+      "players": [
+        {
+          "id": "46388",
+          "name": "Désiré Doué",
+          "club": "PSG"
+        },
+        {
+          "id": "8041",
+          "name": "Lamine Yamal",
+          "club": "Barcelona"
+        },
+        {
+          "id": "4415",
+          "name": "Michael Olise",
+          "club": "Bayern"
+        },
+        {
+          "id": "23439",
+          "name": "Kylian Mbappé",
+          "club": "Real Madrid"
+        },
+        {
+          "id": "7724",
+          "name": "Nico Paz",
+          "club": "Como"
+        }
+      ]
+    }
+  ]
+}
