@@ -1,3 +1,5 @@
+import {watchalongs} from './watchalong-comments.mjs'
+import {brighton,brightonPost,communityReplies} from './community-replies.mjs'
 import {creatorMentions,fixtureTag,officialTags,tagsIn} from './live-discussions.mjs'
 import {observeLinks,linkReplies,threadPriority} from './account-watch.mjs'
 import {scanThreads,forumReply} from './epl-threads.mjs'
@@ -31,7 +33,7 @@ const distinct=xs=>new Set(xs).size
 export async function read(url){
   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
   if(!r.ok) throw Error('HTTP '+r.status)
-  if(['www.forestforum.co.uk','glory-glory.co.uk','www.milanworld.net','forum.lephoceen.fr','foros.acb.com'].includes(new URL(url).hostname))return r.text()
+  if(['www.northstandchat.com','www.forestforum.co.uk','glory-glory.co.uk','www.milanworld.net','forum.lephoceen.fr','foros.acb.com'].includes(new URL(url).hostname))return r.text()
   return r.json()
 }
 
@@ -59,6 +61,7 @@ export async function timing(games,teams,readJSON,now){
 }
 
 export function decode(platform,p){
+  if(platform==='Brighton')return brightonPost(p)?p:undefined
   if(platform==='Forest'||platform==='Glory')return forumReply(platform,p)
   if(platform==='MilanWorld'){
     if(/^https:\/\/www\.milanworld\.net\/posts\/\d+\/$/.test(p?.url)&&p.author&&typeof p.text==='string')return p
@@ -183,6 +186,10 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       const event=eventUpdate(row.text)
       if(single&&!event){
         ingest(state,w.id,key,[p],w.match,w.start,end)
+        if(key==='Brighton'&&p.forumReply){
+          const item=state.items.find(i=>i.url===row.url&&i.fixture===w.id&&i.hash===digest(normalize(row.text)))
+          if(item)item.forumReply=true
+        }
         used.add(row.url)
         continue
       }
@@ -195,6 +202,7 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     }
   }
   for(const platform of platforms){
+    if(['CommunityReplies','Brighton','Watchalongs'].includes(platform))continue
     if(platform==='EPLThreads'){
       Object.assign(state.sources,await scanThreads(work,end,async url=>{
         if(load===read)await pause(1500)
@@ -324,6 +332,16 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       stat.discussion=pool.stats
     }else delete stat.discussion
   }
+  const bounded=async url=>{
+    if(load===read)await pause(1100)
+    return load(url)
+  }
+  if(platforms.includes('Watchalongs'))
+    state.sources.YouTube=await watchalongs(work,end,process.env.FP_YOUTUBE_KEY,undefined,process.env.FP_YOUTUBE_READ_TOKEN)
+  if(platforms.includes('EPLThreads')||platforms.includes('Brighton'))
+    state.sources.Brighton=await brighton(work,end,bounded,collect,deep)
+  if(platforms.includes('EPLFeeds')||platforms.includes('CommunityReplies'))
+    state.sources.CommunityReplies=await communityReplies(work,state,end,bounded,decode,collect)
   if(deep&&platforms.includes('EPLFeeds')&&!/^HTTP (401|403|429)$/.test(state.sources.EPLFeeds.error)){
     state.sources.SupporterReplies=await supporterReplies(work,state,end,async url=>{
       if(load===read)await pause(900)

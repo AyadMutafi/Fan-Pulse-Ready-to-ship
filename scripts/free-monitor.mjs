@@ -90,10 +90,15 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     const c=coverage(s)
     const audit=currentAudit(s)
     const d=c.discovery
+    const yt=s.sources.YouTube
     const discussion=s.sources.Mastodon?.discussion
     const langs=[...new Set(s.items.map(x=>x.language))]
     return `<h2>${s.season} · MW${s.week}</h2>
     <p>${s.model?'Local model · '+s.model.processed+' processed · '+s.model.agreement+' agreed':'Rules only'}</p>
+    ${yt?'<p>YouTube · '+yt.videos+' listed watchalongs · '+esc(yt.error??'sampled')+(yt.ok>1?' · '+yt.received+' messages including '+yt.chat+' chat messages and '+yt.replies+' replies · '+yt.mentions+' author/player pairs · '+yt.suggestions+' local suggestions':' · discussion count unavailable')+'</p>':''}
+    ${s.sources.Brighton?.selected?'<p>North Stand Chat scan · '+s.sources.Brighton.received+' posts · '+s.sources.Brighton.replies+' linked replies before player filtering</p>':''}
+    ${s.sources.CommunityReplies?.selected?'<p>Bluesky scan · '+s.sources.CommunityReplies.threads+' threads · '+s.sources.CommunityReplies.received+' direct replies before player filtering</p>':''}
+    <p>Supporter threads · ${count(s.items,x=>x.directReply)} same-player Bluesky replies · ${count(s.items,x=>x.platform==='Brighton')} single-player North Stand Chat posts including ${count(s.items,x=>x.forumReply)} linked replies. Separate from X mirror replies.</p>
     <p>Raw name matches (including event notices): ${d.all}/${d.participants}. After event filtering: ${d.matched} · ${d.single} with individual links · ${d.suggested} with local sentiment suggestions.
     ${d.completeRoster?'80% requires '+d.target+' players · '+d.shortfall+' short on filtered mentions · '+(Math.max(0,d.target-d.suggested))+' short on local suggestions':'Waiting for a complete roster'}. Multi-player discussions never generate sentiment. No ranking credit.</p>
     ${auditPanel(audit)}
@@ -101,7 +106,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
     <p>Last scan ${stamp(s.checked)} · Day+1 ${c.cutoff?stamp(c.cutoff):'<strong>unconfirmed</strong>'} · Pending fixture IDs ${esc(s.pending.join(', ')||'none')}<br>
     ${c.links} distinct candidates · ${c.mentioned} of ${c.played} participating players mentioned · ${c.registered} registered · ${c.clubs} clubs mentioned · ${c.originals} linked X originals awaiting verification</p>
     ${table(['Source','Links','Extra pages','Threads','Reads','Errors','Latest status','Last success'],Object.entries({Mastodon:{ok:0,failed:0},Bluesky:{ok:0,failed:0},...s.sources}).map(([key,v])=>
-      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
+      [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='YouTube'?'Aggregate only':key==='CommunityReplies'?'See Bluesky':key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.error??(v.selected?(v.ok?'sampled':'idle'):'disabled'),stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
     ${watchPanel(s,aggregate,now,states.find(p=>p.season===s.season&&p.week===s.week-1))}
@@ -134,7 +139,7 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
   const root=realpathSync(new URL('../',import.meta.url))
   if((realpathSync(dir)+sep).startsWith(root+sep)) throw Error('Use storage outside the repository')
   const errors=[]
-  const required=platforms.flatMap(k=>k==='EPLThreads'?['Glory','Forest']:k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB','ClubFeeds','ArabicTags','MilanWorld']:k==='Clubs'?['ClubFeeds','ArabicTags','MilanWorld']:k==='Forums'?['LePhoceen','ForosACB']:[k])
+  const required=platforms.filter(k=>k!=='Watchalongs').flatMap(k=>k==='EPLThreads'?['Glory','Forest']:k==='Communities'?['Lemmy','ForumSCP','LePhoceen','ForosACB','ClubFeeds','ArabicTags','MilanWorld']:k==='Clubs'?['ClubFeeds','ArabicTags','MilanWorld']:k==='Forums'?['LePhoceen','ForosACB']:[k])
   const now=Date.now()
   if(!offline) try{
     const {boot,fixtures,season}=await calendar()
@@ -164,7 +169,7 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
         state.discussionVersion=2
         save(file,JSON.stringify(state))
         console.log(JSON.stringify(coverage(state)))
-        if(state.sources.SupporterReplies?.selected&&state.sources.SupporterReplies.failed||state.pending.length||required.some(k=>state.sources[k]?.selected!==false&&(!state.sources[k]?.ok||state.sources[k].failed))||
+        if(state.sources.Brighton?.failed||state.sources.CommunityReplies?.failed||state.sources.YouTube?.failed||state.sources.SupporterReplies?.selected&&state.sources.SupporterReplies.failed||state.pending.length||required.some(k=>state.sources[k]?.selected!==false&&(!state.sources[k]?.ok||state.sources[k].failed))||
           (games.every(g=>g.finished)&&!state.timing)) errors.push('Partial coverage MW'+w)
       }catch{errors.push('Scan failed MW'+w+' · previous checkpoint retained')}
     }
@@ -219,6 +224,7 @@ if(import.meta.main){
   if(args.includes('--communities')||platforms.includes('Mastodon'))platforms.push('Communities')
   else if(args.includes('--clubs'))platforms.push('Clubs')
   else if(args.includes('--forums'))platforms.push('Forums')
+  if(platforms.includes('Communities')||args.includes('--watchalongs'))platforms.push('Watchalongs')
   if(args.includes('--epl-feeds')||platforms.includes('Communities'))platforms.push('EPLFeeds','EPLThreads')
   const watch=args.includes('--watch')
   const week=args.find(s=>/^\d+$/.test(s))
