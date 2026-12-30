@@ -1,642 +1,1105 @@
 [
   {
-    "name": "Jamie Carragher",
-    "platform": "X",
-    "handle": "Carra23",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q172211"
-  },
-  {
-    "name": "Micah Richards",
-    "platform": "X",
-    "handle": "MicahRichards",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q209944"
-  },
-  {
-    "name": "Micah Richards",
-    "platform": "Facebook",
-    "handle": "MicahRichardsFootball",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q209944"
-  },
-  {
-    "name": "Ian Wright",
-    "platform": "X",
-    "handle": "IanWright0",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q312595"
-  },
-  {
-    "name": "Ian Wright",
-    "platform": "Facebook",
-    "handle": "ianwrightofficial",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q312595"
-  },
-  {
-    "name": "Gary Lineker",
-    "platform": "X",
-    "handle": "GaryLineker",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q47778"
-  },
-  {
-    "name": "Gary Neville",
-    "platform": "X",
-    "handle": "GNev2",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q348857"
-  },
-  {
-    "name": "Michael Owen",
-    "platform": "X",
-    "handle": "themichaelowen",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q128829"
-  },
-  {
-    "name": "Rio Ferdinand",
-    "platform": "X",
-    "handle": "rioferdy5",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q483417"
-  },
-  {
-    "name": "Rio Ferdinand",
-    "platform": "Facebook",
-    "handle": "RioFerdinandOfficial",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q483417"
-  },
-  {
-    "name": "Peter Crouch",
-    "platform": "X",
-    "handle": "petercrouch",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q180939"
-  },
-  {
-    "name": "Patrice Evra",
-    "platform": "X",
-    "handle": "Evra",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q1916"
-  },
-  {
-    "name": "Patrice Evra",
-    "platform": "Facebook",
-    "handle": "PatriceEvraOfficial",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q1916"
-  },
-  {
-    "name": "Wayne Rooney",
-    "platform": "X",
-    "handle": "WayneRooney",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q266613"
-  },
-  {
-    "name": "Wayne Rooney",
-    "platform": "Facebook",
-    "handle": "WayneRooney",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q266613"
-  },
-  {
-    "name": "Guillem Balagué",
-    "platform": "X",
-    "handle": "GuillemBalague",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q5616094"
-  },
-  {
-    "name": "Fabrizio Romano",
-    "platform": "X",
-    "handle": "FabrizioRomano",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q105064384"
-  },
-  {
-    "name": "Julien Laurens",
-    "platform": "X",
-    "handle": "LaurensJulien",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q55643116"
-  },
-  {
-    "name": "James Horncastle",
-    "platform": "X",
-    "handle": "JamesHorncastle",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q52818773"
-  },
-  {
-    "name": "Henry Winter",
-    "platform": "X",
-    "handle": "henrywinter",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q600480"
-  },
-  {
-    "name": "Alex Scott",
-    "platform": "X",
-    "handle": "alexscott",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q434354"
-  },
-  {
-    "name": "Alex Scott",
-    "platform": "Facebook",
-    "handle": "AlexScottOfficial",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q434354"
-  },
-  {
-    "name": "Mark Goldbridge",
-    "platform": "X",
-    "handle": "markgoldbridge",
-    "focus": "English",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q106046591"
-  },
-  {
-    "name": "Mohamed Aboutrika",
-    "platform": "X",
-    "handle": "trikaofficial",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q1799274"
-  },
-  {
-    "name": "Mohamed Aboutrika",
-    "platform": "Facebook",
-    "handle": "trikaofficial",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q1799274"
-  },
-  {
-    "name": "Mido",
-    "platform": "X",
-    "handle": "midoahm",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q294387"
-  },
-  {
-    "name": "Mido",
-    "platform": "Facebook",
-    "handle": "MidoGoals",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q294387"
-  },
-  {
-    "name": "Ahmed Shobair",
-    "platform": "X",
-    "handle": "ShobierOfficial",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q401494"
-  },
-  {
-    "name": "Ahmed Shobair",
-    "platform": "Facebook",
-    "handle": "ShobierOfficial",
-    "focus": "Arabic",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q401494"
-  },
-  {
-    "name": "Juan Pablo Varsky",
-    "platform": "X",
-    "handle": "JPVarsky",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q3187759"
-  },
-  {
-    "name": "Luis García",
-    "platform": "X",
-    "handle": "LuchoGarcia14",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q295416"
-  },
-  {
-    "name": "Luis García",
-    "platform": "Facebook",
-    "handle": "luisgarciaofficialpage",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q295416"
-  },
-  {
-    "name": "Andrés Cantor",
-    "platform": "X",
-    "handle": "AndresCantorGOL",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q4760163"
-  },
-  {
-    "name": "José Ramón Fernández Álvarez",
-    "platform": "X",
-    "handle": "joserra_espn",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q9014706"
-  },
-  {
-    "name": "Pablo Zabaleta",
-    "platform": "X",
-    "handle": "pablo_zabaleta",
-    "focus": "Spanish",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q244790"
-  },
-  {
-    "name": "David Ginola",
-    "platform": "X",
-    "handle": "teamginola",
-    "focus": "French",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q42601"
-  },
-  {
-    "name": "Jérôme Rothen",
-    "platform": "X",
-    "handle": "RothenJerome",
-    "focus": "French",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q27649"
-  },
-  {
-    "name": "Paulo Vinícius Coelho",
-    "platform": "X",
-    "handle": "pvc",
-    "focus": "Brazil",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q10346868"
-  },
-  {
-    "name": "Paulo Vinícius Coelho",
-    "platform": "Facebook",
-    "handle": "oficialpvc",
-    "focus": "Brazil",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q10346868"
-  },
-  {
-    "name": "TNT Sports",
-    "platform": "X",
-    "handle": "TNTSportsBR",
-    "focus": "Brazil",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q3979828"
-  },
-  {
-    "name": "TNT Sports",
-    "platform": "Facebook",
-    "handle": "TNTSportsBR",
-    "focus": "Brazil",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q3979828"
-  },
-  {
-    "name": "Alessandro Del Piero",
-    "platform": "X",
-    "handle": "delpieroale",
-    "focus": "Italy",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q624"
-  },
-  {
-    "name": "Alessandro Del Piero",
-    "platform": "Facebook",
-    "handle": "AlessandroDelPiero",
-    "focus": "Italy",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q624"
-  },
-  {
-    "name": "Asamoah Gyan",
-    "platform": "X",
-    "handle": "asamoah_gyan3",
-    "focus": "Africa",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q222746"
-  },
-  {
-    "name": "Benni McCarthy",
-    "platform": "X",
-    "handle": "bennimccarthy17",
-    "focus": "Africa",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q214233"
-  },
-  {
-    "name": "Mikel John Obi",
-    "platform": "X",
-    "handle": "mikel_john_obi",
-    "focus": "Africa",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q166984"
-  },
-  {
-    "name": "Yaya Touré",
-    "platform": "X",
-    "handle": "YayaToure",
-    "focus": "Africa",
-    "role": "football commentary",
-    "source": "https://www.wikidata.org/wiki/Q184277"
-  },
-  {
     "name": "AFTV",
-    "platform": "X",
-    "handle": "AFTVMedia",
+    "role": "fan media",
     "focus": "Arsenal",
+    "profiles": {
+      "X": {
+        "handle": "AFTVMedia",
+        "source": "https://x.com/AFTVMedia/with_replies"
+      },
+      "Facebook": {
+        "handle": "AFTVMedia",
+        "source": "https://www.facebook.com/AFTVMedia/"
+      },
+      "YouTube": {
+        "handle": "AFTVmedia",
+        "source": "https://www.youtube.com/watch?v=v9aeH9_T5aE"
+      }
+    },
+    "watchalong": {
+      "fixture": 163,
+      "start": "2026-12-27T18:31:21+00:00",
+      "end": "2026-12-27T21:13:34+00:00"
+    }
+  },
+  {
+    "name": "Chris Cowlin",
     "role": "fan media",
-    "source": "https://x.com/AFTVMedia/with_replies"
-  },
-  {
-    "name": "The Anfield Wrap",
-    "platform": "X",
-    "handle": "TheAnfieldWrap",
-    "focus": "Liverpool",
-    "role": "fan media",
-    "source": "https://x.com/TheAnfieldWrap/with_replies"
-  },
-  {
-    "name": "The Redmen TV",
-    "platform": "X",
-    "handle": "TheRedmenTV",
-    "focus": "Liverpool",
-    "role": "fan media",
-    "source": "https://shows.acast.com/redmentv/about"
-  },
-  {
-    "name": "Arseblog",
-    "platform": "X",
-    "handle": "arseblog",
-    "focus": "Arsenal",
-    "role": "fan media",
-    "source": "https://arseblog.news/about/"
-  },
-  {
-    "name": "Statman Dave",
-    "platform": "X",
-    "handle": "StatmanDave",
-    "focus": "English",
-    "role": "analysis",
-    "source": "https://www.youtube.com/channel/UCXzrxvm0Jqq1OpSZQhT6lEQ"
-  },
-  {
-    "name": "La Media Inglesa",
-    "platform": "X",
-    "handle": "LaMediaInglesa",
-    "focus": "Spanish",
-    "role": "analysis",
-    "source": "https://www.youtube.com/channel/UC2V8vo8d3i-XQR-JcrmwwFA"
-  },
-  {
-    "name": "PL Brasil",
-    "platform": "X",
-    "handle": "PLBrasil",
-    "focus": "Brazil",
-    "role": "analysis",
-    "source": "https://podcasts.apple.com/br/podcast/podcast-pl-brasil/id1381466767"
-  },
-  {
-    "name": "PL France",
-    "platform": "X",
-    "handle": "PLFrance_",
-    "focus": "French",
-    "role": "analysis",
-    "source": "https://www.20minutes.fr/sport/football/2287219-20180611-mercato-nice-manchester-city-annonce-depart-vieira-nice-communique-avant-supprimer"
-  },
-  {
-    "name": "EPL World",
-    "platform": "X",
-    "handle": "EPLworld",
-    "focus": "Arabic",
-    "role": "fan media",
-    "source": "https://linktr.ee/eplworld"
-  },
-  {
-    "name": "Abdul Rehman",
-    "platform": "X",
-    "handle": "FPL_Salah",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://www.youtube.com/watch?v=ixUA-iH_1Rs"
-  },
-  {
-    "name": "Lets Talk FPL",
-    "platform": "X",
-    "handle": "LetsTalk_FPL",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://solo.to/letstalkfpl"
-  },
-  {
-    "name": "BigManBakar",
-    "platform": "X",
-    "handle": "BigManBakar",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://twitterscore.io/twitter/BigManBakar/"
-  },
-  {
-    "name": "FPL Focal",
-    "platform": "X",
-    "handle": "FPLFocal",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://www.youtube.com/channel/UC72QokPHXQ9r98ROfNZmaDw"
-  },
-  {
-    "name": "FPL General",
-    "platform": "X",
-    "handle": "FPLGeneral",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://fantasyfootballbible.co.uk/managers/fpl-general/"
-  },
-  {
-    "name": "FPL Mate",
-    "platform": "X",
-    "handle": "FPLMate",
-    "focus": "EPL",
-    "role": "fantasy analysis",
-    "source": "https://app.babbl-labs.com/creators/fplmate"
-  },
-  {
-    "name": "David Ornstein",
-    "platform": "X",
-    "handle": "David_Ornstein",
-    "focus": "EPL",
-    "role": "reporter",
-    "source": "https://x.com/David_Ornstein/with_replies"
-  },
-  {
-    "name": "Laurie Whitwell",
-    "platform": "X",
-    "handle": "lauriewhitwell",
-    "focus": "Manchester United",
-    "role": "reporter",
-    "source": "https://x.com/lauriewhitwell/with_replies"
-  },
-  {
-    "name": "Squawka",
-    "platform": "X",
-    "handle": "Squawka",
-    "focus": "EPL",
-    "role": "analysis",
-    "source": "https://x.com/Squawka/status/2020819353176850760"
-  },
-  {
-    "name": "OptaJoe",
-    "platform": "X",
-    "handle": "OptaJoe",
-    "focus": "EPL",
-    "role": "analysis",
-    "source": "https://x.com/OptaJoe/with_replies"
-  },
-  {
-    "name": "Sam Lee",
-    "platform": "X",
-    "handle": "SamLee",
-    "focus": "Manchester City",
-    "role": "reporter",
-    "source": "https://x.com/SamLee/with_replies"
-  },
-  {
-    "name": "James Pearce",
-    "platform": "X",
-    "handle": "JamesPearceLFC",
-    "focus": "Liverpool",
-    "role": "reporter",
-    "source": "https://www.theanfieldpulse.co.uk/Tweets"
-  },
-  {
-    "name": "Andy Naylor",
-    "platform": "X",
-    "handle": "AndyNaylorBHAFC",
-    "focus": "Brighton",
-    "role": "reporter",
-    "source": "https://www.tottenhamhotspur.com/news/1020696/60-seconds-on-brighton-andy-naylor-the-athletic"
-  },
-  {
-    "name": "Chris Waugh",
-    "platform": "X",
-    "handle": "ChrisDHWaugh",
-    "focus": "Newcastle",
-    "role": "reporter",
-    "source": "https://bsky.app/profile/chrisdhwaugh.bsky.social"
-  },
-  {
-    "name": "Gianluca Di Marzio",
-    "platform": "X",
-    "handle": "DiMarzio",
-    "focus": "Italy",
-    "role": "reporter",
-    "source": "https://www.fourfourtwo.com/features/19-reliable-transfer-accounts-you-need-follow-twitter"
-  },
-  {
-    "name": "Ben Jacobs",
-    "platform": "X",
-    "handle": "JacobsBen",
-    "focus": "EPL",
-    "role": "reporter",
-    "source": "https://theboyhotspur.com/who-is-footballs-ben-jacobs/"
-  },
-  {
-    "name": "Michael Cox",
-    "platform": "X",
-    "handle": "Zonal_Marking",
-    "focus": "English",
-    "role": "analysis",
-    "source": "https://egctracker.com/person/zonal_marking"
-  },
-  {
-    "name": "Florian Plettenberg",
-    "platform": "X",
-    "handle": "Plettigoal",
-    "focus": "Germany",
-    "role": "reporter",
-    "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
-  },
-  {
-    "name": "Matteo Moretto",
-    "platform": "X",
-    "handle": "MatteMoretto",
-    "focus": "Spanish",
-    "role": "reporter",
-    "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
-  },
-  {
-    "name": "Adam Crafton",
-    "platform": "X",
-    "handle": "AdamCrafton_",
-    "focus": "EPL",
-    "role": "reporter",
-    "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
-  },
-  {
-    "name": "Fabrice Hawkins",
-    "platform": "X",
-    "handle": "FabriceHawkins",
-    "focus": "French",
-    "role": "reporter",
-    "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
-  },
-  {
-    "name": "Rob Dawson",
-    "platform": "X",
-    "handle": "RobDawsonESPN",
-    "focus": "EPL",
-    "role": "reporter",
-    "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+    "focus": "Tottenham",
+    "profiles": {
+      "X": {
+        "handle": "chriscowlin",
+        "source": "https://www.youtube.com/watch?v=g1pf7kUfytY"
+      },
+      "Facebook": {
+        "handle": "TottenhamFanChrisCowlin",
+        "source": "https://www.youtube.com/watch?v=g1pf7kUfytY"
+      },
+      "YouTube": {
+        "handle": "ChrisCowlin",
+        "source": "https://www.youtube.com/watch?v=g1pf7kUfytY"
+      }
+    },
+    "watchalong": {
+      "fixture": 180,
+      "start": "2026-12-29T18:55:23+00:00",
+      "end": "2026-12-29T21:41:51+00:00"
+    }
   },
   {
     "name": "Drog BABA",
-    "platform": "X",
-    "handle": "TheDrogBABA",
-    "focus": "India",
     "role": "fan media",
-    "source": "https://youtubesubhub.com/%40DrogBABA"
+    "focus": "India",
+    "profiles": {
+      "X": {
+        "handle": "TheDrogBABA",
+        "source": "https://www.youtube.com/watch?v=tyOt0jOqjyw"
+      },
+      "YouTube": {
+        "handle": "DrogBABA",
+        "source": "https://www.youtube.com/watch?v=tyOt0jOqjyw"
+      }
+    },
+    "watchalong": {
+      "fixture": 162,
+      "start": "2026-12-27T13:57:52+00:00",
+      "end": "2026-12-27T15:57:47+00:00"
+    }
   },
   {
-    "name": "AFTV",
-    "platform": "Facebook",
-    "handle": "AFTVMedia",
-    "focus": "Arsenal",
+    "name": "Fotbal Englez Punct RO",
     "role": "fan media",
-    "source": "https://www.facebook.com/AFTVMedia/"
+    "focus": "Romania",
+    "profiles": {
+      "YouTube": {
+        "handle": "FotbalEnglez",
+        "source": "https://www.youtube.com/watch?v=-eECw7Durn4"
+      }
+    },
+    "watchalong": {
+      "fixture": 180,
+      "start": "2026-12-29T19:19:58+00:00",
+      "end": "2026-12-29T21:25:43+00:00"
+    }
+  },
+  {
+    "name": "IrishHotspur",
+    "role": "fan media",
+    "focus": "Tottenham",
+    "profiles": {
+      "X": {
+        "handle": "TheirishY",
+        "source": "https://www.youtube.com/watch?v=nTE7Yq8YgT0"
+      },
+      "YouTube": {
+        "handle": "IrishHotspur",
+        "source": "https://www.youtube.com/watch?v=nTE7Yq8YgT0"
+      }
+    },
+    "watchalong": {
+      "fixture": 180,
+      "start": "2026-12-29T19:03:38+00:00",
+      "end": "2026-12-29T21:51:46+00:00"
+    }
+  },
+  {
+    "name": "JSGC",
+    "role": "fan media",
+    "focus": "Manchester City",
+    "profiles": {
+      "X": {
+        "handle": "JSGC171",
+        "source": "https://www.youtube.com/watch?v=IykxBlLqEyQ"
+      },
+      "YouTube": {
+        "handle": "jsgc171",
+        "source": "https://www.youtube.com/watch?v=IykxBlLqEyQ"
+      }
+    },
+    "watchalong": {
+      "fixture": 169,
+      "start": "2026-12-26T19:30:08+00:00",
+      "end": "2026-12-26T22:01:01+00:00"
+    }
+  },
+  {
+    "name": "LNobbins",
+    "role": "fan media",
+    "focus": "Manchester City",
+    "profiles": {
+      "X": {
+        "handle": "LNobbins",
+        "source": "https://www.youtube.com/watch?v=2YgQmt3wCvk"
+      },
+      "YouTube": {
+        "handle": "Nobbins",
+        "source": "https://www.youtube.com/watch?v=2YgQmt3wCvk"
+      }
+    },
+    "watchalong": {
+      "fixture": 174,
+      "start": "2026-12-29T19:51:46+00:00",
+      "end": "2026-12-29T22:22:48+00:00"
+    }
+  },
+  {
+    "name": "Leeds Lately",
+    "role": "fan media",
+    "focus": "Leeds",
+    "profiles": {
+      "YouTube": {
+        "handle": "LeedsLately",
+        "source": "https://www.youtube.com/watch?v=ULFZvkuPYcQ"
+      }
+    },
+    "watchalong": {
+      "fixture": 176,
+      "start": "2026-12-29T19:16:36+00:00",
+      "end": "2026-12-29T21:26:26+00:00"
+    }
+  },
+  {
+    "name": "One Leeds",
+    "role": "fan media",
+    "focus": "Leeds",
+    "profiles": {
+      "X": {
+        "handle": "OneLeedsFC",
+        "source": "https://www.youtube.com/watch?v=JaE53COjGIY"
+      },
+      "YouTube": {
+        "handle": "oneleeds1919",
+        "source": "https://www.youtube.com/watch?v=JaE53COjGIY"
+      }
+    },
+    "watchalong": {
+      "fixture": 176,
+      "start": "2026-12-29T19:03:51+00:00",
+      "end": "2026-12-29T21:24:56+00:00"
+    }
+  },
+  {
+    "name": "SAVVA",
+    "role": "fan media",
+    "focus": "Tottenham",
+    "profiles": {
+      "YouTube": {
+        "handle": "SavvaFTBL",
+        "source": "https://www.youtube.com/watch?v=x-jgjc3dp6k"
+      }
+    },
+    "watchalong": {
+      "fixture": 180,
+      "start": "2026-12-29T18:19:20+00:00",
+      "end": "2026-12-30T00:03:57+00:00"
+    }
+  },
+  {
+    "name": "Spill The Tea Lou",
+    "role": "fan media",
+    "focus": "Hull Leeds",
+    "profiles": {
+      "X": {
+        "handle": "SpillTheTeaLou",
+        "source": "https://www.youtube.com/watch?v=V9uixvmieDU"
+      },
+      "YouTube": {
+        "handle": "SpillTheTeaLou",
+        "source": "https://www.youtube.com/watch?v=V9uixvmieDU"
+      }
+    },
+    "watchalong": {
+      "fixture": 176,
+      "start": "2026-12-29T19:25:23+00:00",
+      "end": "2026-12-29T22:09:20+00:00"
+    }
+  },
+  {
+    "name": "Sporting Standpoint",
+    "role": "fan media",
+    "focus": "India",
+    "profiles": {
+      "X": {
+        "handle": "SportStandpoint",
+        "source": "https://www.youtube.com/watch?v=WUWEevV1o8I"
+      },
+      "YouTube": {
+        "handle": "SportingStandpoint",
+        "source": "https://www.youtube.com/watch?v=WUWEevV1o8I"
+      }
+    },
+    "watchalong": {
+      "fixture": 169,
+      "start": "2026-12-26T19:43:43+00:00",
+      "end": "2026-12-26T22:01:58+00:00"
+    }
+  },
+  {
+    "name": "The Redmen TV",
+    "role": "fan media",
+    "focus": "Liverpool",
+    "profiles": {
+      "X": {
+        "handle": "TheRedmenTV",
+        "source": "https://shows.acast.com/redmentv/about"
+      },
+      "YouTube": {
+        "handle": "theredmentv",
+        "source": "https://www.youtube.com/watch?v=5w4QYktVfhw"
+      }
+    },
+    "watchalong": {
+      "fixture": 166,
+      "start": "2026-12-26T16:46:27+00:00",
+      "end": "2026-12-26T19:25:44+00:00"
+    }
+  },
+  {
+    "name": "The United Stand",
+    "role": "fan media",
+    "focus": "Manchester United",
+    "profiles": {
+      "Facebook": {
+        "handle": "UnitedStandMUFC",
+        "source": "https://www.youtube.com/watch?v=L29znYVHoX4"
+      },
+      "X": {
+        "handle": "UnitedStandMUFC",
+        "source": "https://www.youtube.com/watch?v=L29znYVHoX4"
+      },
+      "YouTube": {
+        "handle": "UnitedStand",
+        "source": "https://www.youtube.com/watch?v=L29znYVHoX4"
+      }
+    },
+    "watchalong": {
+      "fixture": 168,
+      "start": "2026-12-27T16:01:47+00:00",
+      "end": "2026-12-27T18:24:50+00:00"
+    }
+  },
+  {
+    "name": "Total City Football",
+    "role": "fan media",
+    "focus": "Manchester City",
+    "profiles": {
+      "X": {
+        "handle": "AmitSha42722770",
+        "source": "https://www.youtube.com/watch?v=S1SzEwVvrUw"
+      },
+      "YouTube": {
+        "handle": "Totalcityfootball",
+        "source": "https://www.youtube.com/watch?v=S1SzEwVvrUw"
+      }
+    },
+    "watchalong": {
+      "fixture": 174,
+      "start": "2026-12-29T19:31:16+00:00",
+      "end": "2026-12-29T22:15:34+00:00"
+    }
+  },
+  {
+    "name": "Typical City",
+    "role": "fan media",
+    "focus": "Manchester City",
+    "profiles": {
+      "Facebook": {
+        "handle": "typicalcity9320",
+        "source": "https://www.youtube.com/watch?v=cZb08w1-nuU"
+      },
+      "X": {
+        "handle": "TypicalCity9320",
+        "source": "https://www.youtube.com/watch?v=cZb08w1-nuU"
+      },
+      "YouTube": {
+        "handle": "typicalcity9320",
+        "source": "https://www.youtube.com/watch?v=cZb08w1-nuU"
+      }
+    },
+    "watchalong": {
+      "fixture": 174,
+      "start": "2026-12-29T19:45:41+00:00",
+      "end": "2026-12-29T22:35:54+00:00"
+    }
+  },
+  {
+    "name": "WeAreTottenhamTV",
+    "role": "fan media",
+    "focus": "Tottenham",
+    "profiles": {
+      "Facebook": {
+        "handle": "WeAreTottenhamtv",
+        "source": "https://www.youtube.com/watch?v=Yg4fF3i4LGQ"
+      },
+      "X": {
+        "handle": "WeRTottenhamTV",
+        "source": "https://www.youtube.com/watch?v=Yg4fF3i4LGQ"
+      },
+      "YouTube": {
+        "handle": "WeAreTottenhamTV",
+        "source": "https://www.youtube.com/watch?v=Yg4fF3i4LGQ"
+      }
+    },
+    "watchalong": {
+      "fixture": 180,
+      "start": "2026-12-29T19:14:58+00:00",
+      "end": "2026-12-29T21:20:48+00:00"
+    },
+    "playerExample": {
+      "player": "Omar Marmoush",
+      "published": "2026-12-29T22:39:42Z",
+      "source": "https://www.youtube.com/watch?v=s_vDrcDrK10"
+    }
+  },
+  {
+    "name": "Abdul Rehman",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "FPL_Salah",
+        "source": "https://www.youtube.com/watch?v=ixUA-iH_1Rs"
+      }
+    }
+  },
+  {
+    "name": "Adam Crafton",
+    "role": "reporter",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "AdamCrafton_",
+        "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+      }
+    }
+  },
+  {
+    "name": "Ahmed Shobair",
+    "role": "football commentary",
+    "focus": "Arabic",
+    "profiles": {
+      "X": {
+        "handle": "ShobierOfficial",
+        "source": "https://www.wikidata.org/wiki/Q401494"
+      },
+      "Facebook": {
+        "handle": "ShobierOfficial",
+        "source": "https://www.wikidata.org/wiki/Q401494"
+      }
+    }
+  },
+  {
+    "name": "Alessandro Del Piero",
+    "role": "football commentary",
+    "focus": "Italy",
+    "profiles": {
+      "X": {
+        "handle": "delpieroale",
+        "source": "https://www.wikidata.org/wiki/Q624"
+      },
+      "Facebook": {
+        "handle": "AlessandroDelPiero",
+        "source": "https://www.wikidata.org/wiki/Q624"
+      }
+    }
+  },
+  {
+    "name": "Alex Scott",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "alexscott",
+        "source": "https://www.wikidata.org/wiki/Q434354"
+      },
+      "Facebook": {
+        "handle": "AlexScottOfficial",
+        "source": "https://www.wikidata.org/wiki/Q434354"
+      }
+    }
+  },
+  {
+    "name": "Andrés Cantor",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "AndresCantorGOL",
+        "source": "https://www.wikidata.org/wiki/Q4760163"
+      }
+    }
+  },
+  {
+    "name": "Andy Naylor",
+    "role": "reporter",
+    "focus": "Brighton",
+    "profiles": {
+      "X": {
+        "handle": "AndyNaylorBHAFC",
+        "source": "https://www.tottenhamhotspur.com/news/1020696/60-seconds-on-brighton-andy-naylor-the-athletic"
+      }
+    },
+    "playerExample": {
+      "player": "Omar Marmoush",
+      "published": "2026-12-29T21:11:23.552Z",
+      "source": "https://x.com/AndyNaylorBHAFC/status/2138020077194924495"
+    }
+  },
+  {
+    "name": "Arseblog",
+    "role": "fan media",
+    "focus": "Arsenal",
+    "profiles": {
+      "X": {
+        "handle": "arseblog",
+        "source": "https://arseblog.news/about/"
+      }
+    }
+  },
+  {
+    "name": "Asamoah Gyan",
+    "role": "football commentary",
+    "focus": "Africa",
+    "profiles": {
+      "X": {
+        "handle": "asamoah_gyan3",
+        "source": "https://www.wikidata.org/wiki/Q222746"
+      }
+    }
+  },
+  {
+    "name": "Ben Jacobs",
+    "role": "reporter",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "JacobsBen",
+        "source": "https://theboyhotspur.com/who-is-footballs-ben-jacobs/"
+      }
+    }
+  },
+  {
+    "name": "Benni McCarthy",
+    "role": "football commentary",
+    "focus": "Africa",
+    "profiles": {
+      "X": {
+        "handle": "bennimccarthy17",
+        "source": "https://www.wikidata.org/wiki/Q214233"
+      }
+    }
+  },
+  {
+    "name": "BigManBakar",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "BigManBakar",
+        "source": "https://twitterscore.io/twitter/BigManBakar/"
+      }
+    }
+  },
+  {
+    "name": "Chris Waugh",
+    "role": "reporter",
+    "focus": "Newcastle",
+    "profiles": {
+      "X": {
+        "handle": "ChrisDHWaugh",
+        "source": "https://bsky.app/profile/chrisdhwaugh.bsky.social"
+      }
+    }
+  },
+  {
+    "name": "David Ginola",
+    "role": "football commentary",
+    "focus": "French",
+    "profiles": {
+      "X": {
+        "handle": "teamginola",
+        "source": "https://www.wikidata.org/wiki/Q42601"
+      }
+    }
+  },
+  {
+    "name": "David Ornstein",
+    "role": "reporter",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "David_Ornstein",
+        "source": "https://x.com/David_Ornstein/with_replies"
+      }
+    }
+  },
+  {
+    "name": "EPL World",
+    "role": "fan media",
+    "focus": "Arabic",
+    "profiles": {
+      "X": {
+        "handle": "EPLworld",
+        "source": "https://linktr.ee/eplworld"
+      }
+    }
+  },
+  {
+    "name": "FPL Focal",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "FPLFocal",
+        "source": "https://www.youtube.com/channel/UC72QokPHXQ9r98ROfNZmaDw"
+      }
+    }
+  },
+  {
+    "name": "FPL General",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "FPLGeneral",
+        "source": "https://fantasyfootballbible.co.uk/managers/fpl-general/"
+      }
+    }
+  },
+  {
+    "name": "FPL Mate",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "FPLMate",
+        "source": "https://app.babbl-labs.com/creators/fplmate"
+      }
+    }
+  },
+  {
+    "name": "Fabrice Hawkins",
+    "role": "reporter",
+    "focus": "French",
+    "profiles": {
+      "X": {
+        "handle": "FabriceHawkins",
+        "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+      }
+    }
+  },
+  {
+    "name": "Fabrizio Romano",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "FabrizioRomano",
+        "source": "https://www.wikidata.org/wiki/Q105064384"
+      }
+    }
+  },
+  {
+    "name": "Florian Plettenberg",
+    "role": "reporter",
+    "focus": "Germany",
+    "profiles": {
+      "X": {
+        "handle": "Plettigoal",
+        "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+      }
+    }
+  },
+  {
+    "name": "Gary Lineker",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "GaryLineker",
+        "source": "https://www.wikidata.org/wiki/Q47778"
+      }
+    }
+  },
+  {
+    "name": "Gary Neville",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "GNev2",
+        "source": "https://www.wikidata.org/wiki/Q348857"
+      }
+    }
+  },
+  {
+    "name": "Gianluca Di Marzio",
+    "role": "reporter",
+    "focus": "Italy",
+    "profiles": {
+      "X": {
+        "handle": "DiMarzio",
+        "source": "https://www.fourfourtwo.com/features/19-reliable-transfer-accounts-you-need-follow-twitter"
+      }
+    }
+  },
+  {
+    "name": "Guillem Balagué",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "GuillemBalague",
+        "source": "https://www.wikidata.org/wiki/Q5616094"
+      }
+    }
+  },
+  {
+    "name": "Henry Winter",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "henrywinter",
+        "source": "https://www.wikidata.org/wiki/Q600480"
+      }
+    }
+  },
+  {
+    "name": "Ian Wright",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "IanWright0",
+        "source": "https://www.wikidata.org/wiki/Q312595"
+      },
+      "Facebook": {
+        "handle": "ianwrightofficial",
+        "source": "https://www.wikidata.org/wiki/Q312595"
+      }
+    }
+  },
+  {
+    "name": "James Horncastle",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "JamesHorncastle",
+        "source": "https://www.wikidata.org/wiki/Q52818773"
+      }
+    }
+  },
+  {
+    "name": "James Pearce",
+    "role": "reporter",
+    "focus": "Liverpool",
+    "profiles": {
+      "X": {
+        "handle": "JamesPearceLFC",
+        "source": "https://www.theanfieldpulse.co.uk/Tweets"
+      }
+    }
+  },
+  {
+    "name": "Jamie Carragher",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "Carra23",
+        "source": "https://www.wikidata.org/wiki/Q172211"
+      }
+    }
+  },
+  {
+    "name": "José Ramón Fernández Álvarez",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "joserra_espn",
+        "source": "https://www.wikidata.org/wiki/Q9014706"
+      }
+    }
+  },
+  {
+    "name": "Juan Pablo Varsky",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "JPVarsky",
+        "source": "https://www.wikidata.org/wiki/Q3187759"
+      }
+    }
+  },
+  {
+    "name": "Julien Laurens",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "LaurensJulien",
+        "source": "https://www.wikidata.org/wiki/Q55643116"
+      }
+    }
+  },
+  {
+    "name": "Jérôme Rothen",
+    "role": "football commentary",
+    "focus": "French",
+    "profiles": {
+      "X": {
+        "handle": "RothenJerome",
+        "source": "https://www.wikidata.org/wiki/Q27649"
+      }
+    }
+  },
+  {
+    "name": "La Media Inglesa",
+    "role": "analysis",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "LaMediaInglesa",
+        "source": "https://www.youtube.com/channel/UC2V8vo8d3i-XQR-JcrmwwFA"
+      }
+    }
+  },
+  {
+    "name": "Laurie Whitwell",
+    "role": "reporter",
+    "focus": "Manchester United",
+    "profiles": {
+      "X": {
+        "handle": "lauriewhitwell",
+        "source": "https://x.com/lauriewhitwell/with_replies"
+      }
+    }
+  },
+  {
+    "name": "Lets Talk FPL",
+    "role": "fantasy analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "LetsTalk_FPL",
+        "source": "https://solo.to/letstalkfpl"
+      }
+    }
+  },
+  {
+    "name": "Luis García",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "LuchoGarcia14",
+        "source": "https://www.wikidata.org/wiki/Q295416"
+      },
+      "Facebook": {
+        "handle": "luisgarciaofficialpage",
+        "source": "https://www.wikidata.org/wiki/Q295416"
+      }
+    }
+  },
+  {
+    "name": "Mark Goldbridge",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "markgoldbridge",
+        "source": "https://www.wikidata.org/wiki/Q106046591"
+      }
+    }
+  },
+  {
+    "name": "Matteo Moretto",
+    "role": "reporter",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "MatteMoretto",
+        "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+      }
+    }
+  },
+  {
+    "name": "Micah Richards",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "MicahRichards",
+        "source": "https://www.wikidata.org/wiki/Q209944"
+      },
+      "Facebook": {
+        "handle": "MicahRichardsFootball",
+        "source": "https://www.wikidata.org/wiki/Q209944"
+      }
+    }
+  },
+  {
+    "name": "Michael Cox",
+    "role": "analysis",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "Zonal_Marking",
+        "source": "https://egctracker.com/person/zonal_marking"
+      }
+    }
+  },
+  {
+    "name": "Michael Owen",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "themichaelowen",
+        "source": "https://www.wikidata.org/wiki/Q128829"
+      }
+    }
+  },
+  {
+    "name": "Mido",
+    "role": "football commentary",
+    "focus": "Arabic",
+    "profiles": {
+      "X": {
+        "handle": "midoahm",
+        "source": "https://www.wikidata.org/wiki/Q294387"
+      },
+      "Facebook": {
+        "handle": "MidoGoals",
+        "source": "https://www.wikidata.org/wiki/Q294387"
+      }
+    }
+  },
+  {
+    "name": "Mikel John Obi",
+    "role": "football commentary",
+    "focus": "Africa",
+    "profiles": {
+      "X": {
+        "handle": "mikel_john_obi",
+        "source": "https://www.wikidata.org/wiki/Q166984"
+      }
+    }
+  },
+  {
+    "name": "Mohamed Aboutrika",
+    "role": "football commentary",
+    "focus": "Arabic",
+    "profiles": {
+      "X": {
+        "handle": "trikaofficial",
+        "source": "https://www.wikidata.org/wiki/Q1799274"
+      },
+      "Facebook": {
+        "handle": "trikaofficial",
+        "source": "https://www.wikidata.org/wiki/Q1799274"
+      }
+    }
+  },
+  {
+    "name": "OptaJoe",
+    "role": "analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "OptaJoe",
+        "source": "https://x.com/OptaJoe/with_replies"
+      }
+    }
+  },
+  {
+    "name": "PL Brasil",
+    "role": "analysis",
+    "focus": "Brazil",
+    "profiles": {
+      "X": {
+        "handle": "PLBrasil",
+        "source": "https://podcasts.apple.com/br/podcast/podcast-pl-brasil/id1381466767"
+      }
+    }
+  },
+  {
+    "name": "PL France",
+    "role": "analysis",
+    "focus": "French",
+    "profiles": {
+      "X": {
+        "handle": "PLFrance_",
+        "source": "https://www.20minutes.fr/sport/football/2287219-20180611-mercato-nice-manchester-city-annonce-depart-vieira-nice-communique-avant-supprimer"
+      }
+    }
+  },
+  {
+    "name": "Pablo Zabaleta",
+    "role": "football commentary",
+    "focus": "Spanish",
+    "profiles": {
+      "X": {
+        "handle": "pablo_zabaleta",
+        "source": "https://www.wikidata.org/wiki/Q244790"
+      }
+    }
+  },
+  {
+    "name": "Patrice Evra",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "Evra",
+        "source": "https://www.wikidata.org/wiki/Q1916"
+      },
+      "Facebook": {
+        "handle": "PatriceEvraOfficial",
+        "source": "https://www.wikidata.org/wiki/Q1916"
+      }
+    }
+  },
+  {
+    "name": "Paulo Vinícius Coelho",
+    "role": "football commentary",
+    "focus": "Brazil",
+    "profiles": {
+      "X": {
+        "handle": "pvc",
+        "source": "https://www.wikidata.org/wiki/Q10346868"
+      },
+      "Facebook": {
+        "handle": "oficialpvc",
+        "source": "https://www.wikidata.org/wiki/Q10346868"
+      }
+    }
+  },
+  {
+    "name": "Peter Crouch",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "petercrouch",
+        "source": "https://www.wikidata.org/wiki/Q180939"
+      }
+    }
+  },
+  {
+    "name": "Rio Ferdinand",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "rioferdy5",
+        "source": "https://www.wikidata.org/wiki/Q483417"
+      },
+      "Facebook": {
+        "handle": "RioFerdinandOfficial",
+        "source": "https://www.wikidata.org/wiki/Q483417"
+      }
+    }
+  },
+  {
+    "name": "Rob Dawson",
+    "role": "reporter",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "RobDawsonESPN",
+        "source": "https://github.com/AyadMutafi/Fan-Pulse-Ready-to-ship/blob/de6d698ff1a586809d7f2827ed8b2e71dc3d3108/src/lib/transfer-pulse/tier1-sources.ts"
+      }
+    }
+  },
+  {
+    "name": "Sam Lee",
+    "role": "reporter",
+    "focus": "Manchester City",
+    "profiles": {
+      "X": {
+        "handle": "SamLee",
+        "source": "https://x.com/SamLee/with_replies"
+      }
+    }
+  },
+  {
+    "name": "Squawka",
+    "role": "analysis",
+    "focus": "EPL",
+    "profiles": {
+      "X": {
+        "handle": "Squawka",
+        "source": "https://x.com/Squawka/status/2020819353176850760"
+      }
+    }
+  },
+  {
+    "name": "Statman Dave",
+    "role": "analysis",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "StatmanDave",
+        "source": "https://www.youtube.com/channel/UCXzrxvm0Jqq1OpSZQhT6lEQ"
+      }
+    }
+  },
+  {
+    "name": "TNT Sports",
+    "role": "football commentary",
+    "focus": "Brazil",
+    "profiles": {
+      "X": {
+        "handle": "TNTSportsBR",
+        "source": "https://www.wikidata.org/wiki/Q3979828"
+      },
+      "Facebook": {
+        "handle": "TNTSportsBR",
+        "source": "https://www.wikidata.org/wiki/Q3979828"
+      }
+    }
+  },
+  {
+    "name": "The Anfield Wrap",
+    "role": "fan media",
+    "focus": "Liverpool",
+    "profiles": {
+      "X": {
+        "handle": "TheAnfieldWrap",
+        "source": "https://x.com/TheAnfieldWrap/with_replies"
+      }
+    }
+  },
+  {
+    "name": "Wayne Rooney",
+    "role": "football commentary",
+    "focus": "English",
+    "profiles": {
+      "X": {
+        "handle": "WayneRooney",
+        "source": "https://www.wikidata.org/wiki/Q266613"
+      },
+      "Facebook": {
+        "handle": "WayneRooney",
+        "source": "https://www.wikidata.org/wiki/Q266613"
+      }
+    }
+  },
+  {
+    "name": "Yaya Touré",
+    "role": "football commentary",
+    "focus": "Africa",
+    "profiles": {
+      "X": {
+        "handle": "YayaToure",
+        "source": "https://www.wikidata.org/wiki/Q184277"
+      }
+    }
   }
 ]
