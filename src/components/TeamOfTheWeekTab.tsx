@@ -1,5 +1,6 @@
 'use client'
 
+import { explanations, weekState, labels } from '@/lib/week-status'
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -136,9 +137,9 @@ export default function TeamOfTheWeekTab() {
           className={`rounded-3xl border px-5 py-8 text-center ${crisis ? 'bg-rose-500/5' : 'bg-emerald-500/5'}`}
         >
           <MessagesSquare className={`mx-auto mb-4 size-8 ${crisis ? 'text-rose-500' : 'text-emerald-500'}`} />
-          <h2 className="text-lg font-bold">MW {mw} · Waiting for a full XI</h2>
+          <h2 className="text-lg font-bold">MW {mw} · {labels[weekState(data?.history, mw)]}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            The lineup opens when every position has a player backed by verified fan posts.
+            {explanations[weekState(data?.history, mw)]}
           </p>
           <ArchiveSources history={data?.history} />
           {data?.discussions?.slice(0, 3).map((d) => (

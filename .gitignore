@@ -64,3 +64,14 @@ db/custom.db
 db/custom.db-shm
 db/custom.db-wal
 package-lock.json
+
+# Root-level captures and one-off research exports
+/*.png
+/worklog.md
+/search_*.json
+/*_wc2026*.json
+/*_friendlies.json
+/friendlies_*.json
+/early-qf-*.json
+/fifa_warmups.json
+/uefa_qualifiers.json

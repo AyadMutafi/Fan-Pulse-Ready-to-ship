@@ -1,3 +1,5 @@
+import { pipelineStatus, defaultWeek } from './week-status'
+import receipts from './scan-receipts.json'
 import { fixtureSchedule } from './epl-fixtures'
 import { startedWeek, boardCalendar } from './board-calendar'
 import recovered from './recovered-weeks.json'
@@ -50,8 +52,14 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
   const rounds = [...results.values()].sort((a,b) => b.matchweek-a.matchweek)
   const available = rounds.filter(r => type === 'top' ? r.pool?.length : completeFanXI(r[type] ?? []))
     .map(r => r.matchweek)
-  const { lastWeek, matchweek } = boardCalendar(requested, completed,
-    startedWeek(schedule, ballotSeason, Date.now()), rounds.map(r=>r.matchweek))
+  // A verified finish or a collected candidate is also a record of a past
+  // round during a fixture feed outage. It cannot create a ranked result.
+  const scans: Record<number, import('./week-status').Receipt> = receipts.season === ballotSeason ? receipts.weeks : {}
+  const recorded = Object.entries(scans).filter(([,r]) =>
+    r.finishedAt || r.candidates).map(([w])=>Number(w))
+  const { lastWeek, matchweek: calendarWeek } = boardCalendar(requested, completed,
+    startedWeek(schedule, ballotSeason, Date.now()), [...recorded, ...rounds.map(r=>r.matchweek)])
+  const matchweek = type === 'top' ? defaultWeek(requested, lastWeek, available) : calendarWeek
   const result = results.get(matchweek)
   const lock = result && 'lockedAt' in result ? result : null
   const live = result && 'computedAt' in result ? result : null
@@ -59,12 +67,14 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     player.matches.filter(m => m.week === matchweek && m.minutes > 0 && m.url?.startsWith('https://'))
       .map(m => ({name:player.name, club:player.club, opponent:m.opponent, url:m.url})))
   const sources = result && 'sources' in result ? result.sources : []
-  const history = { lastWeek, available, matches, coverage, sources }
+  const pipeline = pipelineStatus({lastWeek,available,coverage}, schedule,
+    scans, Date.now())
+  const history = { lastWeek, available, matches, coverage, sources, weeks:pipeline.weeks }
   const pools = rounds.map(r => ({
     matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
   }))
-  const season = type === 'top' ? seasonRanking(pools, matchweek) : undefined
+  const season = type === 'top' ? seasonRanking(pools, requested || lastWeek) : undefined
   const pulse = type === 'top' && !requested ? globalPulse(shortlist,reviewed) : undefined
-  return { lock, live, history, season, pulse, matchweek }
+  return { pipeline, lock, live, history, season, pulse, matchweek }
 }
 export type BoardHistory = Awaited<ReturnType<typeof boardHistory>>['history']
