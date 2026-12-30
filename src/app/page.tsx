@@ -1,14 +1,14 @@
 'use client'
 
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, MotionConfig } from 'framer-motion'
 import { AlertTriangle, Sparkles, Trophy } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import QueryProvider from '@/providers/QueryProvider'
-import Matchday from '@/components/Matchday'
+import Matchday, { SentimentBoard } from '@/components/Matchday'
 import type { SentimentPlayer } from '@/types'
-import Navigation, { tabForHash } from '@/components/Navigation'
+import Navigation from '@/components/Navigation'
 import TransfersTab from '@/components/tabs/TransfersTab'
 import TeamOfTheWeekTab from '@/components/TeamOfTheWeekTab'
 import FPLTab from '@/components/FPLTab'
@@ -432,26 +432,8 @@ function SentimentsTab() {
   )
 }
 
-function subscribeToTab(update: () => void) {
-  const change = () => {
-    update()
-    const hash = window.location.hash
-    if (hash === '#global-pulse' || hash === '#club-vote' || hash === '#rate-results') {
-      // Wait for Home to mount when following an anchor from another tab.
-      requestAnimationFrame(() => {
-        if (window.location.hash !== hash) return
-        document.getElementById(hash.slice(1))?.scrollIntoView({
-          block: hash === '#club-vote' ? 'center' : 'start',
-        })
-      })
-    } else window.scrollTo(0, 0)
-  }
-  window.addEventListener('hashchange', change)
-  return () => window.removeEventListener('hashchange', change)
-}
-
 export default function Home() {
-  const activeTab = useSyncExternalStore(subscribeToTab, () => tabForHash(window.location.hash), () => 'home' as const)
+  const [wcOpen, setWcOpen] = useState(false)
   const [showRetro, setShowRetro] = useState(false)
   const [showCardCollection, setShowCardCollection] = useState(false)
   const [archive, setArchive] = useState(false)
@@ -460,10 +442,9 @@ export default function Home() {
     <QueryProvider>
       <MotionConfig reducedMotion="user">
         <div className="min-h-screen flex flex-col bg-[#f6f8f9] dark:bg-background">
-          <Navigation activeTab={activeTab} />
+          <Navigation />
           <main className="mx-auto w-full max-w-5xl px-4 py-4 sm:py-6">
-            {activeTab === 'home' && (
-              <div className="space-y-6">
+            <section id="home" aria-label="Home" className="space-y-6">
                 <Matchday />
                 {'status' in BALLON_DOR_FRAMING && BALLON_DOR_FRAMING.status === 'concluded' && <details open={archive} onToggle={e => setArchive(e.currentTarget.open)} className="border-t pt-3">
                   <summary className="cursor-pointer py-3 text-sm font-semibold">2026 archive · Awards and tournament cards</summary>
@@ -472,12 +453,15 @@ export default function Home() {
                     onOpenTournamentRetro={() => setShowRetro(true)}
                   />}
                 </details>}
-              </div>
-            )}
-            {activeTab === 'sentiments' && <SentimentsTab />}
-            {activeTab === 'totw' && <TeamOfTheWeekTab />}
-            {activeTab === 'fpl' && <FPLTab />}
-            {activeTab === 'transfers' && <TransfersTab />}
+                <details onToggle={e=>setWcOpen(e.currentTarget.open)} className="border-t pt-3">
+                  <summary className="cursor-pointer py-3 text-sm font-semibold">WC26 Archive</summary>
+                  {wcOpen && <SentimentsTab />}
+                </details>
+            </section>
+            <section id="transfers" aria-label="Transfers" className="mt-8"><TransfersTab /></section>
+            <section id="sentiments" aria-label="Sentiments" className="mt-8"><SentimentBoard /></section>
+            <section id="totw" aria-label="Weekly lineups" className="mt-8"><TeamOfTheWeekTab /></section>
+            <section id="fpl" aria-label="Fantasy" className="mt-8 min-h-screen"><FPLTab /></section>
           </main>
 
 
