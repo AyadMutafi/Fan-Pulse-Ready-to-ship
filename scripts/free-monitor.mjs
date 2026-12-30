@@ -1,3 +1,4 @@
+import {liveItems} from './live-discussions.mjs'
 import {accountReport} from './account-watch.mjs'
 // Run on an existing private computer with Node 24. Never upload this directory.
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, realpathSync, unlinkSync} from 'node:fs'
@@ -38,13 +39,23 @@ function auditPanel(a){
     ${table(['Source','Candidates','Matches','Suggestions'],Object.entries(a.sources).map(([k,v])=>[k,v.candidates,v.matched,v.suggested]))}`
 }
 
-function watchPanel(state,aggregate){
-  const {rows,matched,suggestions}=accountReport(state)
-  const x=count(rows,a=>a.platform==='X')
-  return `<details><summary>Discussion sources · ${matched} linked posts · ${x} X and ${rows.length-x} Facebook profiles on watch</summary>
-    <p>References in free feeds only. Direct timelines and replies are not monitored. No ranking credit. Facebook dates are observation times.</p>
-    ${aggregate?'':table(['Account','Platform','Focus','Linked posts','Profile'],rows.map(a=>[a.name,a.platform,a.focus,a.count,
-      (a.platform==='X'?'https://x.com/':'https://www.facebook.com/')+a.handle]))}
+function watchPanel(state,aggregate,now){
+  const {rows,matched,suggestions}=accountReport(state,now)
+  const live=liveItems(state,now)
+  const mentions=(state.creatorMentions??[]).filter(r=>now>=r.time&&now-r.time<900000&&state.currentGames?.some(g=>g.id===r.fixture&&g.active))
+  const recent=rows.filter(a=>a.recent)
+  const sources=rows=>table(['Source','Focus','Match stream UTC','References','Channels'],rows.map(a=>[
+    a.name,a.focus,a.watchalong?.start.slice(0,16)??'—',a.count,
+    Object.entries(a.profiles).map(([p,r])=>p+' @'+r.handle).join(' · ')
+  ]))
+  return `<h3>Latest tagged player mentions · ${live.length}</h3>
+    <p>15 minutes ending ${stamp(now)} UTC · ongoing fixtures only. These are discovery leads.</p>
+    ${aggregate||!live.length?'':table(['UTC','Player','Source','Post'],live.map(p=>[stamp(p.time),state.players.find(r=>r.id===p.player)?.name,p.platform,p.url]))}
+    <p>Fresh X commentary naming a player · ${mentions.length} · context only</p>
+    ${aggregate||!mentions.length?'':table(['UTC','Creator','Player','Original'],mentions.map(m=>[stamp(m.time),m.name,state.players.find(r=>r.id===m.player)?.name,m.url]))}
+    <details><summary>${recent.length} recent YouTube watchalongs · ${rows.length} distinct sources · ${matched} linked posts this round</summary>
+    <p>Seven-day watchalong window. A stream does not confirm a tweet or a fan reaction. No direct timeline access or ranking credit.</p>
+    ${aggregate?'':sources(recent)+'<details><summary>Other sources · no recent stream confirmed</summary>'+sources(rows.filter(a=>!a.recent))+'</details>'}
     ${!aggregate&&suggestions.length?'<h3>Repeated sources to review</h3>'+table(['Platform','Account','Distinct links'],suggestions):''}
     </details>`
 }
@@ -93,7 +104,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
       [key==='Bluesky'?'Bluesky (total links, search status)':key==='ClubFeeds'?'Bluesky (club feeds)':key,key==='ArabicTags'?'See Mastodon':['ClubFeeds','EPLFeeds','SupporterReplies'].includes(key)?'See Bluesky':count(s.items,x=>x.platform===key),v.extraPages??0,v.threads??0,v.ok,v.failed,v.selected?(v.error??(v.ok?'sampled':'idle')):'disabled',stamp(v.lastSuccess)]))}
     ${table(['Community','In sample','Unassigned','After FT (assigned)','Language metadata'],Object.entries(s.sources).filter(([,v])=>v.selected&&v.byLanguage).map(([key,v])=>[key,v.received,v.unassigned??'—',v.postMatch,Object.entries(v.byLanguage).map(([l,n])=>l+' '+n).join(', ')||'—']))}
     <p>LePhoceen (French forum) and ForosACB (Spanish forum) count dated thread posts, including off-topic replies. Only unique fixture and player matches enter review. ClubFeeds candidates use canonical Bluesky links. Forum language does not establish comment language.</p>
-    ${watchPanel(s,aggregate)}
+    ${watchPanel(s,aggregate,now)}
     ${discussion?`<p>Latest scan · ${discussion.replies} distinct public Mastodon replies, including ${discussion.postMatch} after confirmed full time. Replies can lack a player name. Languages use source metadata.</p>
     ${table(['Language','Public replies'],Object.entries(discussion.byLanguage))}` : ''}
     ${table(['Rejected observations','Count'],Object.entries(s.rejected))}
@@ -193,8 +204,8 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
     const {replay}=await import('./free-replay.mjs')
     states.push(...replay(process.env.FP_DISCOVERY_CACHE).filter(row=>!states.some(s=>s.week===row.week&&s.season===row.season)))
   }
-  save(join(dir,'index.html'),dashboard(states,errors,now))
-  save(join(dir,'summary.html'),dashboard(states,errors,now,true))
+  save(join(dir,'index.html'),dashboard(states,errors,Date.now()))
+  save(join(dir,'summary.html'),dashboard(states,errors,Date.now(),true))
   for(const error of errors) console.error(error)
   return errors.length===0
 }

@@ -1,3 +1,4 @@
+import {creatorMentions,fixtureTag,officialTags,tagsIn} from './live-discussions.mjs'
 import {observeLinks} from './account-watch.mjs'
 import {scanThreads,forumReply} from './epl-threads.mjs'
 import {scanFeeds,supporterReplies,sampleCoverage,multiMatcher,eventUpdate,localSuggestion} from './epl-feeds.mjs'
@@ -103,7 +104,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const previous=state.items.find(x=>x.url===url)
     if(previous){
       if(previous.fixture===fixture&&previous.player===match(text)&&previous.hash===digest(normalize(text)))
-        {previous.suggestion=suggest(text,previous.language); transient.set(previous,text)}
+        {previous.tags=tagsIn(text); previous.suggestion=suggest(text,previous.language); transient.set(previous,text)}
       state.rejected.repeat++
       continue
     }
@@ -116,7 +117,7 @@ export function ingest(state,fixture,platform,posts,match,start,end){
     const lang=String(post.language??'').toLowerCase().split('-')[0]
     const language=/^(en|ar|fr|es|pt|ca|it|ro)$/.test(lang)?lang:'unknown'
     const suggestion=suggest(text,language)
-    const item={fixture,platform,url,time,player,language,hash,contentHash:digest(text),author,suggestion}
+    const item={fixture,platform,url,time,player,language,tags:tagsIn(text),hash,contentHash:digest(text),author,suggestion}
     transient.set(item,text)
     state.items.push(item)
   }
@@ -155,8 +156,12 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
     }
     for(const p of squad) state.players.push({fixture:game.id,id:p.playerId,club:p.clubCode,name:p.name})
     work.push({aliases,multi,codes:[home,away],names:[names[home],names[away]],id:game.id,start,match,finish:Date.parse(state.timing?.finishes?.[game.id]),
-      clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[home+away,tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
+      clubTags:[names[home],names[away],tags[home],tags[away]].filter(Boolean).map(t=>t.toLowerCase()),tags:[fixtureTag(home,away),tags[home],tags[away],names[home],names[away],...([home,away].flatMap(code=>({LIV:['LFC'],MUN:['MUFC','RedDevils'],ARS:['AFC','Gunners'],CHE:['KTBFFH'],MCI:['ManCityFC'],TOT:['THFC'],NEW:['ToonArmy'],EVE:['Toffees'],AVL:['AVFC'],LEE:['MOT'],FUL:['FulhamFC'],SUN:['BlackCats']}[code]??[])))].filter(Boolean)})
   }
+  state.currentGames=work.map(w=>({
+    id:w.id,start:w.start,active:games.some(g=>g.id===w.id&&g.started&&!g.finished&&!g.finished_provisional),
+    tags:[w.tags[0],...officialTags.filter(t=>!t.club||w.codes.includes(t.club)).map(t=>t.tag)].map(t=>t.toLowerCase())
+  }))
   // Delete provisional rows outside the actual window or corrected appearance list.
   if(state.accountRefs)state.accountRefs=state.accountRefs.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
   state.originals=state.originals.filter(o=>o.observed<end&&work.some(w=>w.id===o.fixture&&w.start<=o.observed))
@@ -336,6 +341,8 @@ export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),
       if(item.reason?.startsWith('agreement')) state.model.agreement++
     }
   }
+  if(platforms.includes('Mastodon')&&load===read)
+    state.creatorMentions=await creatorMentions(state,work,now,load)
   if(onReplay)await onReplay({work,textOf:item=>transient.get(item)})
   state.checked=now
   return state

@@ -3,7 +3,7 @@ import inventory from './football-accounts.json' with {type:'json'}
 import {decodeSnowflakeDate} from '../src/lib/validate-x-url.ts'
 
 const key=(platform,handle)=>platform+'/'+handle.toLowerCase()
-const byKey=new Map(inventory.map(a=>[key(a.platform,a.handle),a]))
+const byKey=new Map(inventory.flatMap(a=>Object.entries(a.profiles).map(([platform,p])=>[key(platform,p.handle),a])))
 export const watchedX=handle=>byKey.has(key('X',handle))
 
 export function reference(value){
@@ -44,7 +44,7 @@ export function observeLinks(state,fixture,post,start,end){
   }
 }
 
-export function accountReport(state){
+export function accountReport(state,now=Date.now()){
   const seen=new Set(), found=new Map(), counts=new Map()
   for(const o of [...state.originals??[],...state.accountRefs??[]]){
     const r=reference(o.url)
@@ -54,8 +54,12 @@ export function accountReport(state){
     counts.set(k,(counts.get(k)??0)+1)
     if(!r.account)found.set(k,r)
   }
-  const rows=inventory.map(a=>({...a,count:counts.get(key(a.platform,a.handle))??0}))
-    .sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'en'))
+  const rows=inventory.map(a=>{
+    const end=Date.parse(a.watchalong?.end)
+    const recent=end<=now&&now-end<7*86400000
+    const count=Object.entries(a.profiles).reduce((n,[p,r])=>n+(counts.get(key(p,r.handle))??0),0)
+    return {...a,count,recent}
+  }).sort((a,b)=>Number(b.recent)-Number(a.recent)||b.count-a.count||a.name.localeCompare(b.name,'en'))
   // Suggest repeated, distinct public references only. Never auto-trust an account.
   const suggestions=[...found].filter(([k])=>counts.get(k)>=2)
     .map(([k,r])=>[r.platform,r.handle,counts.get(k)]).sort((a,b)=>b[2]-a[2]).slice(0,20)
