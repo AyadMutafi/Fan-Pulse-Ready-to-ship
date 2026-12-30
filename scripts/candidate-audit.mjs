@@ -64,6 +64,7 @@ export async function verifyCheckpoint(input,boot,games,{now=Date.now(),load=rea
   if(has('Mastodon'))platforms.push('Mastodon')
   if(['Lemmy','ForumSCP','MilanWorld','LePhoceen','ForosACB'].some(has))platforms.push('Communities')
   if(has('Forest')||has('Glory'))platforms.push('EPLThreads')
+  if(has('Brighton'))platforms.push('Brighton')
   let context
   // Rebuild appearance lists and timing independently. No reuse of stored timing
   // or source rows. Re-read supported threads with the discovery parsers.
