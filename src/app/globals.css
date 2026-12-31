@@ -725,7 +725,7 @@
 
 /* Hero numbers: Pulse Scores, sentiment %, vote counts */
 .brutalist-number {
-  font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -734,7 +734,7 @@
 
 /* Large display numbers (Ballon d'Or score, Pulse Score hero) */
 .brutalist-number-lg {
-  font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-weight: 900;
   font-size: clamp(1.5rem, 5vw, 2.5rem);
   font-variant-numeric: tabular-nums;
@@ -776,4 +776,21 @@
 html { scroll-padding-block: 5rem calc(5rem + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   [data-slot="dialog-content"], [data-slot="dialog-overlay"] { animation: none; }
+}
+
+/* Keep the weekly board operable with keyboard and motion preferences. */
+[data-testid="totw-pitch"] button {
+  transition: transform 150ms ease-out;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-testid="totw-pitch"] button:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="totw-pitch"] button,
+  [data-testid="totw-ranking"] button { transition: none; }
+  .animate-live-pulse, .live-dot, .animate-pulse { animation: none !important; }
+  .glass-card:hover, .glass-hover:hover, .glass-card:active, .glass-hover:active {
+    transition: none;
+    transform: none;
+  }
 }
