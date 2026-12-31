@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount } from './LiveNumbers'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
@@ -104,7 +105,7 @@ function BallotResults({
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-bold uppercase tracking-wide text-muted-foreground">Community pulse</span>
         <span className="tabular-nums font-semibold">
-          {total} {total === 1 ? 'vote' : 'votes'}
+          <LiveCount value={total}/> {total === 1 ? 'vote' : 'votes'}
         </span>
       </div>
       {dist && ranked.length > 0 ? (
@@ -125,7 +126,7 @@ function BallotResults({
                       </span>
                     )}
                   </span>
-                  <span className="tabular-nums font-semibold shrink-0">{pct}%</span>
+                  <span className="tabular-nums font-semibold shrink-0"><LiveCount value={pct}/>%</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-background">
                   <div
@@ -148,7 +149,7 @@ function BallotResults({
           <p className="text-xs text-muted-foreground">
             {total === 0
               ? 'Be the first to rate this player. Community breakdown unlocks at 20 votes.'
-              : `${total} of ${MIN_DISTRIBUTION_VOTES} votes needed to reveal the community split.`}
+              : <><LiveCount value={total}/> of {MIN_DISTRIBUTION_VOTES} votes needed to reveal the community split.</>}
           </p>
         </div>
       )}

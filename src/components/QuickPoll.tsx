@@ -1,4 +1,5 @@
 'use client'
+import { LiveCount, ReactionBar } from './LiveNumbers'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { verdicts } from '@/lib/participation'
@@ -74,20 +75,18 @@ export function QuickPoll({kind,target}:{kind:'report'|'match';target:string|num
   return (
     <fieldset disabled={pending||(!report&&!!saved)} className="mt-3 min-w-0 text-xs">
       <legend className="font-bold">{report?'Would you back this move?':'Was the result fair?'}</legend>
-      <div aria-hidden className="my-2 flex h-2 overflow-hidden rounded-full bg-muted">
-        {counts?.map((n,i)=><span key={i} className={colors[i]} style={{width:(total?100*n/total:0)+'%'}}/>)}
-      </div>
+      <ReactionBar colors={colors} counts={counts} className="my-2 h-2 overflow-hidden rounded-full bg-muted"/>
       <div className="grid grid-cols-3 gap-1">
         {verdicts.map((v,i)=><button key={v} type="button" aria-pressed={saved?.vote===v}
           aria-label={labels[i]+' · '+(counts?counts[i]+' votes':'tally unavailable')}
           onClick={()=>send(v)}
           className="min-h-14 min-w-0 rounded-xl border py-1 font-semibold hover:border-emerald-500 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/15">
           <span aria-hidden className="block text-xl">{icons[i]}</span>
-          {labels[i]} <span className="tabular-nums">{counts?.[i]??'—'}</span>
+          {labels[i]} <LiveCount value={counts?.[i]}/>
         </button>)}
       </div>
-      <p role="status" className="mt-1 text-muted-foreground">
-        {pending?'Saving…':error || (saved?'Saved · ':'')+(total===undefined?'':total+(total===1?' vote':' votes'))}
+      <p role="status" className="mt-1 min-h-4 text-muted-foreground">
+        {error || <>{pending?'Saving… · ':saved?'Saved · ':''}{total!==undefined && <><LiveCount value={total}/> {total===1?'vote':'votes'}</>}</>}
         {tally.isError && !error && ' · Live totals unavailable'}
       </p>
     </fieldset>

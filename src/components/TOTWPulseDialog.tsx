@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount } from './LiveNumbers'
 import { observedMood } from '@/lib/observed-mood'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, Check, Radio } from 'lucide-react'
@@ -108,7 +109,7 @@ export function TOTWPulseDialog({
           </dl>
           {observation && (
             <p className="text-sm text-center">
-              {observation.positive} of {observation.total} positive{observation.early ? ' · Early sample' : ''}
+              <LiveCount value={observation.positive}/> of <LiveCount value={observation.total}/> positive{observation.early ? ' · Early sample' : ''}
               <span className="block text-xs text-muted-foreground">Support lower bound {observation.supportFloor}% · Wilson interval</span>
             </p>
           )}
@@ -144,7 +145,7 @@ export function TOTWPulseDialog({
           )}
           <section className="rounded-xl border p-3">
             <p className="mb-2 text-xs text-muted-foreground">
-              Selection basis · {player.playerPosts}{' '}
+              Selection basis · <LiveCount value={player.playerPosts}/>{' '}
               {player.stats?.epl == null
                 ? 'reactions · Fan only'
                 : player.bpsMatches

@@ -1,4 +1,5 @@
 'use client'
+import { LiveCount } from './LiveNumbers'
 import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -82,7 +83,7 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
                   </span>
                   {p.mood && p.evidenceUrl && (
                     <span className="block text-xs font-medium">
-                      {p.mood.positive} of {p.mood.total} positive
+                      <LiveCount value={p.mood.positive}/> of <LiveCount value={p.mood.total}/> positive
                       {p.mood.early && <span className="text-amber-800 dark:text-amber-300"> · Early sample</span>}
                       {mode === 'trusted' && <span className="block text-muted-foreground">Support lower bound {p.mood.supportFloor}%</span>}
                     </span>
