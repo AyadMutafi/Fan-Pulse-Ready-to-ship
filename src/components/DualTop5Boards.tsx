@@ -1,6 +1,6 @@
 'use client'
 
-import { explanations, weekState } from '@/lib/week-status'
+import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ExternalLink, MessageSquare, ShieldCheck, TrendingUp } from 'lucide-react'
@@ -181,7 +181,7 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
           <MessageSquare className="mx-auto mb-3 size-8 text-amber-500" aria-hidden />
           <h3 className="text-base font-bold">No published Top 5</h3>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {explanations[weekState(data?.history, data?.matchweek ?? matchweek)]}
+            {topFiveGap(data?.history,data?.matchweek??matchweek) ?? explanations[weekState(data?.history, data?.matchweek ?? matchweek)]}
           </p>
         </div>
       ) : (

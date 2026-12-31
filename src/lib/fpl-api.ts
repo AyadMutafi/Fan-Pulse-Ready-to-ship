@@ -30,6 +30,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+import { confirmedFixtures } from './verified-finish'
 import { fplIdToCode, nameToCode } from '@/lib/epl-teams'
 
 const FPL_BOOTSTRAP_URL = 'https://fantasy.premierleague.com/api/bootstrap-static/'
@@ -277,11 +278,12 @@ export async function fetchFixtures(maxAgeMs = FIXTURES_TTL_MS): Promise<FPLFixt
       console.warn('[fpl-api] fixtures returned', res.status)
       return null
     }
-    const data = (await res.json()) as FPLFixtureRaw[]
+    let data = (await res.json()) as FPLFixtureRaw[]
     if (!Array.isArray(data)) {
       console.warn('[fpl-api] fixtures: unexpected shape')
       return null
     }
+    data = confirmedFixtures(data)
     fixturesCache = { data, fetchedAt: Date.now() }
     return data
   } catch (err) {

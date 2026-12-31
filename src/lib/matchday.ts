@@ -14,7 +14,6 @@ interface Result {
   fixtureId?: number | null
   provisional?: boolean
   savedOnly?: boolean
-  preview?: { author: string; excerpt: string; url: string }
   id: string
   league: string
   status: string

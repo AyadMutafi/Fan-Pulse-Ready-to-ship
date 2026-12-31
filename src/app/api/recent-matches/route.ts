@@ -1,5 +1,4 @@
 import { leagueTable, type LeagueTable } from '@/lib/epl-table'
-import { readablePost } from '@/lib/fan-post'
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
@@ -110,29 +109,6 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.kickoffAt.getTime() - b.kickoffAt.getTime())
       .slice(0, 3)
 
-    // A single read for the visible fixtures. Paid searches stay behind the discussion button.
-    const monitors = await db.feedMonitor.findMany({
-      where: { matchId: { in: recent.map(match => match.id) }, createdAt: { gte: new Date(now - 48 * 3600_000) } },
-      orderBy: { createdAt: 'desc' },
-      take: 60,
-      select: {
-        matchId: true,
-        posts: {
-          orderBy: { postedAt: 'desc' }, take: 6,
-          select: { author: true, content: true, url: true, postedAt: true },
-        },
-      },
-    }).catch(() => [])
-    const previews = new Map<string, { author: string; excerpt: string; url: string }>()
-    for (const monitor of monitors) {
-      if (!monitor.matchId || previews.has(monitor.matchId)) continue
-      const post = monitor.posts.find(p => p.author.trim() && readablePost(p) && p.postedAt.getTime() <= now &&
-        /^https:\/\/(?:(?:x|twitter)\.com\/[^/]+\/status\/\d+|(?:www\.)?reddit\.com\/r\/[^/]+\/comments\/)/i.test(p.url))
-      if (post) previews.set(monitor.matchId, {
-        author: post.author, url: post.url,
-        excerpt: post.content.length > 150 ? post.content.slice(0, 149).trimEnd() + '…' : post.content,
-      })
-    }
     function team(code: string) {
       const club = findEPLTeam(code)
       return { code, name: club?.name ?? names.get(code) ?? code, flag: club?.badge ?? '⚽', sentiment: null }
@@ -148,7 +124,6 @@ export async function GET(request: NextRequest) {
       status: m.status,
       provisional: m.provisional,
       savedOnly: !checked,
-      preview: previews.get(m.id),
       league: 'EPL',
       group: `Matchweek ${m.matchweek}`,
       minute: null,

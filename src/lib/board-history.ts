@@ -42,11 +42,12 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     const live = await buildProvisional(matchweek)
     if (live) results.set(matchweek,live)
   }
+  const coverage: Record<number,number> = {}
   if (!results.has(18)) {
     const approved=await approvedWeek18()
-    if (approved) results.set(18,approved)
+    if (approved?.result) results.set(18,approved.result)
+    else if(approved?.eligible) coverage[18]=approved.eligible
   }
-  const coverage: Record<number,number> = {}
   for (const {edition,round} of recovered as unknown as {edition:FanEdition;round:Round}[]) {
     if (results.has(round.week)) continue
     const replay = replayHistory(edition,round)

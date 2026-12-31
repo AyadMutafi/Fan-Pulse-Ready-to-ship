@@ -44,6 +44,14 @@ export async function chunk(path,state,jobs,fetchJob,limit=10,until=Infinity){
   save(path,state)
   return count
 }
+// Add both club hashtags to the match tag on the same approved feeds.
+// Keep old successes and failed keys. Do not replay the whole week on upgrade.
+export function pageJobs(work,cutoff){
+  return work.flatMap(w=>[...new Set(w.tags.slice(0,3).filter(Boolean))].flatMap(tag=>
+    urls(tag,w.start,cutoff).map((url,i)=>({w,url,id:w.id+' '+url,
+      platform:i===instances.length?'Bluesky':'Mastodon'}))))
+}
+
 export async function backfill(dir,only,seconds=55){
   const until=Date.now()+seconds*1000
   const base=folder(join(dir,'backfill'))
@@ -52,13 +60,19 @@ export async function backfill(dir,only,seconds=55){
   const backlog=(only?[only]:priority).map(week=>{
     const path=join(base,'2026-'+week+'.json')
     return {week,path,state:load(path)??empty(2026,week)}
-  }).filter(x=>!x.state.reviewComplete)
+  }).filter(x=>!x.state.reviewComplete||x.state.tagVersion!==2)
   if(!backlog.length)return
   const {week,path,state}=backlog.sort((a,b)=>(a.state.progress?.lastAttempt??0)-(b.state.progress?.lastAttempt??0))[0]
   if(state.season!==2026||state.week!==week||state.reviewOnly!==true)throw Error('Checkpoint mismatch')
   // Advance the scheduler even on a calendar failure. Never let a bad
   // roster starve other weeks, and keep the previous successful pages.
   state.progress??={done:[],failures:{}}
+  if(state.tagVersion!==2){
+    state.tagVersion=2
+    state.progress.finished=false
+    state.reviewComplete=false
+    delete state.decision
+  }
   state.progress.lastAttempt=Date.now()
   save(path,state)
   let roster
@@ -78,7 +92,7 @@ export async function backfill(dir,only,seconds=55){
   const now=Date.now()
   await cycle(boot,games,state,[],bounded,now,{},null,false,async({work})=>{
     if(state.pending.length||work.length!==10||state.timing?.cutoff!==cutoff)throw Error('Missing or changed inputs')
-    const jobs=work.flatMap(w=>urls(w.tags[0],w.start,cutoff).map((url,i)=>({w,url,id:w.id+' '+url,platform:i===instances.length?'Bluesky':'Mastodon'})))
+    const jobs=pageJobs(work,cutoff)
     if(state.progress.finished){
       // Page fetches and linked-original checks are separate resumable phases.
       // No OAuth, metered reads, retained text, or inferred approval.
@@ -87,7 +101,10 @@ export async function backfill(dir,only,seconds=55){
       for(let offset=0;offset<state.originals.length;offset+=4)
         batches.push({id:String(offset),originals:state.originals.slice(offset,offset+4)})
       const auditPath=join(base,'audit-'+week+'.json')
-      const prior=load(auditPath)??review
+      // An old partial batch can gain new URLs. Bind the audit to its exact inputs.
+      const signature=JSON.stringify(state.originals.map(o=>[o.fixture,o.url]))
+      const saved=load(auditPath)??review
+      const prior=saved.signature===signature?saved:{signature,results:{}}
       await chunk(auditPath,prior,batches,async batch=>{
         const result=await auditRound({...state,originals:batch.originals},boot,games,roster,state.timing,{},async url=>{
           await sleep(1100)

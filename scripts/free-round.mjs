@@ -1,3 +1,4 @@
+import {confirmedFixtures} from '../src/lib/verified-finish.ts'
 import {watchalongs} from './watchalong-comments.mjs'
 import {brighton,brightonPost,communityReplies} from './community-replies.mjs'
 import {creatorMentions,fixtureTag,officialTags,tagsIn} from './live-discussions.mjs'
@@ -383,7 +384,7 @@ export async function calendar(load=read){
   const [boot,fixtures]=await Promise.all([load(fpl+'bootstrap-static/'),load(fpl+'fixtures/')])
   const season=Number(boot.events.find(e=>e.id===1)?.deadline_time?.slice(0,4))
   if(!Number.isInteger(season)||season<2020||!fixtures.length) throw Error('Missing calendar')
-  return {boot,fixtures,season}
+  return {boot,fixtures:season===2026?confirmedFixtures(fixtures):fixtures,season}
 }
 
 export function coverage(state){

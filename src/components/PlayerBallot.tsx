@@ -224,7 +224,7 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
     <>
       {ballot?.provisional && (
         <p className="inline-flex w-fit items-center rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300">
-          {ballot.open ? 'Provisional · Voting open' : 'Provisional result'}
+          {ballot.open ? 'Voting open' : 'Fan votes recorded'}
         </p>
       )}
         {query.isError ? <button className="min-h-11 text-sm underline" onClick={() => query.refetch()}>Lineups unavailable · Retry</button>
@@ -271,7 +271,7 @@ function BallotForm({ fixture, home, away, target }: Props & { target?: WeeklyTa
               ))}
             </fieldset>
             <p role="status" className="min-h-5 text-sm">{pending ? 'Saving…' : message ||
-              (mine ? 'Your vote · ' + mine : ballot.closesAt ? 'Voting closes ' + new Date(ballot.closesAt).toLocaleString() : 'Provisional · Voting open')}</p>
+              (mine ? 'Your vote · ' + mine : ballot.closesAt ? 'Voting closes ' + new Date(ballot.closesAt).toLocaleString() : 'Voting open')}</p>
             {selected && playerSummary && (
               <BallotResults summary={playerSummary} playerName={selected.name} mine={mine} />
             )}

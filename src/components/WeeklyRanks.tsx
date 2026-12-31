@@ -1,5 +1,5 @@
 'use client'
-import { explanations, weekState } from '@/lib/week-status'
+import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { HomeBoards } from '@/lib/home-boards'
@@ -61,7 +61,7 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
       )}
       {data.awaiting || !data[mode].length ? (
         <p role="status" className="py-4 text-sm">
-          {explanations[weekState(data.history, data.matchweek)]}
+          {topFiveGap(data.history,data.matchweek) ?? explanations[weekState(data.history, data.matchweek)]}
         </p>
       ) : (
         <ol className="divide-y">

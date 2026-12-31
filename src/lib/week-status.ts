@@ -18,7 +18,7 @@ export function pipelineStatus(history:Calendar, games:Game[], receipts:Record<n
     const week = history.lastWeek-i
     const r = receipts[week] ?? {}
     const fixtures = games.filter(g=>g.event===week)
-    const finishedAt = r.finishedAt ?? null
+    const finishedAt = r.finishedAt && Date.parse(r.finishedAt)<=now ? r.finishedAt : null
     const finished = !!finishedAt || (fixtures.length>0 && fixtures.every(g=>g.finished))
     const active = !finished && fixtures.some(g=>g.started)
     const ranked = history.available.includes(week)
@@ -52,4 +52,10 @@ export function orderedWeeks(rows:Row[]) {
 }
 export function weekState(history:{weeks?:Row[]}|undefined, week:number):WeekState {
   return history?.weeks?.find(row=>row.week===week)?.state ?? 'unknown'
+}
+
+export function topFiveGap(history:{available:number[];coverage:Record<number,number>;weeks?:{week:number;finishedAt:string|null}[]}|undefined, week:number) {
+  if(!history?.weeks?.some(row=>row.week===week && row.finishedAt) || history.available.includes(week))return null
+  const n=history.coverage[week]??0
+  return n<5 ? 'MW '+week+' · Full time. '+n+'/5 players have verified fan evidence. '+(5-n)+' more needed for the Top 5.' : null
 }
