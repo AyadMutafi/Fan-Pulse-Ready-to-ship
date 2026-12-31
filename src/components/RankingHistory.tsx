@@ -56,6 +56,14 @@ export function SeasonRanks({data}: {data: HomeBoards}) {
       </p>
       {season.counted.length > 0 && <p className="my-2 text-xs">Included · {season.counted.map(w =>
         'MW ' + w + (season.live.includes(w) ? ' (provisional)' : '')).join(', ')}</p>}
+      {!!season.finishes?.length && <details className="my-3 rounded-xl border px-3 text-xs">
+        <summary className="cursor-pointer py-3 font-bold">{season.counted.length} ranked {season.counted.length===1?'week':'weeks'} · See contributors</summary>
+        {[...season.counted].reverse().map(w=><div key={w} className="mb-3">
+          <h4 className="font-semibold">MW {w}</h4>
+          {season.finishes.filter(p=>p.week===w).map(p=><a key={p.playerId} href={p.url} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-11 items-center underline">{p.name} · {p.team} ↗</a>)}
+        </div>)}
+      </details>}
       {!season.leaders.length && <p className="my-4" role="status">No verified weekly finishes through MW {season.through}.</p>}
       <ol className="divide-y">
         {season.leaders.map((p,i) => (

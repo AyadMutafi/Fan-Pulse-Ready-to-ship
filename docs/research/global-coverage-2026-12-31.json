@@ -1,0 +1,345 @@
+{
+  "asOf": "2026-12-30",
+  "checked": 1366,
+  "recognized": 0,
+  "rows": [
+    {
+      "player": "Bruno Fernandes",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 31,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "João Pedro",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 125,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Bukayo Saka",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 6,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Erling Haaland",
+      "attempts": [
+        "mastodon.social failed",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 77,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Pascal Groß",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 1,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Lamine Yamal",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 34,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Raphinha",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 25,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Arda Güler",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 6,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Kylian Mbappé",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 40,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Jude Bellingham",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 12,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Mattia Zaccagni",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 1,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Nico Paz",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 2,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Giacomo Calò",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Lautaro Martínez",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 6,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Adrien Rabiot",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 1,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Michael Olise",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 7,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Maximilian Mittelstädt",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Joshua Kimmich",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 2,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Patrik Schick",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 3,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Antonio Nusa",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 12,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Cristian Cásseres Jr.",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Florian Thauvin",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Souleymane Touré",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Esteban Lepaul",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Jonathan Clauss",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    },
+    {
+      "player": "Désiré Doué",
+      "attempts": [
+        "mastodon.social",
+        "mastodon.online",
+        "mstdn.social failed",
+        "mas.to",
+        "public.api.bsky.app failed"
+      ],
+      "links": 0,
+      "recognized": 0,
+      "covered": 0
+    }
+  ]
+}
