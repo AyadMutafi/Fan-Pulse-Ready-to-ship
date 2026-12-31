@@ -1,3 +1,4 @@
+import {discussionSource,linkedOriginals} from './free-evidence.mjs'
 import {liveItems} from './live-discussions.mjs'
 import {accountReport} from './account-watch.mjs'
 // Run on an existing private computer with Node 24. Never upload this directory.
@@ -70,7 +71,32 @@ function originPanel(report){
     ${table(['Source','Result','Posts'],rows)}`
 }
 
-export function dashboard(states,errors=[],now=Date.now(),aggregate=false,origins=null){
+// Counts only. Never echo checkpoint keys, account handles or source bodies.
+export function reviewRow(state){
+  const pool=linkedOriginals(state)
+  const candidates=pool.filter(row=>!discussionSource(row.url))
+  const signature=JSON.stringify(candidates.map(row=>[row.fixture,row.url]))
+  const review=state.auditVersion===3 && state.review?.version===3 && state.review.signature===signature ? state.review:null
+  const results=Object.values(review?.results??{})
+  const checked=results.reduce((n,r)=>n+Object.values(r.reasons??{}).reduce((a,b)=>a+b,0),0)
+  const manual=results.reduce((n,r)=>n+(r.reasons?.manualReview??0),0)
+  const failures=p=>p?Object.keys(p.failures??{}).length:'—'
+  return [state.week,pool.length,pool.length-candidates.length,checked,
+    Math.max(0,candidates.length-checked),checked?manual:'—',
+    failures(state.progress),failures(review?.progress)]
+}
+
+function recoveryPanel(checkpoints){
+  if(!checkpoints.length)return ''
+  const rows=checkpoints.map(reviewRow).sort((a,b)=>b[0]-a[0])
+  return `<h2>Linked X originals · recovery</h2>
+  <p>Discussion accounts can lead to replies but earn no credit. Remaining counts exclude those accounts.
+  Checks reflect saved archive batches only. Standalone checks of MW17–18 do not update these counts.
+  Failed pages and batches include outstanding retries. A dash means no result recorded.</p>
+  ${table(['MW','Links','Discussion accounts','Checked','Remaining','For review','Failed pages','Failed batches'],rows)}`
+}
+
+export function dashboard(states,errors=[],now=Date.now(),aggregate=false,origins=null,checkpoints=[]){
   const editions=[...recovered.map(r=>r.edition),...publishedFanWeeks]
   const archive=Array.from({length:16},(_,i)=>{
     const players=editions.filter(e=>e.matchweek===i+1).flatMap(e=>e.players)
@@ -91,6 +117,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false,origin
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
   ${originPanel(origins)}
+  ${recoveryPanel(checkpoints)}
   <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language counts use source metadata. Untagged posts require a unique language cue and model agreement for local suggestions. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
@@ -228,8 +255,19 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
   if(states.some(s=>s.week===18&&s.season===2026) && existsSync(summary)){
     try{origins=json(summary)}catch{errors.push('MW18 checks unavailable')}
   }
-  save(join(dir,'index.html'),dashboard(states,errors,Date.now(),false,origins))
-  save(join(dir,'summary.html'),dashboard(states,errors,Date.now(),true,origins))
+  const checkpoints=states.filter(s=>s.season===2026&&[17,18].includes(s.week)&&Array.isArray(s.originals))
+  for(let week=1;week<=15;week++){
+    const path=join(dir,'backfill','2026-'+week+'.json')
+    if(!existsSync(path))continue
+    try{
+      const s=json(path)
+      if(s.reviewOnly!==true||s.week!==week||s.season!==2026||!Array.isArray(s.originals))
+        throw Error('Checkpoint mismatch')
+      checkpoints.push(s)
+    }catch{errors.push('Archive checkpoint unavailable MW'+week)}
+  }
+  save(join(dir,'index.html'),dashboard(states,errors,Date.now(),false,origins,checkpoints))
+  save(join(dir,'summary.html'),dashboard(states,errors,Date.now(),true,origins,checkpoints))
   for(const error of errors) console.error(error)
   return errors.length===0
 }
