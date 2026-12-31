@@ -60,7 +60,17 @@ function watchPanel(state,aggregate,now,previous){
     </details>`
 }
 
-export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
+function originPanel(report){
+  if (!report?.reviewOnly || report.week!==18 || !report.counts) return ''
+  const rows = ['Mastodon','Bluesky'].flatMap(name=>
+    Object.entries(report.counts[name]??{}).map(([reason,n])=>[name,reason,n]))
+  return `<h2>MW18 · Original post checks</h2>
+    <p>Inventory · ${stamp(Date.parse(report.asOf))} UTC · Last origin read · ${stamp(Date.parse(report.lastRead))} UTC · ${report.cutoff?'Cutoff known':'Provisional window'}.
+    Leads require review. No ranking credit. Matched posts do not establish that an author is a supporter.</p>
+    ${table(['Source','Result','Posts'],rows)}`
+}
+
+export function dashboard(states,errors=[],now=Date.now(),aggregate=false,origins=null){
   const editions=[...recovered.map(r=>r.edition),...publishedFanWeeks]
   const archive=Array.from({length:16},(_,i)=>{
     const players=editions.filter(e=>e.matchweek===i+1).flatMap(e=>e.players)
@@ -80,6 +90,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false){
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
+  ${originPanel(origins)}
   <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language counts use source metadata. Untagged posts require a unique language cue and model agreement for local suggestions. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
     const c=coverage(s)
@@ -212,8 +223,13 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
     const {replay}=await import('./free-replay.mjs')
     states.push(...replay(process.env.FP_DISCOVERY_CACHE).filter(row=>!states.some(s=>s.week===row.week&&s.season===row.season)))
   }
-  save(join(dir,'index.html'),dashboard(states,errors,Date.now()))
-  save(join(dir,'summary.html'),dashboard(states,errors,Date.now(),true))
+  const summary=join(dir,'mw18-origin-summary.json')
+  let origins
+  if(states.some(s=>s.week===18&&s.season===2026) && existsSync(summary)){
+    try{origins=json(summary)}catch{errors.push('MW18 checks unavailable')}
+  }
+  save(join(dir,'index.html'),dashboard(states,errors,Date.now(),false,origins))
+  save(join(dir,'summary.html'),dashboard(states,errors,Date.now(),true,origins))
   for(const error of errors) console.error(error)
   return errors.length===0
 }
@@ -238,11 +254,12 @@ if(import.meta.main){
     const background=!args.includes('--offline') && !week && platforms.includes('Mastodon')
       ? Promise.allSettled([
           import('./backfill.mjs').then(m=>m.backfill(dir)),
+          import('./public-reactions.mjs').then(m=>m.verify(dir)),
           import('./transfer-daily.mjs').then(m=>m.daily(dir)),
         ]) : null
     const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'),verifyOnly)
     const partial=(await background)?.some(r=>r.status==='rejected')
-    if(partial)console.error('Historical or transfer tick failed. Private checkpoints retained.')
+    if(partial)console.error('Historical, origin or transfer tick failed. Private checkpoints retained.')
     if(!watch) process.exitCode=ok&&!partial?0:1
     else await pause(15*60000)
   }while(watch)
