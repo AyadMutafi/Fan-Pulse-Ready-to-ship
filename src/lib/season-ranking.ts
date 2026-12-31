@@ -21,6 +21,7 @@ export function seasonRanking(rounds: readonly RoundResult[], through: number) {
   const players = new Map<string, Leader>()
   const counted: number[] = []
   const live: number[] = []
+  const finishes: {week:number;playerId:string;name:string;team:string;url:string;score:number}[]=[]
   for (const w of [...weeks.keys()].sort((a,b) => a-b)) {
     const round = weeks.get(w)!
     const rows = homeBoards(round.pool).hyped
@@ -31,6 +32,7 @@ export function seasonRanking(rounds: readonly RoundResult[], through: number) {
       seen.add(p.playerId)
       const previous = players.get(p.playerId)
       const score = p.composite * 100
+      finishes.push({week:w,playerId:p.playerId,name:p.playerName,team:p.teamCode,url:p.evidenceUrl,score})
       const results = [...(previous?.results ?? []), {week:w, rank:p.rank, score, url:p.evidenceUrl, raw:raw.get(p.playerId)!}]
       players.set(p.playerId, {
         playerId:p.playerId, playerName:p.playerName, teamCode:p.teamCode, position:p.position,
@@ -48,5 +50,5 @@ export function seasonRanking(rounds: readonly RoundResult[], through: number) {
   ).slice(0,5).map(p => ({
     ...p, mood:evidencedRating(p.results.reduce((sum,r) => sum+r.raw,0)/p.results.length, p.results[0].url),
   }))
-  return { through, counted, live, leaders }
+  return { through, counted, live, leaders, finishes }
 }

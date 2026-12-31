@@ -1,3 +1,4 @@
+import {highlights} from '@/lib/density'
 import { reviewedDiscussions } from '@/lib/epl-discussions'
 import { publishedEplWeeks } from '@/lib/epl-weekly-editions'
 import { playerMood } from '@/lib/totw-view'
@@ -14,12 +15,12 @@ export function FansVsPerformance() {
     }]
   }).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 3)
   if (!latest || !comparisons?.length) {
-    const threads = reviewedDiscussions().slice(0, 3)
+    const {threads,archived} = highlights(reviewedDiscussions(), Date.now())
     if (!threads.length) return null
     return (
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="text-xl font-bold tracking-tight">From the stands</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Highlights from selected match discussions</p>
+        <p className="mt-1 text-sm text-muted-foreground">{archived?'Archive · Earlier match discussions':'This week’s match discussions'}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {threads.map(({ home, away, date, summary, source, url }) => (
             <article key={url} className="flex flex-col rounded-xl border bg-muted/40 px-4 pt-4 text-sm">

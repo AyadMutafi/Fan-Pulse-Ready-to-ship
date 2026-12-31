@@ -233,8 +233,17 @@ if(import.meta.main){
   const verifyOnly=args.includes('--verify')
   if(verifyOnly&&(!week||watch||platforms.length||args.includes('--offline')))throw Error('Use --verify WEEK alone')
   do{
+    // Run alongside the live worker under the existing launcher lock. Each
+    // historical request commits independently, even if the live pass times out.
+    const background=!args.includes('--offline') && !week && platforms.includes('Mastodon')
+      ? Promise.allSettled([
+          import('./backfill.mjs').then(m=>m.backfill(dir)),
+          import('./transfer-daily.mjs').then(m=>m.daily(dir)),
+        ]) : null
     const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'),verifyOnly)
-    if(!watch) process.exitCode=ok?0:1
+    const partial=(await background)?.some(r=>r.status==='rejected')
+    if(partial)console.error('Historical or transfer tick failed. Private checkpoints retained.')
+    if(!watch) process.exitCode=ok&&!partial?0:1
     else await pause(15*60000)
   }while(watch)
 }

@@ -74,13 +74,21 @@ export function decode(platform,p){
     return
   }
   if(platform==='Mastodon'){
+    // A federated status may omit url but still carry a canonical ActivityPub URI.
+    if(!p?.url && /^https:\/\/[a-z0-9.-]+\/users\/[\w.-]+\/statuses\/\d+$/i.test(p?.uri))p={...p,url:p.uri}
     if(p?.visibility!=='public'||p.reblog||p.edited_at||p.sensitive||p.account?.bot||
       !p.account?.acct||typeof p.content!=='string'||!/^https:\/\/[a-z0-9.-]+\/(?:@[\w.-]+\/\d+|users\/[\w.-]+\/statuses\/\d+)$/i.test(p.url)) return
     return {url:p.url,author:p.account.acct,time:Date.parse(p.created_at),language:p.language,
       text:p.content.replace(/<[^>]*>/g,' ').replace(/&#(?:39|x27);|&apos;/gi, "'").replace(/&\w+;/g,' ').replace(/\s+/g,' ').trim()}
   }
   if(platform!=='Bluesky') return
-  const m=/^at:\/\/(did:plc:[a-z2-7]{24})\/app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p?.uri)
+  // Search and thread APIs return PostView. A feed returns FeedViewPost.
+  if(p?.post && !p.uri){
+    if(p.reason||p.labels?.length)return
+    p=p.post
+  }
+  if(p?.record?.$type && p.record.$type!=='app.bsky.feed.post')return
+  const m=/^at:\/\/(did:(?:plc:[a-z2-7]{24}|web:[a-z0-9-]+(?:\.[a-z0-9-]+)+))\/app\.bsky\.feed\.post\/([a-z0-9]+)$/.exec(p?.uri)
   if(!m||m[1]!==p.author?.did||p.labels?.length||typeof p.record?.text!=='string') return
   return {url:'https://bsky.app/profile/'+m[1]+'/post/'+m[2],author:m[1],
     time:Date.parse(p.record.createdAt),text:p.record.text,language:p.record.langs?.[0]}
@@ -130,14 +138,18 @@ export function empty(season,week){
   return {season,week,reviewOnly:true,originals:[],items:[],players:[],sources:{},rejected:{mirror:0,invalid:0,repeat:0,unresolved:0,copyOrAuthor:0}}
 }
 
-export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null,deep=false,onReplay=null,previous=null){
+export async function cycle(boot,games,state,platforms,load=read,now=Date.now(),extra={},modelDir=null,deep=false,onReplay=null,previous=null,archiveRound=null){
   if(!games.length||games.some(g=>g.event!==state.week)) throw Error('Unexpected fixtures')
   const rows=(await load(liveUrl(state.week))).elements
   const elements=historicalElements(games,boot.elements)
   const aliases=dictionary(elements,extra)
   state.registered=elements.length
   const signature=digest(JSON.stringify(games.map(g=>[g.id,g.finished,g.team_h,g.team_a,g.team_h_score,g.team_a_score,g.kickoff_time])))
-  if(!state.timing||state.signature!==signature) state.timing=await timing(games,boot.teams,load,now).catch(()=>null)
+  if(archiveRound){
+    const cutoff=deadline(archiveRound,games)
+    if(archiveRound.week!==state.week||!cutoff||cutoff>now)throw Error('Invalid archived timing')
+    state.timing={cutoff,finishes:archiveRound.finishes}
+  }else if(!state.timing||state.signature!==signature) state.timing=await timing(games,boot.teams,load,now).catch(()=>null)
   state.signature=signature
   const end=Math.min(now,state.timing?.cutoff??now)
   state.players=[]

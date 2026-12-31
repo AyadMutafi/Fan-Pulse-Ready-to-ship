@@ -1,3 +1,4 @@
+import { approvedWeek18 } from './approved-week'
 import { pipelineStatus, defaultWeek } from './week-status'
 import receipts from './scan-receipts.json'
 import { fixtureSchedule } from './epl-fixtures'
@@ -40,6 +41,10 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     if (results.has(matchweek)) continue
     const live = await buildProvisional(matchweek)
     if (live) results.set(matchweek,live)
+  }
+  if (!results.has(18)) {
+    const approved=await approvedWeek18()
+    if (approved) results.set(18,approved)
   }
   const coverage: Record<number,number> = {}
   for (const {edition,round} of recovered as unknown as {edition:FanEdition;round:Round}[]) {
