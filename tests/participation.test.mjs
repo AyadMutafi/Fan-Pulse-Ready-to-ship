@@ -40,7 +40,7 @@ for (const shape of lib.shapes)
     assert.equal(lib.compareXI(shape, ids, pool, []), null)
   })
 
-test('context poll uses SQLite upserts, rejects unknown reports and suppresses small samples', async () => {
+test('context poll uses SQLite upserts, rejects unknown reports and returns exact context counts', async () => {
   const dir = mkdtempSync(tmpdir() + '/poll-')
   const db = new PrismaClient({ datasourceUrl: 'file:' + dir + '/test.db' })
   const target = 'https://example.org/report'
@@ -87,12 +87,14 @@ test('context poll uses SQLite upserts, rejects unknown reports and suppresses s
   try {
     const id = crypto.randomUUID()
     assert.equal((await post('yes', id, 1)).total, 1)
+    assert.equal((await post('no', id, 1)).vote, 'yes')
+    assert.deepEqual((await handlers.GET({headers:new Headers()})).totals['2026-27:match:1'],[1,0,0])
     for (const target of [2, 3, 4]) assert.equal((await post('yes', id, target)).status, 422)
     assert.equal((await post('bad')).status, 400)
     assert.equal((await post('yes', id, target + '2')).status, 422)
     assert.equal((await post('yes', id)).total, 1)
     assert.equal((await post('no', id)).total, 1)
-    for (let i = 2; i < 20; i++) assert.equal((await post('yes')).counts, null)
+    for (let i = 2; i < 20; i++) assert.deepEqual((await post('yes')).counts, [i-1,0,1])
     assert.deepEqual((await post('mixed')).counts, [18, 1, 1])
   } finally {
     await db.$disconnect()

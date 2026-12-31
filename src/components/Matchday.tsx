@@ -12,7 +12,7 @@ import { fanMood } from '@/lib/fan-mood'
 import ClubLogo from '@/components/common/ClubLogo'
 import { FanCardButton } from '@/components/common/FanCardButton'
 import { PlayerBallot } from './PlayerBallot'
-import { FanTalkPanel } from '@/components/FanTalkPanel'
+import { topFiveGap } from '@/lib/week-status'
 import { Dialog, DialogTitle, DialogDescription, DialogContent, DialogClose } from '@/components/ui/dialog'
 import { EPL_CLUBS, type EPLClubInfo } from '@/lib/epl-clubs'
 import { castVote, reactionReasons, revealedVote, type ReactionReason, completed, scoreline, upcoming, type Votes } from '@/lib/matchday'
@@ -487,7 +487,7 @@ function Results() {
                   <time dateTime={m.matchDate} className="text-xs text-slate-600 dark:text-slate-300">
                     {m.group && m.group + ' · '}{date(m.matchDate)}
                   </time>
-                  {m.provisional && <span className="ml-2 text-xs font-medium">Provisional</span>}
+                  <span className="ml-2 text-xs font-medium">FT</span>
                   <div className="mt-2 grid grid-cols-[1fr_auto_1fr] gap-2 items-center text-center text-sm font-medium">
                     <span className="flex flex-col items-center gap-1">
                       <ClubLogo code={m.homeTeam.code} name={m.homeTeam.name} size={28} />
@@ -503,21 +503,6 @@ function Results() {
                     <PlayerBallot fixture={m.fixtureId} home={m.homeTeam.code} away={m.awayTeam.code} />
                   )}
                   {m.fixtureId && Date.now()-Date.parse(m.matchDate)<7*86400000 && <QuickPoll key={m.fixtureId} kind="match" target={m.fixtureId}/>}
-                  {m.preview && (
-                    <blockquote className="mt-3 border-l-2 border-emerald-500 pl-3 text-sm">
-                      <p className="line-clamp-3 break-words">{m.preview.excerpt}</p>
-                      <a className="mt-1 block truncate text-xs font-semibold underline" href={m.preview.url} target="_blank" rel="noopener noreferrer">
-                        {m.preview.author} · View post
-                      </a>
-                    </blockquote>
-                  )}
-                  {/^[A-Z]{3}$/.test(m.homeTeam.code) && /^[A-Z]{3}$/.test(m.awayTeam.code) ? (
-                    <FanTalkPanel
-                      teamCodes={[m.homeTeam.code, m.awayTeam.code]}
-                      matchId={m.id}
-                      kickoff={m.matchDate}
-                    />
-                  ) : null}
                 </article>
                 {index === 5 && <MatchdaySponsor slot="results" />}
               </Fragment>
@@ -543,6 +528,7 @@ export default function Matchday() {
   const seasonReady = !!selected.data?.season
   const isProvisionalWeek = selected.data?.provisional
   const history = selected.data?.history ?? latest.data?.history
+  const gap = topFiveGap(history,history?.lastWeek??0)
   const votingWeek = history?.weeks?.find(w => w.week === history.lastWeek && w.active)?.week
 
   return (
@@ -590,6 +576,7 @@ export default function Matchday() {
                 Season
               </button>
             </div>
+          {gap && selectedWeek!==history?.lastWeek && <p className="mt-3 text-xs font-semibold">{gap}</p>}
           {votingWeek && (
             <a className="mt-3 block rounded-xl bg-emerald-700 px-3 py-3 text-center text-sm font-bold text-white" href="#rate-results">
               Vote now — MW{votingWeek} rankings drop after full time

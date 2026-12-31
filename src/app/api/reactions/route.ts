@@ -51,16 +51,18 @@ export async function POST(req: NextRequest) {
       topic TEXT NOT NULL,voter TEXT NOT NULL,choice TEXT NOT NULL,
       updated DATETIME DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(topic,voter))`
     const rows = await db.$transaction(async (tx) => {
-      await tx.$executeRaw`INSERT INTO ContextPoll(topic,voter,choice) VALUES(${topic},${voter},${vote})
+      if (kind === 'match') {
+        await tx.$executeRaw`INSERT INTO ContextPoll(topic,voter,choice) VALUES(${topic},${voter},${vote}) ON CONFLICT(topic,voter) DO NOTHING`
+      } else await tx.$executeRaw`INSERT INTO ContextPoll(topic,voter,choice) VALUES(${topic},${voter},${vote})
       ON CONFLICT(topic,voter) DO UPDATE SET choice=excluded.choice,updated=CURRENT_TIMESTAMP`
       return tx.$queryRaw<
-        { choice: string; n: bigint }[]
-      >`SELECT choice,count(*) AS n FROM ContextPoll WHERE topic=${topic} GROUP BY choice`
+        { choice: string; n: bigint; mine: bigint }[]
+      >`SELECT choice,count(*) AS n, MAX(CASE WHEN voter=${voter} THEN 1 ELSE 0 END) AS mine FROM ContextPoll WHERE topic=${topic} GROUP BY choice`
     })
     const counts = verdicts.map((v) => Number(rows.find((r) => r.choice === v)?.n ?? 0))
     const total = counts.reduce((a, b) => a + b, 0)
     const res = NextResponse.json(
-      { vote, total, counts: total >= 20 ? counts : null },
+      { vote:rows.find(r=>Number(r.mine)===1)?.choice, total, counts },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
     res.cookies.set(key, session, {
@@ -73,5 +75,28 @@ export async function POST(req: NextRequest) {
     return res
   } catch {
     return fail(503)
+  }
+}
+
+// One aggregate request for all visible context meters. No identities or ballot rows leave the server.
+export async function GET(req:NextRequest) {
+  if (!rateLimit('context-read:'+getClientIp(req),30,60000).ok)
+    return NextResponse.json({error:'Try later'},{status:429})
+  try {
+    const db=voteDb()
+    const table=await db.$queryRaw<{name:string}[]>`SELECT name FROM sqlite_master WHERE type='table' AND name='ContextPoll'`
+    const rows=table.length ? await db.$queryRaw<{topic:string;choice:string;n:bigint}[]>`
+      SELECT topic,choice,COUNT(*) AS n FROM ContextPoll
+      WHERE topic LIKE '2026-27:%' GROUP BY topic,choice` : []
+    const totals:Record<string,number[]>={}
+    for(const row of rows){
+      const i=verdicts.findIndex(v=>v===row.choice)
+      if(i<0 || !/^2026-27:(match|report):/.test(row.topic))continue
+      const counts=totals[row.topic]??=[0,0,0]
+      counts[i]=Number(row.n)
+    }
+    return NextResponse.json({totals},{headers:{'Cache-Control':'private, no-store'}})
+  } catch {
+    return NextResponse.json({error:'Poll totals unavailable'},{status:503})
   }
 }

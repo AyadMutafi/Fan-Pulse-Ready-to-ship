@@ -2,7 +2,7 @@
 
 import TransferReactions, { type ReactionSample } from './TransferReactions'
 import { useState, useSyncExternalStore } from 'react'
-import { ArrowRight, BadgeCheck, ThumbsUp, ThumbsDown, Meh, Share2 } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Share2 } from 'lucide-react'
 import ClubLogo from '@/components/common/ClubLogo'
 import ShareableTransferCard from '@/components/ShareableTransferCard'
 
@@ -204,11 +204,16 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           {saga.status === 'debunked' ? 'Would this have been a good signing?' : `Good move for ${saga.toClubName || 'the club'}?`}
         </p>
 
-        {/* Voting buttons */}
+        <div className="my-2 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+          {(['good','mixed','bad'] as const).map((key,i)=><span key={key}
+            className={['bg-orange-500','bg-amber-400','bg-sky-500'][i]}
+            style={{width:(total?100*voteCounts[key]/total:0)+'%'}}/>)}
+        </div>
         <div className="flex gap-1.5">
           <button
             onClick={(e) => handleVote('good', e)}
             disabled={voting}
+            aria-label={'Backing · '+voteCounts.good+' votes'}
             aria-pressed={userVote === 'good'}
             className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'good'
@@ -216,12 +221,12 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#10B981]/10 text-foreground hover:bg-[#10B981]/20'
             } disabled:opacity-50`}
           >
-            <ThumbsUp className="size-3" />
-            Good
+            <span><span className="block text-lg" aria-hidden>🔥</span>Backing {voteCounts.good}</span>
           </button>
           <button
             onClick={(e) => handleVote('mixed', e)}
             disabled={voting}
+            aria-label={'Mixed · '+voteCounts.mixed+' votes'}
             aria-pressed={userVote === 'mixed'}
             className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'mixed'
@@ -229,12 +234,12 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#F59E0B]/10 text-foreground hover:bg-[#F59E0B]/20'
             } disabled:opacity-50`}
           >
-            <Meh className="size-3" />
-            Mixed
+            <span><span className="block text-lg" aria-hidden>😐</span>Mixed {voteCounts.mixed}</span>
           </button>
           <button
             onClick={(e) => handleVote('bad', e)}
             disabled={voting}
+            aria-label={'Cooling · '+voteCounts.bad+' votes'}
             aria-pressed={userVote === 'bad'}
             className={`min-h-11 flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
               userVote === 'bad'
@@ -242,8 +247,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#EF4444]/10 text-foreground hover:bg-[#EF4444]/20'
             } disabled:opacity-50`}
           >
-            <ThumbsDown className="size-3" />
-            Bad
+            <span><span className="block text-lg" aria-hidden>🧊</span>Cooling {voteCounts.bad}</span>
           </button>
         </div>
 
@@ -251,12 +255,6 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
         {/* Confirmed vote totals */}
         {total > 0 && (
           <div className="mt-2.5 space-y-1.5">
-            <div className="flex justify-between gap-1 text-xs tabular-nums">
-              <span>Good {voteCounts.good}</span>
-              <span>Mixed {voteCounts.mixed}</span>
-              <span>Bad {voteCounts.bad}</span>
-            </div>
-
             {/* Fan Pulse score + vote count */}
             <div className="flex items-center justify-between text-[10px]">
               <span className="font-bold text-[#1A1A1A] dark:text-white">

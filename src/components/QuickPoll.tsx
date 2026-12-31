@@ -1,79 +1,94 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { verdicts } from '@/lib/participation'
+import { validReceipt, isSplit, type Receipt } from '@/lib/poll-receipt'
 
-export function QuickPoll({ kind, target }: { kind: 'report' | 'match'; target: string | number }) {
-  const [saved, setSaved] = useState<{ vote: string; total: number; counts: number[] | null }>()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
-  const report = kind === 'report'
-  const key = report ? 'fp:report:2026-27:' + target : null
-  useEffect(() => {
-    if (!key) return
-    try {
-      const receipt = JSON.parse(localStorage.getItem(key) ?? 'null')
-      if (receipt && verdicts.includes(receipt.vote) && Number.isSafeInteger(receipt.total) &&
-          receipt.total > 0 && Date.now() - receipt.time < 21 * 86400000) {
-        setSaved({vote:receipt.vote, total:receipt.total, counts:null})
-      }
-    } catch { /* Voting works without device storage. */ }
-  }, [key])
-  async function send(vote: string) {
-    if (pending || saved?.vote === vote) return
+type Totals = Record<string,number[]>
+const queryKey=['context-poll-totals']
+const memory = new Map<string,Receipt>()
+const locks = new Set<string>()
+function restore(key:string) {
+  let value:unknown=memory.get(key)
+  try { value=JSON.parse(localStorage.getItem(key)??'null')??value } catch {}
+  return validReceipt(value,Date.now())?value:undefined
+}
+async function totals({signal}:{signal:AbortSignal}):Promise<Totals> {
+  const res=await fetch('/api/reactions',{signal,cache:'no-store'})
+  if(!res.ok)throw Error('Unavailable')
+  const data=await res.json()
+  if(!data?.totals || typeof data.totals!=='object' || Array.isArray(data.totals) ||
+    !Object.values(data.totals).every(isSplit))throw Error('Invalid totals')
+  return data.totals
+}
+export function QuickPoll({kind,target}:{kind:'report'|'match';target:string|number}) {
+  const report=kind==='report'
+  const topic='2026-27:'+kind+':'+target
+  const key='fp:'+kind+':2026-27:'+target
+  const client=useQueryClient()
+  const tally=useQuery({queryKey,queryFn:totals,staleTime:30000,retry:false,refetchInterval:60000})
+  const [saved,setSaved]=useState<Receipt>()
+  const [pending,setPending]=useState(false)
+  const [error,setError]=useState('')
+  const active=useRef(key)
+  useEffect(()=>{
+    active.current=key
+    const read=()=>setSaved(restore(key))
+    read()
+    window.addEventListener('storage',read)
+    return ()=>window.removeEventListener('storage',read)
+  },[key])
+  const counts=tally.data ? tally.data[topic]??[0,0,0] : saved?.counts
+  const total=counts?.reduce((a,b)=>a+b,0)
+  const labels=report?['Backing','Mixed','Cooling']:['Fair','Unsure','Robbed']
+  const icons=report?['🔥','😐','🧊']:['🤝','🤔','🤬']
+  const colors=report?['bg-orange-500','bg-amber-400','bg-sky-500']:['bg-emerald-500','bg-amber-400','bg-rose-500']
+  async function send(vote:string){
+    const existing=restore(key)??saved
+    if(locks.has(key)||pending||existing&&(!report||existing.vote===vote))return
+    locks.add(key)
     setPending(true)
     setError('')
-    try {
-      const res = await fetch('/api/reactions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-FanPulse-Ballot': '1' },
-        body: JSON.stringify({ kind, target, vote }),
-        signal: AbortSignal.timeout(12000),
-      })
-      if (!res.ok) {
-        setError(
-          res.status === 422
-            ? 'Poll closed.'
-            : res.status === 429
-              ? 'Try again in a minute.'
-              : 'Could not save. Try again.',
-        )
-        return
-      }
-      const data = await res.json()
-      if (data.vote !== vote || !Number.isSafeInteger(data.total) || data.total < 1) throw Error()
-      setSaved(data)
-      if (key) {
-        try { localStorage.setItem(key, JSON.stringify({vote, total:data.total, time:Date.now()})) }
-        catch { /* The server has already confirmed the vote. */ }
-      }
-    } catch {
-      setError('Could not confirm your vote. Try again.')
-    } finally {
+    try{
+      const res=await fetch('/api/reactions',{method:'POST',
+        headers:{'Content-Type':'application/json','X-FanPulse-Ballot':'1'},
+        body:JSON.stringify({kind,target,vote}),signal:AbortSignal.timeout(12000)})
+      if(!res.ok)throw Error(res.status===422?'Poll closed.':'Could not save. Try again.')
+      const data=await res.json()
+      const receipt={vote:data.vote,total:data.total,counts:data.counts,time:Date.now()}
+      if(!validReceipt(receipt,Date.now()) || !isSplit(receipt.counts) || report&&receipt.vote!==vote)
+        throw Error('Invalid receipt')
+      memory.set(key,receipt)
+      try {localStorage.setItem(key,JSON.stringify(receipt))}catch{}
+      if(active.current===key)setSaved(receipt)
+      await client.cancelQueries({queryKey})
+      client.setQueryData<Totals>(queryKey,prev=>prev?{...prev,[topic]:receipt.counts}:prev)
+      void client.invalidateQueries({queryKey})
+    }catch(e){
+      setError(e instanceof Error && e.message==='Poll closed.'?e.message:'Could not confirm vote. Try again.')
+    }finally{
+      locks.delete(key)
       setPending(false)
     }
   }
   return (
-    <fieldset disabled={pending} className="mt-3 text-xs">
-      <legend className="font-bold">{report ? 'Would you back this move?' : 'Was the result fair?'}</legend>
-      <div className="mt-2 grid grid-cols-3 gap-1">
-        {verdicts.map((v, i) => (
-          <button
-            key={v}
-            aria-pressed={saved?.vote === v}
-            onClick={() => send(v)}
-            className="min-h-11 rounded-lg border font-semibold aria-pressed:bg-emerald-700 aria-pressed:text-white hover:border-emerald-500"
-          >
-            {(report ? ['Good', 'Mixed', 'Bad'] : ['Yes', 'Unsure', 'No'])[i]}
-            {saved?.counts && ' · ' + saved.counts[i]}
-          </button>
-        ))}
+    <fieldset disabled={pending||(!report&&!!saved)} className="mt-3 min-w-0 text-xs">
+      <legend className="font-bold">{report?'Would you back this move?':'Was the result fair?'}</legend>
+      <div aria-hidden className="my-2 flex h-2 overflow-hidden rounded-full bg-muted">
+        {counts?.map((n,i)=><span key={i} className={colors[i]} style={{width:(total?100*n/total:0)+'%'}}/>)}
+      </div>
+      <div className="grid grid-cols-3 gap-1">
+        {verdicts.map((v,i)=><button key={v} type="button" aria-pressed={saved?.vote===v}
+          aria-label={labels[i]+' · '+(counts?counts[i]+' votes':'tally unavailable')}
+          onClick={()=>send(v)}
+          className="min-h-14 min-w-0 rounded-xl border py-1 font-semibold hover:border-emerald-500 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-500/15">
+          <span aria-hidden className="block text-xl">{icons[i]}</span>
+          {labels[i]} <span className="tabular-nums">{counts?.[i]??'—'}</span>
+        </button>)}
       </div>
       <p role="status" className="mt-1 text-muted-foreground">
-        {pending
-          ? 'Saving…'
-          : error ||
-            (saved ? 'Saved · ' + saved.total + (saved.total === 1 ? ' vote' : ' votes') +
-              (report ? ' at last vote' : saved.counts ? '' : ' · Split at 20 votes') : '')}
+        {pending?'Saving…':error || (saved?'Saved · ':'')+(total===undefined?'':total+(total===1?' vote':' votes'))}
+        {tally.isError && !error && ' · Live totals unavailable'}
       </p>
     </fieldset>
   )

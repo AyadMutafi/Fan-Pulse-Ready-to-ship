@@ -8,7 +8,7 @@ const cast = process.env.FANPULSE_TEST_VOTE === '1'
 if (cast) assert.ok(['localhost','127.0.0.1'].includes(url.hostname))
 const names = ['Home','Transfers','Sentiments','TOTW','Fantasy']
 const targets = ['home','transfers','sentiments','totw','fpl']
-const votes = ['Good','Mixed','Bad']
+const votes = ['Backing','Mixed','Cooling']
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH})
 try {
   for (const width of [360,1280]) {
@@ -51,7 +51,7 @@ try {
             assert.ok(total>0)
             receipts.push(total)
           }
-          await card.getByText(new RegExp('Saved · '+receipts[j]+' votes? ')).waitFor()
+          await card.getByText(new RegExp('Saved · '+receipts[j]+' votes?')).waitFor()
           assert.equal(await button.getAttribute('aria-pressed'),'true')
         }
       }
