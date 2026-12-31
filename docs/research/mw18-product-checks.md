@@ -29,4 +29,3 @@ The default Hermes job uses atomic private checkpoints and a 55-second historica
 - Ran node scripts/backfill.mjs 14 against a private checkpoint copy, followed by node scripts/free-evidence.mjs 14 in its backfill directory.
 - Chromium at 360px and 1280px in both themes, using the branch components and an isolated SQLite database. Captured FPL inputs and stubbed unrelated dependencies. Checked ten result meters, sixteen report meters, archive collapse, reload after voting, browser errors and page width. No live ballots were cast.
 - The three fair-poll choices preserve the old yes, mixed and no mapping. The heat gauge maps to positive, mixed and negative votes. Counts now appear below 20 only for contextual polls. This is a deliberate visibility change. No individual identities are returned. Clearing both browser storage and cookies resets device identity.
-
