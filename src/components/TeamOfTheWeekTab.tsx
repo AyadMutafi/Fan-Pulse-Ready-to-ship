@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount, useSectionReveal } from './LiveNumbers'
 import { explanations, weekState, labels } from '@/lib/week-status'
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -21,6 +22,7 @@ export default function TeamOfTheWeekTab() {
   const [sharing, setSharing] = useState(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const reduced = useReducedMotion()
+  const reveal = useSectionReveal()
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['weekly-fan-xi', type, week],
     queryFn: ({ signal }) => fetchTOTW(week, type, signal),
@@ -36,7 +38,7 @@ export default function TeamOfTheWeekTab() {
   const returnFocus = () => trigger.current?.focus()
   const line = crisis ? 'bg-rose-500' : 'bg-emerald-600'
   return (
-    <section aria-labelledby="xi-title" className="mx-auto max-w-md pb-14">
+    <section ref={reveal} aria-labelledby="xi-title" className="mx-auto max-w-md pb-14">
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-black uppercase tracking-widest">
         {(['totw', 'flops'] as const).map((key) => {
           const Icon = key === 'totw' ? Zap : Shield
@@ -77,7 +79,7 @@ export default function TeamOfTheWeekTab() {
         {ready && (
           <p className="mt-1.5 text-xs text-muted-foreground">
             MW {mw} · {provisional ? 'Provisional reactions' : data?.history?.coverage?.[mw] ? 'Recovered lineup' : 'Locked lineup'} ·{' '}
-            {Math.min(...samples)}–{Math.max(...samples)} reactions per player
+            <LiveCount value={Math.min(...samples)}/>–<LiveCount value={Math.max(...samples)}/> reactions per player
           </p>
         )}
       </div>
@@ -94,7 +96,7 @@ export default function TeamOfTheWeekTab() {
           </button>
         </div>
       ) : ready ? (
-        <div
+        <div data-testid="totw-pitch"
           aria-label={(provisional ? 'Provisional ' : '') + (crisis ? 'Crisis XI pitch' : 'Elite XI pitch')}
           className={`relative flex w-full max-w-full aspect-[.76] min-h-[418px] flex-col justify-around overflow-hidden rounded-[2rem] border-2 px-2 py-4 shadow-lg ${crisis ? 'border-rose-900/30 bg-rose-200 dark:bg-rose-950' : 'border-emerald-950/15 bg-emerald-900/35 dark:bg-emerald-950'}${provisional ? ' saturate-[.85]' : ''}`}
         >

@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount, useSectionReveal } from './LiveNumbers'
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Globe2, Plus, Share2, Trophy, X } from 'lucide-react'
 import type { GlobalPulse } from '@/lib/global-pulse'
@@ -22,13 +23,13 @@ function Worldwide({ pulse }: { pulse: GlobalPulse }) {
       <li key={p.id}><details>
         <summary className="flex cursor-pointer items-center gap-3 py-3">
           <b className="text-lg text-emerald-700 dark:text-emerald-300">{i+1}</b>
-          <span className="flex-1 text-sm font-bold">{p.name}<small className="block font-normal">{p.club} · {p.reactions} reactions</small></span>
+          <span className="flex-1 text-sm font-bold">{p.name}<small className="block font-normal">{p.club} · <LiveCount value={p.reactions}/> reactions</small></span>
           {p.mood&&p.urls[0]&&<span role="img" aria-label={p.mood.label} className="text-3xl">{p.mood.emoji}</span>}
           <ChevronDown size={16}/>
         </summary>
         {p.urls.map((url,j)=><a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 px-2 text-xs underline">Fan source {j+1}<ArrowUpRight size={14}/></a>)}
       </details></li>)}</ol>:
-      <p className="my-3 rounded-xl bg-muted p-3 text-sm">Waiting for verified fan reactions. {pulse.covered} of {pulse.candidates.length} players have evidence. The ranking opens at five.</p>}
+      <p className="my-3 rounded-xl bg-muted p-3 text-sm">Waiting for verified fan reactions. <LiveCount value={pulse.covered}/> of <LiveCount value={pulse.candidates.length}/> players have evidence. The ranking opens at five.</p>}
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
       <label htmlFor="competition" className="text-sm font-bold">Rating shortlist</label>
       <select className="min-h-11 rounded-xl border bg-background px-2 text-sm" id="competition" value={selected} onChange={e=>setSelected(Number(e.target.value))}>
@@ -106,7 +107,8 @@ export function GlobalPlayerPulse({pulse,loading,failed,retry}:{
   pulse?:GlobalPulse;loading:boolean;failed:boolean;retry:()=>void
 }) {
   const [mine,setMine]=useState(false)
-  return <section id="global-pulse" aria-labelledby="pulse-title" className="mt-5 grid scroll-mt-24 overflow-hidden rounded-3xl border bg-card md:grid-cols-[2fr_3fr]">
+  const reveal=useSectionReveal()
+  return <section ref={reveal} id="global-pulse" aria-labelledby="pulse-title" className="mt-5 grid scroll-mt-24 overflow-hidden rounded-3xl border bg-card md:grid-cols-[2fr_3fr]">
     <div className="relative isolate flex flex-col justify-between overflow-hidden bg-[#052e28] p-5 text-white sm:p-7">
       <div className="pointer-events-none absolute -right-16 -top-16 -z-10 rotate-12 text-emerald-300/20 md:top-8">
         <Globe2 size={278} strokeWidth={0.45}/>

@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount, ReactionBar } from './LiveNumbers'
 import TransferReactions, { type ReactionSample } from './TransferReactions'
 import { useState, useSyncExternalStore } from 'react'
 import { ArrowRight, BadgeCheck, Share2 } from 'lucide-react'
@@ -204,11 +205,9 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
           {saga.status === 'debunked' ? 'Would this have been a good signing?' : `Good move for ${saga.toClubName || 'the club'}?`}
         </p>
 
-        <div className="my-2 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-          {(['good','mixed','bad'] as const).map((key,i)=><span key={key}
-            className={['bg-orange-500','bg-amber-400','bg-sky-500'][i]}
-            style={{width:(total?100*voteCounts[key]/total:0)+'%'}}/>)}
-        </div>
+        <ReactionBar counts={[voteCounts.good,voteCounts.mixed,voteCounts.bad]}
+          colors={['bg-orange-500','bg-amber-400','bg-sky-500']}
+          className="my-2 h-2 overflow-hidden rounded-full bg-muted"/>
         <div className="flex gap-1.5">
           <button
             onClick={(e) => handleVote('good', e)}
@@ -221,7 +220,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#10B981]/10 text-foreground hover:bg-[#10B981]/20'
             } disabled:opacity-50`}
           >
-            <span><span className="block text-lg" aria-hidden>🔥</span>Backing {voteCounts.good}</span>
+            <span><span className="block text-lg" aria-hidden>🔥</span>Backing <LiveCount value={voteCounts.good}/></span>
           </button>
           <button
             onClick={(e) => handleVote('mixed', e)}
@@ -234,7 +233,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#F59E0B]/10 text-foreground hover:bg-[#F59E0B]/20'
             } disabled:opacity-50`}
           >
-            <span><span className="block text-lg" aria-hidden>😐</span>Mixed {voteCounts.mixed}</span>
+            <span><span className="block text-lg" aria-hidden>😐</span>Mixed <LiveCount value={voteCounts.mixed}/></span>
           </button>
           <button
             onClick={(e) => handleVote('bad', e)}
@@ -247,7 +246,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 : 'bg-[#EF4444]/10 text-foreground hover:bg-[#EF4444]/20'
             } disabled:opacity-50`}
           >
-            <span><span className="block text-lg" aria-hidden>🧊</span>Cooling {voteCounts.bad}</span>
+            <span><span className="block text-lg" aria-hidden>🧊</span>Cooling <LiveCount value={voteCounts.bad}/></span>
           </button>
         </div>
 
@@ -264,7 +263,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
                 Fan Pulse: <span className="font-bold" style={{ color: '#00A862' }}>{pulseScore}/10</span>
               </span>
               <span className="text-[#6B7280] dark:text-gray-400">
-                {total} {total === 1 ? 'vote' : 'votes'}
+                <LiveCount value={total}/> {total === 1 ? 'vote' : 'votes'}
               </span>
             </div>
           </div>

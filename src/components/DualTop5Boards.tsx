@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount } from './LiveNumbers'
 import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -65,7 +66,7 @@ function BoardRow({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold">{entry.playerName}</span>
           <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {entry.teamCode} · {entry.position} · {entry.reactions} reactions
+            {entry.teamCode} · {entry.position} · <LiveCount value={entry.reactions}/> reactions
           </span>
         </span>
         <span className="text-right">

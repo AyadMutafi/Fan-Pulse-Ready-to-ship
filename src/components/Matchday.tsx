@@ -1,5 +1,6 @@
 'use client'
 
+import { LiveCount, useSectionReveal } from './LiveNumbers'
 import { GlobalPlayerPulse } from './GlobalPlayerPulse'
 import { QuickPoll } from './QuickPoll'
 import { BoardWeeks } from './BoardWeeks'
@@ -201,7 +202,7 @@ function ClubBallot() {
                 className={`mt-auto text-xs tabular-nums [overflow-wrap:anywhere] ${vote ? 'text-foreground' : 'text-emerald-800 dark:text-emerald-300 font-semibold'}`}
               >
                 {vote
-                  ? `${vote.score}/100 · ${vote.count} ${vote.count === 1 ? 'vote' : 'votes'}`
+                  ? <>{vote.score}/100 · <LiveCount value={vote.count}/> {vote.count === 1 ? 'vote' : 'votes'}</>
                   : mine
                     ? 'Change vote'
                     : 'Vote'}
@@ -269,13 +270,13 @@ function ClubBallot() {
               {saving ? <p role="status">Vote saved. Updating totals…</p> : result?.split ? (
                 result.count === 1 ? <p>You’re the first to vote. Check back for the fan split.</p> :
                 <div className="space-y-2 text-sm">
-                  <p className="font-semibold">{result.count} votes including yours</p>
+                  <p className="font-semibold"><LiveCount value={result.count}/> votes including yours</p>
                   {(['positive', 'mixed', 'negative'] as const).map(key => {
                     const count = result.split![key]
                     const pct = Math.round(100 * count / result.count)
                     return (
                       <div key={key}>
-                        <div className="flex justify-between"><span className="capitalize">{key}</span><span>{count} · {pct}%</span></div>
+                        <div className="flex justify-between"><span className="capitalize">{key}</span><span><LiveCount value={count}/> · {pct}%</span></div>
                         <div aria-hidden className="mt-1 h-2 rounded-full bg-muted">
                           <div className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400" style={{width: pct + '%'}} />
                         </div>
@@ -456,6 +457,7 @@ function Fixtures() {
 }
 
 function Results() {
+  const reveal = useSectionReveal()
   const { ballot } = useClubBallot()
   const results = useQuery({
     queryKey: ['results'],
@@ -468,7 +470,7 @@ function Results() {
   })
   return (
     <>
-      <section id="rate-results" className="scroll-mt-24">
+      <section ref={reveal} id="rate-results" className="scroll-mt-24">
         <h2 className="text-xl font-bold tracking-tight mb-3">Premier League results</h2>
         {results.data?.matches[0]?.savedOnly && (
           <p className="mb-3 text-sm text-muted-foreground">Showing saved results while the latest scores are unavailable.</p>

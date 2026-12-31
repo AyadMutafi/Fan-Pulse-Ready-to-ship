@@ -1,4 +1,5 @@
 'use client'
+import { LiveCount } from './LiveNumbers'
 import { useState } from 'react'
 import type { HomeBoards } from '@/lib/home-boards'
 import type { TOTWPlayerData } from '@/lib/totw-view'
@@ -43,7 +44,7 @@ export function Trending({ data }: { data: HomeBoards }) {
             {p.name} · {p.club}
           </b>
           <span>
-            {split ? p.positive + ' positive · ' + p.negative + ' negative' : p.volume + ' reactions'} ↗
+            {split ? <><LiveCount value={p.positive}/> positive · <LiveCount value={p.negative}/> negative</> : <><LiveCount value={p.volume}/> reactions</>} ↗
           </span>
         </a>
       ))}
