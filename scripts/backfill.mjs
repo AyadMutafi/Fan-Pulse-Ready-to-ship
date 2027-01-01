@@ -1,6 +1,6 @@
 // Discovery only. No credentials, database client, scores or public writes.
 import {calendar,read,cycle,empty,ingest} from './free-round.mjs'
-import {auditRound} from './free-evidence.mjs'
+import {auditRound,discussionSource,linkedOriginals} from './free-evidence.mjs'
 import {liveUrl} from '../src/lib/round-feeds.ts'
 import {postIdentity} from '../src/lib/fan-xi.ts'
 import {deadline} from '../src/lib/day-one.ts'
@@ -26,8 +26,10 @@ export function urls(tag,start,end){
 export async function chunk(path,state,jobs,fetchJob,limit=10,until=Infinity){
   const progress=state.progress??={done:[],failures:{}}
   let count=0
-  for(const job of jobs){
-    if(progress.done.includes(job.id)||progress.failures[job.id]>=3)continue
+  // Make one pass over unseen pages before retrying failed reads.
+  const pending=jobs.filter(j=>!progress.done.includes(j.id)&&!(progress.failures[j.id]>=3))
+  pending.sort((a,b)=>(progress.failures[a.id]??0)-(progress.failures[b.id]??0))
+  for(const job of pending){
     if(count>=limit||Date.now()>=until)break
     count++
     try{
@@ -60,7 +62,7 @@ export async function backfill(dir,only,seconds=55){
   const backlog=(only?[only]:priority).map(week=>{
     const path=join(base,'2026-'+week+'.json')
     return {week,path,state:load(path)??empty(2026,week)}
-  }).filter(x=>!x.state.reviewComplete||x.state.tagVersion!==2)
+  }).filter(x=>!x.state.reviewComplete||x.state.tagVersion!==2||x.state.auditVersion!==3)
   if(!backlog.length)return
   const {week,path,state}=backlog.sort((a,b)=>(a.state.progress?.lastAttempt??0)-(b.state.progress?.lastAttempt??0))[0]
   if(state.season!==2026||state.week!==week||state.reviewOnly!==true)throw Error('Checkpoint mismatch')
@@ -70,6 +72,11 @@ export async function backfill(dir,only,seconds=55){
   if(state.tagVersion!==2){
     state.tagVersion=2
     state.progress.finished=false
+    state.reviewComplete=false
+    delete state.decision
+  }
+  if(state.auditVersion!==3){
+    state.auditVersion=3
     state.reviewComplete=false
     delete state.decision
   }
@@ -97,14 +104,18 @@ export async function backfill(dir,only,seconds=55){
       // Page fetches and linked-original checks are separate resumable phases.
       // No OAuth, metered reads, retained text, or inferred approval.
       const review=state.review??={results:{}}
+      // Filter known non-fan sources locally, before consuming a tick.
+      const pool=linkedOriginals(state)
+      const candidates=pool.filter(row=>!discussionSource(row.url))
+      state.discussionSources=pool.length-candidates.length
       const batches=[]
-      for(let offset=0;offset<state.originals.length;offset+=4)
-        batches.push({id:String(offset),originals:state.originals.slice(offset,offset+4)})
+      for(let offset=0;offset<candidates.length;offset+=4)
+        batches.push({id:String(offset),originals:candidates.slice(offset,offset+4)})
       const auditPath=join(base,'audit-'+week+'.json')
       // An old partial batch can gain new URLs. Bind the audit to its exact inputs.
-      const signature=JSON.stringify(state.originals.map(o=>[o.fixture,o.url]))
+      const signature=JSON.stringify(candidates.map(o=>[o.fixture,o.url]))
       const saved=load(auditPath)??review
-      const prior=saved.signature===signature?saved:{signature,results:{}}
+      const prior=saved.version===3&&saved.signature===signature?saved:{version:3,signature,results:{}}
       await chunk(auditPath,prior,batches,async batch=>{
         const result=await auditRound({...state,originals:batch.originals},boot,games,roster,state.timing,{},async url=>{
           await sleep(1100)
@@ -121,7 +132,7 @@ export async function backfill(dir,only,seconds=55){
           ?'Excluded from additions — incomplete source reads and no qualifying original recovered'
           :'Excluded from additions — no qualifying original in sampled pages'
       save(path,state)
-      console.log(JSON.stringify({week,batches:prior.progress.done.length,reviewCandidates:state.reviewCandidates,decision:state.decision}))
+      console.log(JSON.stringify({week,discussionSources:state.discussionSources,candidates:candidates.length,batches:prior.progress.done.length,reviewCandidates:state.reviewCandidates,decision:state.decision}))
       return
     }
     const initial=state.progress?.done.length??0

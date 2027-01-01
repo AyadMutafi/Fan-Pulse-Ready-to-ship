@@ -39,8 +39,11 @@ export function observeLinks(state,fixture,post,start,end){
       if(!(created>=start&&created<end))continue
     }
     const refs=state.accountRefs??=[]
-    if(refs.length<1000&&!refs.some(o=>o.url===r.url))
-      refs.push({fixture,url:r.url,observed:time})
+    // Keep the original handle spelling for the exact public embed URL
+    // check. The inventory still compares normalized, case-insensitive keys.
+    const url=r.platform==='X'?'https://x.com'+new URL(value).pathname:r.url
+    if(refs.length<1000&&!refs.some(o=>o.url.toLowerCase()===r.url.toLowerCase()))
+      refs.push({fixture,url,observed:time})
   }
 }
 
