@@ -55,3 +55,41 @@ The scheduled Mastodon scan now samples 17 shared football tags alongside club t
 The dashboard counts distinct public direct replies from other accounts in the latest scan after filtering for public visibility, edits, sensitivity, bots and the time window. Post-match counts require the verified fixture finish and the exclusive weekly Day+1 deadline. Language comes from source metadata. Missing languages remain visible at zero. Reply totals can overlap other leads. The private player queue still requires an explicit name in the reply and applies author and duplicate caps. Only counts survive for replies without a player. All discovery is review only.
 
 For the MW17 replay, the original 46 candidates remained 46. Of 13 direct replies in 16 threads, 7 were after full time. All 13 were tagged English. No production rating changes. Automated checks simulate all eight language codes separately from the live counts.
+
+### Optional overdue-week webhook
+
+The existing Hermes no-agent scan runs the alert check alongside the rolling
+Mastodon pass. Leave FP_ALERT_WEBHOOK_URL unset to disable it completely.
+Configure this private HTTPS value in the environment of the **Hermes worker**
+and restart that worker. Never paste it into GitHub, chat, the browser bundle
+or the Render web service. Use a receiver that accepts JSON and returns 2xx.
+There is no email provider, new schedule, subscription or model call.
+
+After merging, update the existing checkout with git pull --ff-only. On Windows
+the installed launcher is a copy. Confirm the scripts folder using the active
+Hermes profile. For the default Windows profile, check the diff before replacing
+the launcher. Keep fanpulse.json and the existing scheduled job.
+
+```powershell
+Set-Location "$HOME\FanPulse-Hermes"
+$launcher = Join-Path $env:LOCALAPPDATA 'hermes\scripts\fanpulse.py'
+git diff --no-index -- $launcher scripts/hermes-fanpulse.py
+# Only after confirming the expected environment allowlist change
+Copy-Item $launcher "$launcher.before-alerts"
+Copy-Item scripts/hermes-fanpulse.py $launcher
+hermes cron run 55fc998ae023
+```
+
+One online scan reads the public /api/pipeline-status endpoint. Offline scans
+and manual week replays skip delivery. The first enabled scan groups all current
+unranked-over-48h weeks into one POST. The body contains id, season, reason,
+weeks, statusUrl and text. The private pipeline-alerts-SEASON.json file remembers
+delivered weeks across restarts. A resolved week can alert again if it re-enters.
+Keep one worker and its existing scan.lock. Deleting the state file resets deduplication.
+
+An unsuccessful POST leaves the batch pending with a one-hour retry delay.
+Deduplicate the Idempotency-Key header at the receiver for ambiguous network
+failures. A changed batch gets a fresh key. See last-alert-error.json in
+the private review directory for the last failure and timestamp. No URL or
+post text is logged. A sleeping or disconnected Hermes machine cannot send alerts.
+Test with node --test tests/pipeline-alerts.test.mjs before enabling delivery.

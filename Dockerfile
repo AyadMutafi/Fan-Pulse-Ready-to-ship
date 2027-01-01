@@ -51,6 +51,8 @@ RUN npx prisma generate
 #    script (npm run build) copies .next/static + public INTO .next/standalone
 #    so the standalone dir is fully self-contained.
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG RENDER_EXTERNAL_HOSTNAME
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 RUN npm run build
 
 # 3. Pre-create the SQLite schema in a fresh DB file. This DB has the schema
