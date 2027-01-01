@@ -43,7 +43,13 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
         </button>
       </p>
     )
-  if (!data) return <p role="status">Loading weekly rankings…</p>
+  if (!data) return (
+    <div role="status" className="min-h-[51rem] space-y-3 pt-3 lg:min-h-0 lg:pt-0">
+      <p>Loading weekly rankings…</p>
+      <div aria-hidden="true" className="h-40 rounded-xl bg-muted lg:hidden"/>
+      {[0,1,2,3,4].map(i=><div key={i} aria-hidden="true" className="h-20 rounded-xl bg-muted lg:hidden"/>)}
+    </div>
+  )
   return (
     <section aria-label="Weekly rankings">
       <div role="group" aria-label="Ranking method" className="my-3 grid grid-cols-2 gap-1 text-xs font-bold">

@@ -541,6 +541,12 @@ export default function Matchday() {
           <Fixtures />
           <ClubBallot />
           <a href="#rate-results" className="block rounded-xl bg-emerald-700 p-3 text-center font-bold text-white">Rate players from recent matches ↓</a>
+          {latest.isPending && (
+            <div aria-hidden="true" className="h-72 space-y-3 rounded-2xl border bg-card p-4 lg:hidden">
+              <div className="h-8 w-1/2 rounded bg-muted"/>
+              {[0,1,2].map(i=><div key={i} className="h-14 rounded-xl bg-muted"/>)}
+            </div>
+          )}
           {selected.data && <Trending data={selected.data}/>}
         </div>
         <aside aria-labelledby="watchlist-heading" className="min-w-0 self-start rounded-2xl border bg-card p-4 sm:p-5">
