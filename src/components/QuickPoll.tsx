@@ -1,4 +1,5 @@
 'use client'
+import {track} from '@/lib/visitor-events'
 import { LiveCount, ReactionBar } from './LiveNumbers'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -59,6 +60,7 @@ export function QuickPoll({kind,target}:{kind:'report'|'match';target:string|num
       const receipt={vote:data.vote,total:data.total,counts:data.counts,time:Date.now()}
       if(!validReceipt(receipt,Date.now()) || !isSplit(receipt.counts) || report&&receipt.vote!==vote)
         throw Error('Invalid receipt')
+      if(receipt.vote===vote)track('vote_cast',report?'heat':'fair')
       memory.set(key,receipt)
       try {localStorage.setItem(key,JSON.stringify(receipt))}catch{}
       if(active.current===key)setSaved(receipt)

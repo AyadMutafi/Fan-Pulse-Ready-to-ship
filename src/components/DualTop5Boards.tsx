@@ -3,9 +3,10 @@
 import { LiveCount } from './LiveNumbers'
 import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useWeekRanks } from './WeeklyRanks'
+import { EvidencePanel, WeekEvidence } from './EvidencePanel'
 import { ChevronDown, ExternalLink, MessageSquare, ShieldCheck, TrendingUp } from 'lucide-react'
-import { displayScore, fetchBoards, type BoardEntry } from '@/lib/boards-view'
+import { displayScore, type BoardEntry } from '@/lib/boards-view'
 
 type Mode = 'hyped' | 'trusted'
 
@@ -108,15 +109,11 @@ function BoardRow({
   )
 }
 
-export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
+export default function DualTop5Boards({ matchweek }: { matchweek: number | null }) {
   const [mode, setMode] = useState<Mode>('hyped')
   const [openId, setOpenId] = useState<string | null>(null)
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['epl-top5-boards', matchweek],
-    queryFn: ({ signal }) => fetchBoards(matchweek, signal),
-    refetchInterval: 300_000,
-    retry: false,
-  })
+  const { data, isPending, isError, refetch } = useWeekRanks(matchweek)
+  const current = data?.history?.weeks.find(row=>row.week===data.history?.lastWeek)
   const rows = data ? (mode === 'hyped' ? data.hyped : data.trusted) : []
   const accent =
     mode === 'hyped'
@@ -124,10 +121,12 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
       : 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-400'
   return (
     <section aria-labelledby="top5-title" className="mt-10">
+      {current && current.state!=='ranked' && current.week!==data?.matchweek &&
+        <EvidencePanel key={current.week} stats={current} banner={current} />}
       <div className="flex items-center gap-2">
         <TrendingUp size={16} aria-hidden className="text-amber-600 dark:text-amber-400" />
         <h2 id="top5-title" className="text-sm font-black uppercase tracking-widest">
-          Top 5 Boards
+          Top 5 Boards {data && <>· MW {data.matchweek}</>}
         </h2>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -182,8 +181,9 @@ export default function DualTop5Boards({ matchweek }: { matchweek: number }) {
           <MessageSquare className="mx-auto mb-3 size-8 text-amber-500" aria-hidden />
           <h3 className="text-base font-bold">No published Top 5</h3>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {topFiveGap(data?.history,data?.matchweek??matchweek) ?? explanations[weekState(data?.history, data?.matchweek ?? matchweek)]}
+            {topFiveGap(data?.history,data?.matchweek??matchweek??0) ?? explanations[weekState(data?.history, data?.matchweek ?? matchweek ?? 0)]}
           </p>
+          <WeekEvidence history={data?.history} week={data?.matchweek}/>
         </div>
       ) : (
         <>

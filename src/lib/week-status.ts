@@ -1,8 +1,18 @@
+export type EvidenceStats = {
+  candidates: number|null
+  originals: number|null
+  anchors: number|null
+  verifiedPlayers: number|null
+  lastSuccessfulScan: string|null
+}
 export type Receipt = {
   finishedAt?: string
   lastSuccessfulScan?: string
   lastAttempt?: string
   candidates?: number
+  scannedLinks?: number
+  originals?: number
+  anchors?: number
   archived?: boolean
 }
 export type WeekState = 'ranked' | 'partial' | 'current' | 'review' | 'archive' | 'unknown'
@@ -26,7 +36,10 @@ export function pipelineStatus(history:Calendar, games:Game[], receipts:Record<n
       : active ? 'current' : r.candidates ? 'review' : r.archived ? 'archive' : 'unknown'
     const alert = ranked || !finished ? null : !finishedAt ? 'missing-finish-time'
       : now-Date.parse(finishedAt)>48*3600000 ? 'unranked-over-48h' : null
-    return {week,state,active,finishedAt,alert,lastSuccessfulScan:r.lastSuccessfulScan??null,
+    return {week,state,active,finishedAt,alert,
+      candidates:r.scannedLinks??r.candidates??null,originals:r.originals??null,anchors:r.anchors??null,
+      verifiedPlayers:history.coverage[week]??((r.scannedLinks??r.candidates)!=null && !ranked ? 0 : null),
+      lastSuccessfulScan:r.lastSuccessfulScan??null,
       lastAttempt:r.lastAttempt??null}
   })
   return { rankedWeekCount:history.available.length, weeks,

@@ -3,75 +3,124 @@
   "weeks": {
     "1": {
       "finishedAt": "2026-08-24T20:53:50.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 8,
+      "anchors": 7,
+      "scannedLinks": 0
     },
     "2": {
       "finishedAt": "2026-08-31T20:57:39.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 110,
+      "anchors": 108,
+      "scannedLinks": 2
     },
     "3": {
       "finishedAt": "2026-09-06T17:27:10.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 31,
+      "anchors": 31,
+      "scannedLinks": 9
     },
     "4": {
       "finishedAt": "2026-09-14T20:52:41.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 1,
+      "anchors": 1,
+      "scannedLinks": 0
     },
     "5": {
       "finishedAt": "2026-09-20T17:19:44.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 22,
+      "anchors": 21,
+      "scannedLinks": 7
     },
     "6": {
       "finishedAt": "2026-10-12T20:52:01.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 4,
+      "anchors": 4,
+      "scannedLinks": 4
     },
     "7": {
       "finishedAt": "2026-10-19T20:57:49.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 63,
+      "anchors": 63,
+      "scannedLinks": 16
     },
     "8": {
       "finishedAt": "2026-10-25T18:23:39.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 2,
+      "anchors": 2,
+      "scannedLinks": 0
     },
     "9": {
       "finishedAt": "2026-11-02T21:57:16.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 51,
+      "anchors": 50,
+      "scannedLinks": 1
     },
     "10": {
       "finishedAt": "2026-11-08T18:30:04.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 4,
+      "anchors": 4,
+      "scannedLinks": 2
     },
     "11": {
       "finishedAt": "2026-11-23T22:02:16.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 9,
+      "anchors": 9,
+      "scannedLinks": 0
     },
     "12": {
       "finishedAt": "2026-11-29T18:27:26.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 42,
+      "anchors": 40,
+      "scannedLinks": 1
     },
     "13": {
       "finishedAt": "2026-12-03T21:53:15.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 36,
+      "anchors": 36,
+      "scannedLinks": 0
     },
     "14": {
       "finishedAt": "2026-12-06T18:21:07.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 114,
+      "anchors": 111,
+      "scannedLinks": 10
     },
     "15": {
       "finishedAt": "2026-12-14T21:57:08.000Z",
-      "archived": true
+      "archived": true,
+      "originals": 14,
+      "anchors": 14,
+      "scannedLinks": 4
     },
     "17": {
       "finishedAt": "2026-12-27T20:52:38.000Z",
       "lastAttempt": "2026-12-30T18:27:00.579Z",
       "lastSuccessfulScan": "2026-12-29T10:22:00.000Z",
-      "candidates": 1366
+      "candidates": 1366,
+      "originals": 87,
+      "anchors": 82
     },
     "18": {
       "finishedAt": "2026-12-30T22:17:45.000Z",
       "lastAttempt": "2026-12-31T03:09:26.367Z",
       "lastSuccessfulScan": "2026-12-30T07:36:41.986Z",
-      "candidates": 487
+      "candidates": 487,
+      "originals": 119,
+      "anchors": 117
     }
   }
 }

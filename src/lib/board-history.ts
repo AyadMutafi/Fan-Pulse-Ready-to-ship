@@ -1,3 +1,4 @@
+import globalAudit from '../../docs/research/global-coverage-2026-12-31.json'
 import { approvedWeek18 } from './approved-week'
 import { pipelineStatus, defaultWeek } from './week-status'
 import receipts from './scan-receipts.json'
@@ -73,14 +74,24 @@ export async function boardHistory(requested: number, type: 'top' | 'totw' | 'fl
     player.matches.filter(m => m.week === matchweek && m.minutes > 0 && m.url?.startsWith('https://'))
       .map(m => ({name:player.name, club:player.club, opponent:m.opponent, url:m.url})))
   const sources = result && 'sources' in result ? result.sources : []
-  const pipeline = pipelineStatus({lastWeek,available,coverage}, schedule,
-    scans, Date.now())
+  // Public diagnostics only. The global discovery audit and EPL scans have
+  // separate scopes. Missing metrics stay null, including the Global scan time.
+  const global = type === 'top' && !requested ? globalPulse(shortlist,reviewed) : undefined
+  const globalEvidence = global ? {
+    candidates:global.asOf===globalAudit.asOf ? globalAudit.checked : null,
+    originals:null, anchors:null, lastSuccessfulScan:null, verifiedPlayers:global.covered,
+  } : undefined
+  const status = pipelineStatus({lastWeek,available,coverage}, schedule,scans, Date.now())
+  const pipeline = {...status, global:globalEvidence, weeks:status.weeks.map(row=>{
+    const size=results.get(row.week)?.pool?.length
+    return size ? {...row,verifiedPlayers:size} : row
+  })}
   const history = { lastWeek, available, matches, coverage, sources, weeks:pipeline.weeks }
   const pools = rounds.map(r => ({
     matchweek:r.matchweek, provisional:'computedAt' in r, pool:r.pool ?? [],
   }))
   const season = type === 'top' ? seasonRanking(pools, requested || lastWeek) : undefined
-  const pulse = type === 'top' && !requested ? globalPulse(shortlist,reviewed) : undefined
+  const pulse = global ? {...global,evidence:globalEvidence} : undefined
   return { pipeline, lock, live, history, season, pulse, matchweek }
 }
 export type BoardHistory = Awaited<ReturnType<typeof boardHistory>>['history']

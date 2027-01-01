@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Home, ArrowLeftRight, HeartPulse, Trophy, BarChart3 } from 'lucide-react'
 import TopHeader from './TopHeader'
 
@@ -16,21 +16,19 @@ export type TabId = typeof links[number]['id']
 
 export default function Navigation() {
   const [active, setActive] = useState<TabId>('home')
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sections = links.map(({id}) => ({id, node: document.getElementById(id)}))
     let target: HTMLElement | null = null
-    let frame = 0
     function sync() {
       const current = sections.filter(s => s.node && s.node.getBoundingClientRect().top <= 105).pop()
       setActive(current?.id ?? 'home')
     }
     function release() { target = null }
     function align() {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        target?.scrollIntoView({block:'start'})
-        sync()
-      })
+      // ResizeObserver already runs before paint. Deferring another frame
+      // would briefly show an unrelated section as the earlier cards grow.
+      target?.scrollIntoView({block:'start',behavior:'instant'})
+      sync()
     }
     function navigate() {
       const hash = location.hash.slice(1)
@@ -47,7 +45,6 @@ export default function Navigation() {
     window.addEventListener('scroll', sync, {passive:true})
     navigate()
     return () => {
-      cancelAnimationFrame(frame)
       resize.disconnect()
       inputs.forEach(event => window.removeEventListener(event, release))
       window.removeEventListener('hashchange', navigate)

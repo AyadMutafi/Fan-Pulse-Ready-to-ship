@@ -1,4 +1,5 @@
 'use client'
+import { TrustLinks } from '@/components/TrustLinks'
 
 import { useState, useEffect } from 'react'
 import { motion, MotionConfig } from 'framer-motion'
@@ -459,13 +460,14 @@ export default function Home() {
                 </details>
             </section>
             <section id="transfers" aria-label="Transfers" className="mt-8"><TransfersTab /></section>
-            <section id="sentiments" aria-label="Sentiments" className="mt-8"><SentimentBoard /></section>
-            <section id="totw" aria-label="Weekly lineups" className="mt-8"><TeamOfTheWeekTab /></section>
+            <section id="sentiments" aria-label="Sentiments" className="mt-16 -scroll-mt-5"><SentimentBoard /></section>
+            <section id="totw" aria-label="Weekly lineups" className="mt-16 -scroll-mt-5"><TeamOfTheWeekTab /></section>
             <section id="fpl" aria-label="Fantasy" className="mt-8 min-h-screen"><FPLTab /></section>
           </main>
 
 
           <footer className="mt-auto border-t px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-5 pt-4 text-center text-xs text-muted-foreground">
+            <TrustLinks />
             Fan Pulse · Player photos from Wikipedia and Wikimedia Commons · <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>
           </footer>
         </div>
