@@ -265,7 +265,11 @@ export default function TransfersTab() {
       )}
 
       {sagas.length > 0 && <h2 className="font-bold">Community votes</h2>}
-      {loading ? (
+      {/* Published reports already fill the section. Removing six skeletons
+          below them when the saga feed resolves moves the next anchor. */}
+      {loading && reports.length > 0 ? (
+        <span role="status" className="sr-only">Loading community votes…</span>
+      ) : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="h-56 rounded-2xl bg-[#F0F0F0] dark:bg-white/5 skeleton-shimmer" />
