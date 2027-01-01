@@ -28,7 +28,8 @@ export function origin(item) {
   }
 }
 
-export async function assess(item, raw, fixture, end) {
+export async function assess(item, raw, fixture, end, week=18) {
+  if (![17,18].includes(week)) throw Error('Unsupported week')
   if (!origin(item) || !raw) return 'unavailable'
   const skyPost = item.platform === 'Bluesky'
   if (skyPost ? raw.uri !== origin(item) || raw.author?.labels?.length ||
@@ -42,9 +43,9 @@ export async function assess(item, raw, fixture, end) {
     post.indexed = Date.parse(raw.indexedAt)
   } else if (!post.author.includes('@')) {
     const fq = post.author+'@'+new URL(post.url).hostname
-    if (digest('2026/18/Mastodon/'+fq)===item.author) post.author=fq
+    if (digest('2026/'+week+'/Mastodon/'+fq)===item.author) post.author=fq
   }
-  const match = inspect(item,post,fixture,end,2026,18)
+  const match = inspect(item,post,fixture,end,2026,week)
   if (match!=='matched') return match
   const language = String(post.language??'').toLowerCase().split('-')[0]
   if (language !== item.language) return 'needsReview'
@@ -54,17 +55,18 @@ export async function assess(item, raw, fixture, end) {
   return signal === 'positive' ? 'positiveLead' : 'negativeLead'
 }
 
-export async function verify(dir, budget=6, request=read) {
-  const path = join(dir,'2026-18.json')
+export async function verify(dir, budget=6, request=read, week=18) {
+  if (![17,18].includes(week)) throw Error('Unsupported week')
+  const path = join(dir,'2026-'+week+'.json')
   folder(dir)
-  const artifacts = ['checks','summary','review'].map(kind=>join(dir,'mw18-origin-'+kind+'.json'))
+  const artifacts = ['checks','summary','review'].map(kind=>join(dir,'mw'+week+'-origin-'+kind+'.json'))
   if (!existsSync(path)) {
     for (const file of artifacts) if (existsSync(file)) unlinkSync(file)
     return
   }
   const state = load(path)
-  if (state.season !== 2026 || state.week !== 18 || state.reviewOnly !== true)
-    throw Error('Invalid MW18 discovery file')
+  if (state.season !== 2026 || state.week !== week || state.reviewOnly !== true)
+    throw Error('Invalid weekly discovery file')
   const items = state.items.filter(i => ['Mastodon','Bluesky'].includes(i.platform))
   const [file,summaryPath,queuePath] = artifacts
   const cache = existsSync(file) ? load(file) : {}
@@ -72,24 +74,26 @@ export async function verify(dir, budget=6, request=read) {
   // A completed post-cutoff audit needs no more requests for an unchanged checkpoint.
   const aliases = join(dir,'aliases.json')
   const extra = existsSync(aliases)?load(aliases):{}
-  const fingerprint = digest(JSON.stringify([items,state.signature,state.timing?.cutoff,extra]))
-  if (budget===6 && existsSync(summaryPath) && existsSync(queuePath)) {
+  const fingerprint = digest(JSON.stringify([4,week,items,state.signature,state.timing?.cutoff,extra]))
+  if (existsSync(summaryPath) && existsSync(queuePath)) {
     const old = load(summaryPath)
-    if (old.cutoff && old.asOf && Date.parse(old.asOf)>old.cutoff &&
+    if (old.week===week && old.cutoff===state.timing?.cutoff && old.cutoff && old.asOf && Date.parse(old.asOf)>old.cutoff &&
         load(queuePath).fingerprint===fingerprint &&
         Object.values(old.counts).every(row=>!row.pending && !row.readFailed)) return old
   }
   const {boot,fixtures,season} = await calendar(request)
-  const games = fixtures.filter(f=>f.event===18)
+  const games = fixtures.filter(f=>f.event===week)
   if (season!==2026 || games.length!==10) throw Error('Invalid calendar')
-  const fresh = empty(2026,18)
+  const fresh = empty(2026,week)
   let work
   await cycle(boot,games,fresh,[],request,now,extra,null,false,
     result=>{ work=result.work })
   if (fresh.pending.length || games.every(g=>g.finished) && !fresh.timing)
     throw Error('Missing appearance or cutoff data')
+  if (fresh.signature !== state.signature || !fresh.timing || fresh.timing.cutoff !== state.timing?.cutoff)
+    throw Error('Round changed or missing cutoff')
   const end = Math.min(fresh.timing?.cutoff??now,now)
-  const phase = digest(JSON.stringify([2,fresh.signature,fresh.timing?.cutoff,fresh.players,work[0]?.aliases,
+  const phase = digest(JSON.stringify([4,week,fresh.signature,fresh.timing?.cutoff,fresh.players,work[0]?.aliases,
     extra,end<now]))
   const jobs = []
   const seen = new Set()
@@ -101,6 +105,7 @@ export async function verify(dir, budget=6, request=read) {
     const target = origin(item)
     const prior = cache[id]
     const status = duplicate?'duplicate':!target?'unsupported':
+      !item.player||!item.contentHash?'missingCheckpointIdentity':
       prior && (prior.status!=='readFailed'||prior.tries>=3) ? prior.status : 'pending'
     jobs.push({id,item,target,status})
   }
@@ -116,7 +121,7 @@ export async function verify(dir, budget=6, request=read) {
     }
     const leads = jobs.filter(j=>['positiveLead','negativeLead'].includes(j.status))
     const checks = jobs.map(j=>cache[j.id]?.checked).filter(Number.isFinite)
-    const summary = {week:18,asOf:new Date(now),lastRead:checks.length?new Date(Math.max(...checks)):null,
+    const summary = {week,asOf:new Date(now),lastRead:checks.length?new Date(Math.max(...checks)):null,
       playersWithLeads:new Set(leads.map(j=>j.item.player)).size,cutoff:fresh.timing?.cutoff??null,
       reviewOnly:true,counts,recognized:items.filter(i=>postIdentity(i.url)).length,promoted:0}
     save(summaryPath,summary)
@@ -140,7 +145,7 @@ export async function verify(dir, budget=6, request=read) {
       for (const job of batch) {
         const hits = isSky ? result.posts.filter(p=>p?.uri===job.target) : [result]
         const raw = hits.length===1 ? hits[0] : undefined
-        job.status = await assess(job.item,raw,work.find(w=>w.id===job.item.fixture),end)
+        job.status = await assess(job.item,raw,work.find(w=>w.id===job.item.fixture),end,week)
       }
     } catch (error) {
       failures++
@@ -153,8 +158,20 @@ export async function verify(dir, budget=6, request=read) {
   }
   return report()
 }
+// Keep the existing six-origin-request budget across both weeks. A failed
+// round cannot prevent the other round from checkpointing.
+export async function verifyBoth(dir,request=read) {
+  const failures=[]
+  for (const week of [18,17]) {
+    try { await verify(dir,3,request,week) }
+    catch { failures.push(week) }
+  }
+  if (failures.length) throw Error('Origin check failed for MW '+failures.join(', '))
+}
+
 if (import.meta.main) {
-  const summary = await verify(process.env.FP_PRIVATE_DIR || join(homedir(),'.fanpulse-review'),40)
-  if (!summary) throw Error('MW18 checkpoint missing')
+  const week = Number(process.argv[2] ?? 18)
+  const summary = await verify(process.env.FP_PRIVATE_DIR || join(homedir(),'.fanpulse-review'),40,read,week)
+  if (!summary) throw Error('Weekly checkpoint missing')
   console.log(JSON.stringify(summary))
 }

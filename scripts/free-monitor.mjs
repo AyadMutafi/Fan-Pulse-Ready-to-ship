@@ -62,10 +62,10 @@ function watchPanel(state,aggregate,now,previous){
 }
 
 function originPanel(report){
-  if (!report?.reviewOnly || report.week!==18 || !report.counts) return ''
+  if (!report?.reviewOnly || ![17,18].includes(report.week) || !report.counts) return ''
   const rows = ['Mastodon','Bluesky'].flatMap(name=>
     Object.entries(report.counts[name]??{}).map(([reason,n])=>[name,reason,n]))
-  return `<h2>MW18 · Original post checks</h2>
+  return `<h2>MW${report.week} · Original post checks</h2>
     <p>Inventory · ${stamp(Date.parse(report.asOf))} UTC · Last origin read · ${stamp(Date.parse(report.lastRead))} UTC · ${report.cutoff?'Cutoff known':'Provisional window'}.
     Leads require review. No ranking credit. Matched posts do not establish that an author is a supporter.</p>
     ${table(['Source','Result','Posts'],rows)}`
@@ -116,7 +116,7 @@ export function dashboard(states,errors=[],now=Date.now(),aggregate=false,origin
   ${errors.map(e=>'<strong>'+esc(e)+'</strong>').join(' ')}
   <h2>2026/27 · Stored evidence</h2><p>Counts from the checked-out archive and published editions. No app votes or discovery leads. A post can mention several players.</p>
   ${table(['MW','Reddit','X','Players','Mentions'],archive)}
-  ${originPanel(origins)}
+  ${[origins].flat().map(originPanel).join('')}
   ${recoveryPanel(checkpoints)}
   <h2>Discovery only</h2><p>No ranking credit. Up to three Mastodon pages per hashtag and up to three public threads per fixture. Duplicate and rejection totals count observations across polls. Language counts use source metadata. Untagged posts require a unique language cue and model agreement for local suggestions. Below 30 mentions is an early sample.</p>
   ${table(['MW','Sample','Links','Players','Clubs','Local suggestions','X leads'],states.map(s=>{
@@ -250,10 +250,15 @@ export async function monitor(dir,platforms,week,offline=false,verifyOnly=false)
     const {replay}=await import('./free-replay.mjs')
     states.push(...replay(process.env.FP_DISCOVERY_CACHE).filter(row=>!states.some(s=>s.week===row.week&&s.season===row.season)))
   }
-  const summary=join(dir,'mw18-origin-summary.json')
-  let origins
-  if(states.some(s=>s.week===18&&s.season===2026) && existsSync(summary)){
-    try{origins=json(summary)}catch{errors.push('MW18 checks unavailable')}
+  const origins=[]
+  for(const week of [18,17]){
+    const summary=join(dir,'mw'+week+'-origin-summary.json')
+    if(states.some(s=>s.week===week&&s.season===2026) && existsSync(summary)){
+      try{
+        const report=json(summary)
+        if(report.week===week)origins.push(report)
+      }catch{errors.push('MW'+week+' checks unavailable')}
+    }
   }
   const checkpoints=states.filter(s=>s.season===2026&&[17,18].includes(s.week)&&Array.isArray(s.originals))
   for(let week=1;week<=15;week++){
@@ -293,7 +298,7 @@ if(import.meta.main){
       ? Promise.allSettled([
           import('./pipeline-alerts.mjs').then(m=>m.notify(dir)).catch(()=>console.error('Pipeline alert unavailable')),
           import('./backfill.mjs').then(m=>m.backfill(dir)),
-          import('./public-reactions.mjs').then(m=>m.verify(dir)),
+          import('./public-reactions.mjs').then(m=>m.verifyBoth(dir)),
           import('./transfer-daily.mjs').then(m=>m.daily(dir)),
         ]) : null
     const ok=await monitor(dir,platforms,Number(week),args.includes('--offline'),verifyOnly)
