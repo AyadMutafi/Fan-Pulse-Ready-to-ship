@@ -86,6 +86,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Only the production build defaults to the public ID. "off" disables it.
+  env: {
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ||
+      (isProd && process.env.RENDER_EXTERNAL_HOSTNAME === 'fan-pulse-ready-to-ship.onrender.com'
+        ? 'd7073b41-2022-4d4d-98db-369b040dc6ff' : ''),
+  },
   // Allow the Z.ai preview panel (preview-chat-*.space-z.ai etc.) to load
   // /_next/* assets cross-origin during dev. Without this, Next.js 16 logs a
   // warning and (in future versions) will refuse the request entirely.
