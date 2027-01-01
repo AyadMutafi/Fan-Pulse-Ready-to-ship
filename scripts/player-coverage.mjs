@@ -5,6 +5,32 @@ import { live } from '../src/lib/round-feeds.ts'
 import { postIdentity } from '../src/lib/fan-xi.ts'
 import { readFileSync } from 'node:fs'
 
+// Index complete roster identities, never a shared first name or club.
+// The fixture matcher still considers both benches and requires minutes.
+const fullNameVariants = {
+  'william saliba':['ويليام ساليبا','ساليبا'],
+  'declan rice':['ديكلان رايس'],
+  'martin odegaard':['مارتن أوديغارد','أوديغارد','أوديجارد'],
+  'kai havertz':['كاي هافرتز','هافرتز'],
+  'bruno guimaraes rodriguez moura':['Bruno Guimarães','برونو غيمارايش'],
+  'cole palmer':['كول بالمر'],
+  'moises caicedo corozo':['Moisés Caicedo','مويسيس كايسيدو','كايسيدو'],
+  'joao pedro junqueira de jesus':['جواو بيدرو'],
+  'dominic calvert lewin':['دومينيك كالفرت لوين','كالفرت لوين'],
+  'alisson becker':['أليسون بيكر'],
+  'jeremie frimpong':['جيريمي فريمبونغ','فريمبونغ'],
+  'joe gomez':['جو غوميز','جو جوميز'],
+  'florian wirtz':['فلوريان فيرتز'],
+  'dominik szoboszlai':['دومينيك سوبوسلاي','سوبوسلاي'],
+  'alexander isak':['ألكسندر إيزاك','إيزاك'],
+  'rayan cherki':['ريان شرقي'],
+  'erling haaland':['إيرلينغ هالاند','إيرلينج هالاند'],
+  'bruno borges fernandes':['Bruno Fernandes','برونو فرنانديز','برونو فيرنانديز'],
+  'bryan mbeumo':['برايان مبومو','مبيومو'],
+  'marcus rashford':['ماركوس راشفورد','راشفورد'],
+  'amad diallo':['أماد ديالو'],
+  'omar marmoush':['عمر مرموش','مرموش']
+}
 const variants = {
   saka: ['ساكا','サカ','萨卡','사카','сака'],
   haaland: ['هالاند','هالند','ハーランド','哈兰德','홀란','холанд'],
@@ -33,7 +59,8 @@ export function dictionary(elements, extra={}) {
   return Object.fromEntries(elements.map(p=>{
     const id='fpl-'+p.id
     const full=(p.first_name+' '+p.second_name).trim()
-    const names=[full,p.web_name,p.second_name].filter(Boolean)
+    const named=Object.hasOwn(fullNameVariants,normalize(full))?fullNameVariants[normalize(full)]:[]
+    const names=[full,p.web_name,p.second_name,...named].filter(Boolean)
     const base=names.flatMap(n=>[normalize(n),normalize(n).replaceAll(' ','')])
     const surname=normalize(p.second_name).split(' ').at(-1)
     if (surname?.length>=4) base.push(surname)

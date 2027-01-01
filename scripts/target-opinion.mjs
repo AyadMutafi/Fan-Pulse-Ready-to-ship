@@ -1,3 +1,4 @@
+import {matchPhrase} from './match-phrases.mjs'
 // Private analysis only. Never turn a sentence score into an award or vote.
 import {eventUpdate,reviewLanguage,localSuggestion} from './epl-feeds.mjs'
 import {reviewPost} from './football-ml/match-review.mjs'
@@ -64,6 +65,7 @@ const skip=reason=>({suggestion:'review',reason})
 export async function targetOpinion(text,item,w,infer){
   if(!text||text.length>1400||eventUpdate(text)||/\b(?:wrong (?:box|net|end|goal)|own goal|sarcasm|yeah right|as if|rt|fpl|fantasy|betting|booking|gambling|transfer|gw\d+|follow live|press conference|christmas present)\b|[🙄🤡😂🤣😏🙃]|\/s\b|\d\s*[-–:]\s*\d/iu.test(text)||/["“”]|^>|\b(?:reports|says|according to|breaking|full time|fresh from the football desk)\b/iu.test(text))return skip('context')
   const clean=text.replace(/https?:\/\/\S+|@[\p{L}\p{N}._-]+/gu,' ').replace(/#[\p{L}\p{N}_]+/gu,t=>w.match(t)===item.player?t.slice(1):' ')
+  if (/[?¿؟]/u.test(clean)) return skip('question')
   const parts=clean.split(/[.!;。！\n]+/u).map(s=>s.trim()).filter(s=>s&&w.match(s)===item.player)
   if(!parts.length||parts.length>3||parts.some(s=>unsafe.test(s))||/\b(?:poor|awful|terrible|horrible) (?:lad|guy|man|boy|bloke)\b/iu.test(clean))return skip('target unclear')
   const labels=new Map()
@@ -73,6 +75,8 @@ export async function targetOpinion(text,item,w,infer){
     const owns=subject=>w.aliases[item.player]?.includes(subject)&&w.match(subject)===item.player
     if(/^(?:oh |that )?poor (?!pass |finish |tackle |defending |performance |from )|\b(?:hard done|feel for|feel sorry for|post match analysis|and .+ (?:are|were) the|shame about|in the wrong box|on the wrong side)\b/.test(clause))return skip('sympathy or ambiguous target')
     const subjectClause=clause.replace(/^(?:(?:i|we) )?(?:thought|think|reckon|honestly|for me|got to say|gotta say|have to say|has to be said) (?:that )?/,'')
+    const direct=matchPhrase(subjectClause,item.language,owns)
+    if(direct){labels.set(direct,"named match expression");continue}
     const phrase=footballPhrase(subjectClause,owns)
     if(phrase&&item.language==='en'){labels.set(phrase,'football phrase');continue}
     if(phrase&&item.language==='unknown'&&infer){

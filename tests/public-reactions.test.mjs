@@ -64,3 +64,73 @@ test('Removing the private checkpoint expires derived records without network re
   await verify(dir,6,()=>assert.fail('network'))
   assert.deepEqual(readdirSync(dir),[])
 })
+
+test('MW17 binds author identity to its own round and never borrows MW18',async()=>{
+  const earlier={...item,author:digest('2026/17/Bluesky/'+author)}
+  assert.equal(await assess(earlier,raw,fixture,time+1,17),'positiveLead')
+  assert.equal(await assess(earlier,raw,fixture,time+1,18),'identity changed')
+  assert.equal(await assess(item,raw,fixture,time+1,17),'identity changed')
+  await assert.rejects(assess(item,raw,fixture,time+1,19),/Unsupported/)
+  const reports=[17,18].map(week=>({week,reviewOnly:true,asOf:at,counts:{Bluesky:{needsReview:1}}}))
+  const html=dashboard([],[],time,true,reports)
+  for(const week of [17,18])assert.ok(html.includes('MW'+week+' · Original post checks'))
+})
+
+test('weekly origin caches expire independently and a broken week does not block cleanup',async t=>{
+  const {mkdtempSync,rmSync,writeFileSync,readdirSync}=await import('node:fs')
+  const {tmpdir}=await import('node:os')
+  const {join}=await import('node:path')
+  const {verifyBoth,verify}=await import('../scripts/public-reactions.mjs')
+  const dir=mkdtempSync(join(tmpdir(),'fp-replay-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  for(const week of [17,18])writeFileSync(join(dir,'mw'+week+'-origin-summary.json'),'{}')
+  writeFileSync(join(dir,'2026-18.json'),'{}')
+  await assert.rejects(verify(dir,3,undefined,16),/Unsupported/)
+  await assert.rejects(verifyBoth(dir),/MW 18/)
+  assert.deepEqual(readdirSync(dir).sort(),['2026-18.json','mw18-origin-summary.json'])
+})
+
+test('named football expressions in eight languages require the exact participant',async()=>{
+  const {targetOpinion}=await import('../scripts/target-opinion.mjs')
+  const {matcher}=await import('../scripts/history-discovery.mjs')
+  const aliases={a:['saka','ساكا'],b:['rice']}
+  const match=matcher([{playerId:'a'},{playerId:'b'}],aliases)
+  const check=async(text,language)=>(await targetOpinion(text,{language,player:'a'},{match,aliases})).suggestion
+  for(const [lang,good,bad] of [
+    ['en','Saka played a blinder','Saka had an absolute shocker'],
+    ['es','¡Qué partidazo de Saka!','Saka jugó muy mal'],
+    ['fr','Quel arrêt de Saka !','Quelle erreur de Saka'],
+    ['pt','Golaço de Saka','Saka jogou muito mal'],
+    ['it','Che parata di Saka','Saka ha giocato malissimo'],
+    ['ca','Quina aturada de Saka','Quin error de Saka'],
+    ['ro','Saka a jucat foarte bine','Ce greșeală de la Saka'],
+    ['ar','هدف رائع من ساكا','ساكا قدم مباراة كارثية']
+  ]){
+    assert.equal(await check(good,lang),'positive',good)
+    assert.equal(await check(bad,lang),'negative',bad)
+    assert.equal(await check(good+'? ',lang),'review',good)
+    assert.equal(await check(good+'. '+bad,lang),'review',lang)
+  }
+  for(const text of ['Saka no jugó muy bien','Qué partidazo de Saka y Rice','Qué partidazo de @Saka',
+    'Qué partidazo de Saka 🙄','Qué partidazo de Saka 3-1','Saka jugó muy bien pero perdió'])
+    assert.equal(await check(text,'es'),'review',text)
+})
+
+test('roster-specific spellings never resolve a bare shared name or a second participant',async()=>{
+  const {dictionary}=await import('../scripts/player-coverage.mjs')
+  const {matcher}=await import('../scripts/history-discovery.mjs')
+  const people=[
+    {id:1,first_name:'Bruno',second_name:'Borges Fernandes',web_name:'B.Fernandes'},
+    {id:2,first_name:'Bruno',second_name:'Guimarães Rodriguez Moura',web_name:'Bruno G.'},
+    {id:3,first_name:'Marcus',second_name:'Rashford',web_name:'Rashford'}
+  ]
+  const aliases=dictionary(people)
+  const match=matcher(people.map(p=>({playerId:'fpl-'+p.id})),aliases)
+  assert.equal(match('برونو فرنانديز ممتاز'),'fpl-1')
+  assert.equal(match('Bruno Guimaraes jogou muito bem'),'fpl-2')
+  assert.equal(match('رَاشْفُورْد لعب بشكل ممتاز'),'fpl-3')
+  for(const text of ['Bruno','برونو','برونو فرنانديز راشفورد','Bruno Guimarães and Rashford'])
+    assert.equal(match(text),undefined)
+  assert.equal(matcher([{playerId:'fpl-1'},{playerId:'fpl-2'}],
+    dictionary(people,{'fpl-2':['برونو فرنانديز']}))('برونو فرنانديز'),undefined)
+})
