@@ -1,5 +1,6 @@
 'use client'
 
+import { EvidencePanel } from './EvidencePanel'
 import { LiveCount, useSectionReveal } from './LiveNumbers'
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Globe2, Plus, Share2, Trophy, X } from 'lucide-react'
@@ -29,7 +30,7 @@ function Worldwide({ pulse }: { pulse: GlobalPulse }) {
         </summary>
         {p.urls.map((url,j)=><a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 px-2 text-xs underline">Fan source {j+1}<ArrowUpRight size={14}/></a>)}
       </details></li>)}</ol>:
-      <p className="my-3 rounded-xl bg-muted p-3 text-sm">Waiting for verified fan reactions. <LiveCount value={pulse.covered}/> of <LiveCount value={pulse.candidates.length}/> players have evidence. The ranking opens at five.</p>}
+      <><p className="my-3 rounded-xl bg-muted p-3 text-sm">Waiting for verified fan reactions. <LiveCount value={pulse.covered}/> of <LiveCount value={pulse.candidates.length}/> players have evidence. The ranking opens at five.</p><EvidencePanel stats={pulse.evidence} /></>}
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
       <label htmlFor="competition" className="text-sm font-bold">Rating shortlist</label>
       <select className="min-h-11 rounded-xl border bg-background px-2 text-sm" id="competition" value={selected} onChange={e=>setSelected(Number(e.target.value))}>
@@ -125,7 +126,7 @@ export function GlobalPlayerPulse({pulse,loading,failed,retry}:{
       </div>
     </div>
     <div className="min-w-0 px-4 sm:px-6" hidden={mine}>
-      {loading?<p role="status" className="py-6">Loading fan reactions…</p>:failed||!pulse?
+      {loading?<p role="status" className="min-h-[40rem] py-6">Loading fan reactions…</p>:failed||!pulse?
         <div className="py-6 text-sm">Fan Top 5 unavailable. <button className="min-h-11 underline" onClick={retry}>Try again</button></div>:
         <Worldwide pulse={pulse}/>}
     </div>

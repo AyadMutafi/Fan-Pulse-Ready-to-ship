@@ -40,4 +40,4 @@ export function globalPulse(data:Shortlist, reviewed:readonly ReviewedReaction[]
   return {...data,from:new Date(start).toISOString().slice(0,10),candidates:[...roster.values()].map(p=>p.name),
     covered:leaders.length,leaders:leaders.length<BOARD_SIZE?[]:leaders.slice(0,BOARD_SIZE).map(({score,...p})=>p)}
 }
-export type GlobalPulse = ReturnType<typeof globalPulse>
+export type GlobalPulse = ReturnType<typeof globalPulse> & {evidence?:import('./week-status').EvidenceStats}

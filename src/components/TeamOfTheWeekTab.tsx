@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, MessagesSquare, Share2, Shield, Zap } from 'lucide-react'
 import { boardMood, completeFanXI, fetchTOTW, FORMATION_ROWS, type TOTWPlayerData } from '@/lib/totw-view'
+import { useWeekRanks } from './WeeklyRanks'
 import { BoardWeeks } from './BoardWeeks'
 import { ArchiveSources } from './RankingHistory'
 import DualTop5Boards from './DualTop5Boards'
@@ -17,13 +18,16 @@ import { FieldLines, WeeklyTile } from './WeeklyTile'
 
 export default function TeamOfTheWeekTab() {
   const [type, setType] = useState<'totw' | 'flops'>('totw')
-  const [week, setWeek] = useState<number | null>(null)
+  const [selectedWeek, setWeek] = useState<number | null>(null)
+  const latest = useWeekRanks(null)
+  const week = selectedWeek ?? latest.data?.matchweek ?? null
   const [selected, setSelected] = useState<TOTWPlayerData | null>(null)
   const [sharing, setSharing] = useState(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const reduced = useReducedMotion()
   const reveal = useSectionReveal()
   const { data, isPending, isError, refetch } = useQuery({
+    enabled: week !== null || latest.isError,
     queryKey: ['weekly-fan-xi', type, week],
     queryFn: ({ signal }) => fetchTOTW(week, type, signal),
     refetchInterval: 300_000,
@@ -37,6 +41,15 @@ export default function TeamOfTheWeekTab() {
   const samples = ready ? team.players.map(p => p.playerPosts ?? 0) : []
   const returnFocus = () => trigger.current?.focus()
   const line = crisis ? 'bg-rose-500' : 'bg-emerald-600'
+  if (isPending && selectedWeek===null) return (
+    <section key="loading" ref={reveal} role="status" className="mx-auto min-h-screen max-w-md space-y-3">
+      <p className="py-3 text-center text-sm">Checking fan posts…</p>
+      <div aria-hidden className="grid grid-cols-2 gap-2">
+        <div className="h-12 rounded-xl bg-muted"/><div className="h-12 rounded-xl bg-muted"/>
+      </div>
+      <div aria-hidden className="aspect-[2/3] rounded-3xl border bg-muted"/>
+    </section>
+  )
   return (
     <section ref={reveal} aria-labelledby="xi-title" className="mx-auto max-w-md pb-14">
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 text-xs font-black uppercase tracking-widest">
@@ -85,9 +98,9 @@ export default function TeamOfTheWeekTab() {
       </div>
       <BoardWeeks xi history={data?.history} week={mw} choose={setWeek} />
       {isPending ? (
-        <p role="status" className="py-16 text-center text-sm">
+        <div role="status" className="min-h-screen py-12 text-center text-sm">
           Checking fan posts…
-        </p>
+        </div>
       ) : isError && !data ? (
         <div role="alert" className="text-center">
           Couldn’t load the weekly board.{' '}
@@ -174,7 +187,7 @@ export default function TeamOfTheWeekTab() {
         </button>
       )}
       {ready && !crisis && <PersonalXI key={mw} week={mw} team={team.players}/>}
-      {mw > 0 && <DualTop5Boards matchweek={mw} />}
+      <DualTop5Boards matchweek={selectedWeek} />
       {selected && (
         <TOTWPulseDialog
           player={selected}

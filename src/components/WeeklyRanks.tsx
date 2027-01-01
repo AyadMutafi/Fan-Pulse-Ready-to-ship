@@ -1,4 +1,5 @@
 'use client'
+import { WeekEvidence } from './EvidencePanel'
 import { LiveCount } from './LiveNumbers'
 import { topFiveGap, explanations, weekState } from '@/lib/week-status'
 import { useState } from 'react'
@@ -61,9 +62,9 @@ export function WeeklyRanks({ query }: { query: ReturnType<typeof useWeekRanks> 
         <p className="mb-2 text-xs text-muted-foreground">Emoji = fan mood. Tap a player for the source.</p>
       )}
       {data.awaiting || !data[mode].length ? (
-        <p role="status" className="py-4 text-sm">
+        <><p role="status" className="py-4 text-sm">
           {topFiveGap(data.history,data.matchweek) ?? explanations[weekState(data.history, data.matchweek)]}
-        </p>
+        </p><WeekEvidence history={data.history} week={data.matchweek}/></>
       ) : (
         <ol className="divide-y">
           {data[mode].map((p) => (

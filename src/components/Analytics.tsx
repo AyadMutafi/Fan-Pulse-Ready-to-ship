@@ -1,39 +1,47 @@
-import Script from 'next/script'
+'use client'
 
-/**
- * Umami Analytics — privacy-friendly, cookie-free, GDPR-compliant.
- *
- * CONFIGURATION (optional — app works fine without it):
- *   1. Create a free account at https://cloud.umami.is (or self-host)
- *   2. Add a website → copy the Website ID
- *   3. Set env vars on Fly.io:
- *      fly secrets set NEXT_PUBLIC_UMAMI_WEBSITE_ID="<your-id>"
- *      fly secrets set NEXT_PUBLIC_UMAMI_SRC="https://cloud.umami.is/script.js"
- *
- * If NEXT_PUBLIC_UMAMI_WEBSITE_ID is not set, this component renders nothing
- * — zero overhead, zero network requests, zero privacy impact.
- *
- * Why Umami over GA/Plausible:
- *   - Free cloud tier (10k events/month) — fits the $200 budget
- *   - No cookie banner needed (no cookies, no PII)
- *   - Simple pageview + event tracking
- *   - Can self-host on Fly.io later if we outgrow the free tier
- */
-
-const UMAMI_WEBSITE_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID
-const UMAMI_SRC = process.env.NEXT_PUBLIC_UMAMI_SRC || 'https://cloud.umami.is/script.js'
+import {useEffect} from 'react'
+import {configured,siteId,track} from '@/lib/visitor-events'
 
 export function Analytics() {
-  if (!UMAMI_WEBSITE_ID) {
-    // Analytics disabled — no script loads
-    return null
-  }
-
-  return (
-    <Script
-      src={UMAMI_SRC}
-      data-website-id={UMAMI_WEBSITE_ID}
-      strategy="afterInteractive"
-    />
-  )
+  useEffect(()=>{
+    if (!configured(siteId) || location.pathname!=='/') return
+    const nav=document.querySelector('nav[aria-label="Main navigation"]')
+    if (!nav) return
+    const landing=location.hash.slice(1)
+    let previous=''
+    let timer:number
+    // Follow the highlighted navigation item, including scroll and keyboard
+    // navigation. Ignore sections passed through during a smooth scroll.
+    function view(){
+      clearTimeout(timer)
+      timer=window.setTimeout(()=>{
+        const section=nav?.querySelector<HTMLAnchorElement>('a[aria-current="location"]')?.hash.slice(1)
+        if(section && section!==previous){
+          previous=section
+          track('section_view',section)
+        }
+      },300)
+    }
+    const observer=new MutationObserver(view)
+    observer.observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']})
+    const frame=requestAnimationFrame(()=>{
+      if(landing)track('deep_link_landing',landing==='global-pulse'?'sentiments':landing)
+      view()
+    })
+    function source(e:MouseEvent){
+      const link=e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[target="_blank"]') : null
+      if(!link || link.protocol!=='https:' || link.origin===location.origin || link.relList.contains('sponsored'))return
+      const section=link.closest('main > section[id]')?.id ?? (link.closest('[role="dialog"]') && previous)
+      if(section)track('source_link_click',section)
+    }
+    document.addEventListener('click',source,true)
+    return ()=>{
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      document.removeEventListener('click',source,true)
+    }
+  },[])
+  return null
 }

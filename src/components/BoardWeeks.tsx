@@ -26,7 +26,7 @@ export function BoardWeeks({history, week, choose, xi = false}: {
       menu.current.open = false
       menu.current.querySelector('summary')?.focus()
     }
-    choose(w === (xi ? current : latest) ? null : w)
+    choose(xi ? w : w === latest ? null : w)
   }
   const button = 'min-h-12 flex-1 rounded-xl border px-2 py-1 text-xs font-semibold aria-pressed:border-emerald-600 aria-pressed:bg-emerald-600/10 aria-pressed:text-emerald-800 dark:aria-pressed:text-emerald-300'
   return (

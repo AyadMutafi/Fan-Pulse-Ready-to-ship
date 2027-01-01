@@ -1,5 +1,6 @@
 'use client'
 
+import {track} from '@/lib/visitor-events'
 import { LiveCount, ReactionBar } from './LiveNumbers'
 import TransferReactions, { type ReactionSample } from './TransferReactions'
 import { useState, useSyncExternalStore } from 'react'
@@ -106,6 +107,7 @@ export default function TransferPulseCard({ saga, onClick }: TransferPulseCardPr
       if (!res.ok) throw new Error('Vote rejected')
       const data = await res.json()
       if (!data.success || data.userVote !== vote || !data.voteCounts) throw new Error('Vote unconfirmed')
+      track('vote_cast','heat')
       setVoteCounts(data.voteCounts)
       setSavedVote(vote)
       try { localStorage.setItem(`transfer_vote_${saga.id}`, vote) } catch { /* Server already confirmed. */ }
