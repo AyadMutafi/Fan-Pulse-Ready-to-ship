@@ -299,7 +299,7 @@ async function fetchFromFPL(): Promise<EPLFixture[]> {
   const [teams, data] = await Promise.all([resolveTeams(), fixtureSchedule()])
   if (!teams.size) return []
 
-  const now = new Date()
+  const now = Date.now()
   const mapped: EPLFixture[] = []
 
   for (const f of data) {
@@ -311,7 +311,7 @@ async function fetchFromFPL(): Promise<EPLFixture[]> {
     const kickoff = new Date(f.kickoff_time)
     if (Number.isNaN(kickoff.getTime())) continue
 
-    if (f.finished || f.started || kickoff <= now) continue
+    if (f.finished || f.started || kickoff.getTime() <= now) continue
 
     mapped.push({
       id: `fpl:${f.id}`,
@@ -350,7 +350,11 @@ export async function fetchUpcomingEPLFixtures(limit = 8): Promise<EPLFixture[]>
     }
   }
   const now = Date.now()
-  return fixturesCache.fixtures.filter(f => f.kickoffAt.getTime() > now).slice(0, limit)
+  // Prune before slicing even on cache hits. Keep the original TTL and refill order.
+  fixturesCache.fixtures = fixturesCache.fixtures.filter(
+    f => f.status === 'upcoming' && f.kickoffAt.getTime() > now,
+  )
+  return fixturesCache.fixtures.slice(0, limit)
 }
 
 /**
