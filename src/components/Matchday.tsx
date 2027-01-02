@@ -351,7 +351,23 @@ function Fixtures() {
     },
     refetchInterval: 60000,
   })
-  const [next, ...rest] = fixtures.data ?? []
+  // Cached query results can outlive kickoff while polling is paused or offline.
+  const [, refreshClock] = useState(0)
+  const [next, ...rest] = upcoming(fixtures.data ?? [], Date.now())
+  const kickoff = next?.kickoffAt
+  useEffect(() => {
+    if (!kickoff) return
+    const refresh = () => refreshClock(value => value + 1)
+    const delay = Date.parse(kickoff) - Date.now()
+    const timer = delay <= 2147483647 ? window.setTimeout(refresh, Math.max(0, delay)) : undefined
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+    }
+  }, [kickoff])
   return (
     <section
       aria-label="Premier League fixtures"
