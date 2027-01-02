@@ -296,6 +296,9 @@ if(import.meta.main){
     // historical request commits independently, even if the live pass times out.
     const background=!args.includes('--offline') && !week && platforms.includes('Mastodon')
       ? Promise.allSettled([
+          process.env.FP_REVIEWED_DIR
+            ? import('./export-reviewed-week.mjs').then(m=>m.exportPending(dir,process.env.FP_REVIEWED_DIR))
+            : null,
           import('./pipeline-alerts.mjs').then(m=>m.notify(dir)).catch(()=>console.error('Pipeline alert unavailable')),
           import('./backfill.mjs').then(m=>m.backfill(dir)),
           import('./public-reactions.mjs').then(m=>m.verifyBoth(dir)),
