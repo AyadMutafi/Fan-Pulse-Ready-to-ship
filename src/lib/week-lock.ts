@@ -1,3 +1,5 @@
+import { reviewedExport } from './reviewed-export.ts'
+import { promote } from './weekly-promotion.ts'
 import { socialWeek, xLimit, redditEnabled } from './social-week.ts'
 import { deadline, provisionalBoards, snapshot, type Round } from './day-one.ts'
 import { ballotSeason } from './player-ballot.ts'
@@ -6,7 +8,7 @@ import { fetchEnds, performance, live } from './round-feeds.ts'
 import { fetchFixtures, fetchBootstrap, resolveTeamCodes } from './fpl-api'
 import { voteDb } from './vote-store'
 
-type Locked = NonNullable<ReturnType<typeof snapshot>>
+type Locked = NonNullable<ReturnType<typeof snapshot>> & { source?: 'curated' | 'reviewed' | 'social' }
 async function storage() {
   const db = voteDb()
   await db.$executeRaw`CREATE TABLE IF NOT EXISTS WeeklyLock (
@@ -79,7 +81,10 @@ export async function reserveReads(limit: number) {
  ON CONFLICT(month) DO UPDATE SET reserved=reserved+10 WHERE reserved+10<=${limit}`
   return changed === 1
 }
-const socialRetry = new Map<number, number>()
+const socialRetry = new Map<number, { retryAt: number; candidates: number }>()
+export function lastSocialAttempt(week: number) {
+  return socialRetry.get(week)
+}
 export async function runLocks() {
   const inputs = rounds()
   const token = process.env.SPORTMONKS_API_TOKEN?.trim()
@@ -94,22 +99,25 @@ export async function runLocks() {
     const automated =
       !!(process.env.REDDIT_APPROVED === '1' || process.env.FANPULSE_X_MONTHLY_POSTS) &&
       (redditEnabled(process.env) || xLimit(process.env) > 0)
-    let edition = publishedFanWeeks.find((w) => w.matchweek === round.week)
+    const curated = publishedFanWeeks.find((w) => w.matchweek === round.week)
+    const reviewed = curated ? null : await reviewedExport(round, due)
+    let edition = curated ?? reviewed
     if (!edition && !automated) continue
-    if (token || automated) {
+    if (token || (!edition && automated)) {
       if (
-        automated &&
+        !edition && automated &&
         (Date.now() < due + 30000 ||
           Date.now() > due + 86400000 ||
-          (socialRetry.get(round.week) ?? 0) > Date.now())
+          (socialRetry.get(round.week)?.retryAt ?? 0) > Date.now())
       )
         continue
       const roster = await fetchBootstrap()
       if (!roster) continue
       const games = fixtures.filter((g) => g.event === round.week)
       const rows = await live(round.week)
-      if (automated) {
-        socialRetry.set(round.week, Date.now() + 3600000)
+      if (!edition && automated) {
+        const attempt = { retryAt: Date.now() + 3600000, candidates: 0 }
+        socialRetry.set(round.week, attempt)
         const collected = await socialWeek(
           round.week,
           games,
@@ -121,11 +129,12 @@ export async function runLocks() {
           process.env,
           () => reserveReads(xLimit(process.env)),
         )
-        if (!collected) {
+        attempt.candidates = collected?.players.length ?? 0
+        edition = promote(round.week, due, collected)
+        if (!edition) {
           console.warn('[weekly] No verified player reactions', round.week)
           continue
         }
-        edition = collected
       }
       if (!edition) continue
       const ratings = performance(edition, games, roster.elements, resolveTeamCodes(roster.teams), rows)
@@ -151,7 +160,7 @@ export async function runLocks() {
     if (!frozen) continue
     // Unique key arbitrates concurrent replicas and retries. No update path.
     await db.$executeRaw`INSERT INTO WeeklyLock(season,week,payload)
-      VALUES (${ballotSeason},${round.week},${JSON.stringify(frozen)}) ON CONFLICT(season,week) DO NOTHING`
+      VALUES (${ballotSeason},${round.week},${JSON.stringify({ ...frozen, source: curated ? 'curated' : reviewed ? 'reviewed' : 'social' })}) ON CONFLICT(season,week) DO NOTHING`
   }
 }
 export function startLocks() {

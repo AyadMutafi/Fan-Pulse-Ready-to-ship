@@ -261,6 +261,7 @@ interface FixturesCache {
 }
 
 let fixturesCache: FixturesCache | null = null
+export function cachedFixtures() { return fixturesCache?.data ?? [] }
 
 /**
  * Fetch all FPL fixtures for the current season.

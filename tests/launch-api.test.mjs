@@ -33,6 +33,9 @@ function load(path, imports = {}) {
 }
 
 const routes = {
+  '@/lib/pipeline-read': { healthSummary: async () => ({
+    latestPublishedFanWeek: 16, latestLockedWeek: null, newestFinishedWeek: 18, staleWeeks: [17,18],
+  }) },
   '../../../../package.json': { default: { version: 'test' } },
   'next/server': { NextResponse: Response },
   '@/lib/rate-limit': {
@@ -48,7 +51,13 @@ const request = () => new Request('http://localhost/api/test')
 test('health checks the supplied request and reports a failed database as degraded', async () => {
   const db = { wCStage: { count: async () => 0 } }
   const route = load('app/api/health/route', { ...routes, '@/lib/db': { db }, '@/lib/vote-store': { voteDb: () => db } })
-  assert.equal((await route.GET(request())).status, 200)
+  const healthy = await route.GET(request())
+  assert.equal(healthy.status, 200)
+  const body = await healthy.json()
+  assert.equal(body.latestPublishedFanWeek, 16)
+  assert.equal(body.latestLockedWeek, null)
+  assert.equal(body.newestFinishedWeek, 18)
+  assert.deepEqual(body.staleWeeks, [17,18])
   db.wCStage.count = async () => {
     throw new Error('simulated failure')
   }

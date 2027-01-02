@@ -1,3 +1,4 @@
+import { healthSummary } from '@/lib/pipeline-read'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { NextResponse } from 'next/server'
 import { voteDb } from '@/lib/vote-store'
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
         EXISTS(SELECT 1 FROM PlayerBallot)`
     }
     return NextResponse.json({
+      ...(await healthSummary()),
       voteStorage: votes === db ? 'local' : 'turso',
       status: 'ok',
       version: pkg.version,

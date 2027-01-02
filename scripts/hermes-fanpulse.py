@@ -55,7 +55,7 @@ def scan(cfg, offline):
         worker = Path(cfg["worker"])
         env = {k: os.environ[k] for k in ("PATH", "HOME", "USERPROFILE", "SystemRoot", "TEMP", "TMP") if k in os.environ}
         if not offline:
-            for name in ("FP_YOUTUBE_KEY", "FP_YOUTUBE_READ_TOKEN", "FP_ALERT_WEBHOOK_URL"):
+            for name in ("FP_YOUTUBE_KEY", "FP_YOUTUBE_READ_TOKEN", "FP_ALERT_WEBHOOK_URL", "FP_REVIEWED_DIR"):
                 if os.environ.get(name):
                     env[name] = os.environ[name]
         env["FP_PRIVATE_DIR"] = str(output)
